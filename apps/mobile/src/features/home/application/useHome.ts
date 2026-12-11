@@ -8,10 +8,18 @@ export function useHome(repository: HomeRepository) {
   const actions = useMemo<HomeActionModel[]>(() => repository.getActions(), [repository]);
   const requestId = useRef(0);
   const mounted = useRef(true);
+  const activeRepository = useRef(repository);
+  const repositoryChanged = activeRepository.current !== repository;
 
-  const load = useCallback(async () => {
+  if (repositoryChanged) {
+    activeRepository.current = repository;
+    requestId.current += 1;
+  }
+
+  const load = useCallback(async (preserveMetrics = true) => {
+    if (activeRepository.current !== repository) return;
     const currentRequest = ++requestId.current;
-    setState((current) => ({ status: 'loading', metrics: current.metrics }));
+    setState((current) => ({ status: 'loading', metrics: preserveMetrics ? current.metrics : [] }));
 
     try {
       const metrics = await repository.getMetrics();
@@ -20,14 +28,15 @@ export function useHome(repository: HomeRepository) {
       }
     } catch (cause) {
       if (mounted.current && currentRequest === requestId.current) {
-        setState((current) => ({ status: 'error', metrics: current.metrics, error: toHomeLoadError(cause) }));
+        setState((current) => ({ status: 'error', metrics: preserveMetrics ? current.metrics : [], error: toHomeLoadError(cause) }));
       }
     }
   }, [repository]);
+  const refresh = useCallback(() => load(true), [load]);
 
   useEffect(() => {
     mounted.current = true;
-    void load();
+    void load(false);
 
     return () => {
       mounted.current = false;
@@ -36,12 +45,12 @@ export function useHome(repository: HomeRepository) {
   }, [load]);
 
   return {
-    metrics: state.metrics,
+    metrics: repositoryChanged ? [] : state.metrics,
     actions,
-    loading: state.status === 'loading',
-    status: state.status,
-    error: state.status === 'error' ? state.error : undefined,
-    refresh: load,
+    status: repositoryChanged ? 'loading' : state.status,
+    loading: repositoryChanged || state.status === 'loading',
+    error: repositoryChanged || state.status !== 'error' ? undefined : state.error,
+    refresh,
   };
 }
 

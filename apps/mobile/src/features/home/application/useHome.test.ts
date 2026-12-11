@@ -84,19 +84,29 @@ describe('useHome', () => {
     expect(result.current.metrics).toEqual(metric('recovered'));
   });
 
-  it('updates actions and invalidates the previous request when the repository changes', async () => {
+  it('clears repository A before repository B resolves and ignores an old refresh callback', async () => {
     const oldRequest = deferred<ReturnType<typeof metric>>();
     const nextRequest = deferred<ReturnType<typeof metric>>();
-    const firstRepository: HomeRepository = { getActions: () => [{ id: 'old', label: 'Old', icon: 'list' }], getMetrics: () => oldRequest.promise };
-    const nextRepository: HomeRepository = { getActions: () => [{ id: 'new', label: 'New', icon: 'chart' }], getMetrics: () => nextRequest.promise };
+    const firstRepository: HomeRepository = { getActions: () => [{ id: 'a', label: 'A', icon: 'list' }], getMetrics: () => oldRequest.promise };
+    const nextMetrics = jest.fn(() => nextRequest.promise);
+    const nextRepository: HomeRepository = { getActions: () => [{ id: 'b', label: 'B', icon: 'chart' }], getMetrics: nextMetrics };
     const { result, rerender, unmount } = renderHook(({ repository }: { repository: HomeRepository }) => useHome(repository), { initialProps: { repository: firstRepository } });
 
+    await act(async () => oldRequest.resolve(metric('A')));
+    await waitFor(() => expect(result.current.metrics).toEqual(metric('A')));
+    const oldRefresh = result.current.refresh;
+
     await act(async () => rerender({ repository: nextRepository }));
-    await act(async () => nextRequest.resolve(metric('new')));
-    await waitFor(() => expect(result.current.status).toBe('success'));
-    expect(result.current.actions[0].id).toBe('new');
-    await act(async () => oldRequest.resolve(metric('stale')));
-    expect(result.current.metrics).toEqual(metric('new'));
+    expect(result.current.metrics).toEqual([]);
+    expect(result.current.actions).toEqual([{ id: 'b', label: 'B', icon: 'chart' }]);
+
+    await act(async () => oldRefresh());
+    expect(nextMetrics).toHaveBeenCalledTimes(1);
+    expect(result.current.metrics).toEqual([]);
+
+    await act(async () => nextRequest.resolve(metric('B')));
+    await waitFor(() => expect(result.current.metrics).toEqual(metric('B')));
+    expect(result.current.metrics).not.toEqual(metric('A'));
 
     unmount();
   });

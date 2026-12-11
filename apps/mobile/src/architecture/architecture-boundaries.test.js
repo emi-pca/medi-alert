@@ -4,6 +4,7 @@ const path = require('path');
 const ts = require('typescript');
 
 const mobileRoot = path.resolve(__dirname, '../..');
+const backendRoot = path.resolve(mobileRoot, '../backend');
 const tsconfigPath = path.join(mobileRoot, 'tsconfig.json');
 const posix = (value) => value.replaceAll(path.sep, '/');
 const relativeMobile = (value) => posix(path.relative(mobileRoot, value));
@@ -49,8 +50,14 @@ function staticImports(program) {
   });
 }
 
-function localResolvedPath(file) {
-  if (!file) return undefined;
+function isWithin(root, candidate) {
+  if (!candidate) return false;
+  const relative = path.relative(root, path.resolve(candidate));
+  return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
+}
+
+function mobileResolvedPath(file) {
+  if (!isWithin(mobileRoot, file)) return undefined;
   const relative = relativeMobile(file);
   return relative.startsWith('app/') || relative.startsWith('src/') ? relative : undefined;
 }
@@ -63,7 +70,9 @@ function isPublicEntry(relativePath) {
 
 function isViolation({ source, specifier, resolved }) {
   const sourcePath = relativeMobile(source);
-  const targetPath = localResolvedPath(resolved) || posix(specifier);
+  const resolvedAbsolute = resolved && path.resolve(resolved);
+  if (isWithin(backendRoot, resolvedAbsolute)) return true;
+  const targetPath = mobileResolvedPath(resolvedAbsolute) || posix(specifier);
   const sourceFeature = sourcePath.match(/^src\/features\/([^/]+)/)?.[1];
   const targetFeature = targetPath.match(/^src\/features\/([^/]+)/)?.[1];
   const isCompositionRoot = sourcePath.startsWith('src/application/composition/');
@@ -80,8 +89,7 @@ function isViolation({ source, specifier, resolved }) {
     targetPath.includes('/presentation/') || targetPath.includes('/data/')
   )) return true;
   if (sourceFeature && targetFeature && sourceFeature !== targetFeature && !isPublicEntry(targetPath)) return true;
-  if (sourcePath.startsWith('app/') && specifier.startsWith('@/features/') && !isPublicEntry(targetPath)) return true;
-  if (specifier.includes('apps/backend') || targetPath.startsWith('apps/backend/') || specifier.startsWith('@backend/')) return true;
+  if (sourcePath.startsWith('app/') && targetPath.startsWith('src/features/') && !isPublicEntry(targetPath)) return true;
   if (sourcePath.startsWith('src/application/') && targetPath.includes('/data/') && !isCompositionRoot) return true;
   return false;
 }
@@ -89,7 +97,7 @@ function isViolation({ source, specifier, resolved }) {
 function graphFromImports(imports) {
   const graph = new Map();
   imports.forEach(({ source, resolved }) => {
-    if (!resolved || !localResolvedPath(resolved)) return;
+    if (!resolved || !mobileResolvedPath(resolved)) return;
     if (!graph.has(source)) graph.set(source, []);
     graph.get(source).push(resolved);
   });
@@ -116,7 +124,11 @@ function findCycles(graph) {
 }
 
 function fixtureImport(source, specifier, resolved) {
-  return { source: path.join(mobileRoot, source), specifier, resolved: path.join(mobileRoot, resolved) };
+  return {
+    source: path.join(mobileRoot, source),
+    specifier,
+    resolved: path.isAbsolute(resolved) ? resolved : path.join(mobileRoot, resolved),
+  };
 }
 
 describe('mobile architecture boundaries', () => {
@@ -129,9 +141,16 @@ describe('mobile architecture boundaries', () => {
 
   it('rejects private feature imports, relative application violations and backend imports', () => {
     expect(isViolation(fixtureImport('app/login.tsx', '@/features/authentication/presentation/screens/LoginScreen', 'src/features/authentication/presentation/screens/LoginScreen.tsx'))).toBe(true);
+    expect(isViolation(fixtureImport('app/login.tsx', '../src/features/authentication/presentation/screens/LoginScreen', 'src/features/authentication/presentation/screens/LoginScreen.tsx'))).toBe(true);
     expect(isViolation(fixtureImport('src/features/home/application/useHome.ts', '../../presentation/models/HomeModels', 'src/features/home/presentation/models/HomeModels.ts'))).toBe(true);
     expect(isViolation(fixtureImport('src/features/home/application/useHome.ts', '@/features/home/data/homeStaticRepository', 'src/features/home/data/homeStaticRepository.ts'))).toBe(true);
-    expect(isViolation(fixtureImport('src/features/home/presentation/screens/HomeScreen.tsx', 'apps/backend/src/main.ts', 'apps/backend/src/main.ts'))).toBe(true);
+    expect(isViolation(fixtureImport('src/features/home/presentation/screens/HomeScreen.tsx', '../../backend/src/main.ts', path.join(backendRoot, 'src/main.ts')))).toBe(true);
+    expect(isViolation(fixtureImport('src/features/home/presentation/screens/HomeScreen.tsx', '@backend/src/main.ts', path.join(backendRoot, 'src/main.ts')))).toBe(true);
+  });
+
+  it('allows local imports and rejects only the real backend directory', () => {
+    expect(isViolation(fixtureImport('src/features/home/presentation/screens/HomeScreen.tsx', '../../application/ports/HomeRepository', 'src/features/home/application/ports/HomeRepository.ts'))).toBe(false);
+    expect(isViolation(fixtureImport('src/features/home/presentation/screens/HomeScreen.tsx', '../../backendish/src/main.ts', path.join(mobileRoot, '../backendish/src/main.ts')))).toBe(false);
   });
 
   it('allows the explicit composition-root exception', () => {
