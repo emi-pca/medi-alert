@@ -1,0 +1,255 @@
+generator client {
+    provider = "prisma-client-js"
+}
+
+datasource db {
+    provider = "postgresql"
+}
+
+enum RoleType {
+    PATIENT
+    PARAMEDIC
+    DRIVER
+    ADMIN
+}
+
+enum UserStatus {
+    ACTIVE
+    INACTIVE
+    PENDING_PROVIDER_REGISTRATION
+    PENDING_CONFIRMATION
+}
+
+model Role {
+    id        String   @id @default(uuid())
+    type      RoleType @unique
+    users     User[]
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    @@map("role")
+}
+
+model User {
+    id                String     @id @default(uuid()) @db.Uuid
+    address           Address?
+    createdAt         DateTime   @default(now())
+    deletedAt         DateTime?
+    email             String     @unique
+    firstName         String
+    lastName          String
+    passwordUpdatedAt DateTime?
+    phone             String     @unique
+    profilePictureUrl String?
+    status            UserStatus
+    updatedAt         DateTime   @updatedAt
+
+    roleId String
+    role   Role   @relation(fields: [roleId], references: [id])
+
+    patient   Patient?
+    paramedic Paramedic?
+    driver    Driver?
+
+    companyId String?  @db.Uuid
+    company   Company? @relation(fields: [companyId], references: [id])
+
+    @@map("users")
+}
+
+model Address {
+    id           String  @id @default(uuid()) @db.Uuid
+    addressLine  String?
+    addressLine2 String?
+    city         String?
+    countryCode  String?
+    countryName  String?
+    postalCode   String?
+    provinceCode String?
+    provinceName String?
+    userId       String  @unique @db.Uuid
+
+    user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@map("addresses")
+}
+
+model Patient {
+    id              String  @id @default(uuid())
+    clinicalHistory String?
+    allergies       String?
+
+    userId String @unique @db.Uuid
+    user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    insuranceProviderId String?            @db.Uuid
+    insuranceProvider   InsuranceProvider? @relation(fields: [insuranceProviderId], references: [id])
+
+    medicalHistory MedicalHistory?
+    emergencies    Emergency[]
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    @@map("patient")
+}
+
+model Paramedic {
+    id                   String  @id @default(uuid())
+    identificationNumber String  @unique
+    specialty            String?
+    yearsExperience      Int?
+    certifications       String?
+    workSchedule         String?
+    availabilityStatus   Boolean @default(true)
+
+    userId String @unique @db.Uuid
+    user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    companyId String  @db.Uuid
+    company   Company @relation(fields: [companyId], references: [id])
+
+    ambulanceId String?
+    ambulance   Ambulance? @relation(fields: [ambulanceId], references: [id])
+
+    vehicles      Vehicle[]
+    notifications Notification[]
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    @@map("paramedic")
+}
+
+model Driver {
+    id      String @id @default(uuid())
+    license String @unique
+
+    userId String @unique @db.Uuid
+    user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    companyId String  @db.Uuid
+    company   Company @relation(fields: [companyId], references: [id])
+
+    ambulances Ambulance[]
+
+    @@map("driver")
+}
+
+model Vehicle {
+    id    String @id @default(uuid())
+    plate String @unique
+    model String
+
+    paramedicId String?
+    paramedic   Paramedic? @relation(fields: [paramedicId], references: [id])
+
+    ambulance Ambulance? @relation("AmbulanceVehicle")
+
+    companyId String  @db.Uuid
+    company   Company @relation(fields: [companyId], references: [id])
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    @@map("Vehicle")
+}
+
+model Ambulance {
+    id               String  @id @default(uuid())
+    medicalEquipment String?
+
+    driverId String
+    driver   Driver @relation(fields: [driverId], references: [id])
+
+    vehicleId String  @unique
+    vehicle   Vehicle @relation("AmbulanceVehicle", fields: [vehicleId], references: [id])
+
+    paramedics Paramedic[]
+
+    companyId String  @db.Uuid
+    company   Company @relation(fields: [companyId], references: [id])
+
+    @@map("ambulance")
+}
+
+model Emergency {
+    id       String   @id @default(uuid())
+    location String
+    dateTime DateTime
+
+    patientId String
+    patient   Patient @relation(fields: [patientId], references: [id])
+
+    companyId String?  @db.Uuid
+    company   Company? @relation(fields: [companyId], references: [id])
+
+    notifications Notification[]
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    @@map("emergency")
+}
+
+model Notification {
+    id       String   @id @default(uuid())
+    message  String
+    dateTime DateTime
+
+    emergencyId String
+    emergency   Emergency @relation(fields: [emergencyId], references: [id])
+
+    paramedicId String
+    paramedic   Paramedic @relation(fields: [paramedicId], references: [id])
+
+    @@map("notification")
+}
+
+model InsuranceProvider {
+    id    String  @id @default(uuid()) @db.Uuid
+    name  String
+    nit   String  @unique
+    phone String?
+
+    patients  Patient[]
+    companies Company[]
+
+    @@map("insurance_provider")
+}
+
+model Company {
+    id    String  @id @default(uuid()) @db.Uuid
+    name  String
+    phone String?
+    city  String?
+
+    insuranceProviderId String?            @db.Uuid
+    insuranceProvider   InsuranceProvider? @relation(fields: [insuranceProviderId], references: [id])
+
+    users       User[]
+    paramedics  Paramedic[]
+    drivers     Driver[]
+    ambulances  Ambulance[]
+    vehicles    Vehicle[]
+    emergencies Emergency[]
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    @@map("company")
+}
+
+model MedicalHistory {
+    id                 String  @id @default(uuid())
+    chronicDiseases    String?
+    previousTreatments String?
+
+    patientId String  @unique
+    patient   Patient @relation(fields: [patientId], references: [id])
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    @@map("medical_history")
+}

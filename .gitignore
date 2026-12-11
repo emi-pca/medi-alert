@@ -1,11 +1,19 @@
 # Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
 
-# dependencies
+# dependencies and package-manager state
 node_modules/
+.pnp.*
+.yarn/
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
 
 # Expo
 .expo/
 dist/
+/apps/*/dist/
+/apps/*/build/
 web-build/
 expo-env.d.ts
 
@@ -30,13 +38,16 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
-.env*.local
+# local env files and runtime secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+/apps/*/env/.env.*
+!/apps/*/env/.env.example
 
 # typescript
 *.tsbuildinfo
-
-app-example
 
 # generated native folders
 /ios

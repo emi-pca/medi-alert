@@ -1,51 +1,59 @@
-# Welcome to your Expo app 👋
+# MediAlert
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Monorepo npm para MediAlert, con una aplicación móvil Expo/React Native y una API NestJS independiente.
 
-## Get started
+## Requisitos
 
-1. Install dependencies
+- Node.js 22.13+ (use `.nvmrc`)
+- npm 10+
+- PostgreSQL local para ejecutar el backend
 
-   ```bash
-   npm install
-   ```
+## Instalación
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Desde la raíz:
 
 ```bash
-npm run reset-project
+npm install
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+El workspace mantiene un único `package-lock.json`. Las dependencias incompatibles de cada toolchain permanecen declaradas en su aplicación.
 
-## Learn more
+## Desarrollo
 
-To learn more about developing your project with Expo, look at the following resources:
+```bash
+npm run dev:mobile   # Expo en apps/mobile
+npm run dev:backend  # NestJS con watch en apps/backend
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Configura primero los ejemplos:
 
-## Join the community
+- `cp apps/mobile/.env.example apps/mobile/.env.local`
+- `cp apps/backend/env/.env.example apps/backend/env/.env.development`
 
-Join our community of developers creating universal apps.
+No uses credenciales de producción. Para preparar el cliente Prisma sin modificar la base de datos:
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
-# medi-alert-reat-native
+```bash
+npm run prisma:generate
+```
+
+## Validación
+
+```bash
+npm run lint
+npm run typecheck
+npm run build
+npm test
+```
+
+`npm test` ejecuta las suites iniciales de backend y mobile. No ejecutes `db:setup` como parte de la instalación o validación: es destructivo para la base local.
+
+## Estructura
+
+```text
+apps/
+  mobile/   Expo, navegación, design system y adaptadores de API
+  backend/  NestJS, integraciones, Prisma y migraciones
+docs/       documentación consolidada
+```
+
+Consulta [`docs/README.md`](docs/README.md) y [`AGENTS.md`](AGENTS.md) para las reglas arquitectónicas. La referencia visual oficial es [Magic Patterns - Pantallas](https://www.magicpatterns.com/c/3dddenub7c1rpreabml4zq/preview?hideToolbar=true&path=%2Fpantallas).

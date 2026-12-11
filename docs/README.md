@@ -1,0 +1,10 @@
+# MediAlert documentation
+
+Documentation is centralized here and grouped by ownership:
+
+- [`architecture.md`](architecture.md): monorepo boundaries and dependency rules.
+- [`backend/README.md`](backend/README.md): backend setup, Prisma workflow, and API application notes.
+- [`mobile-home/`](mobile-home/): existing mobile architecture, requirements, design inventory, API inventory, roadmap, and testing notes.
+- [`backend/reference/`](backend/reference/): existing project reference material and diagrams.
+
+The mobile design system remains source code under `apps/mobile/src/design-system`; this directory contains its audit documentation, not a replacement implementation.
