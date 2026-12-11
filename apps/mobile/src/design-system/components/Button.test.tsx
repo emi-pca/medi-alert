@@ -23,4 +23,14 @@ describe("Button", () => {
 
     expect(onPress).not.toHaveBeenCalled();
   });
+
+  it("supports semantic variants, full width, and loading state", () => {
+    const { getByRole, queryByText } = render(
+      <Button label="Eliminar" variant="danger" size="sm" fullWidth loading />,
+    );
+
+    expect(getByRole("button").props.accessibilityState).toEqual({ disabled: true, busy: true });
+    expect(queryByText("Eliminar")).toBeNull();
+    expect(getByRole("button")).toBeTruthy();
+  });
 });

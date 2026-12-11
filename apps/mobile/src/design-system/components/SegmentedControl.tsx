@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, radii } from "../theme";
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AppText } from './AppText';
+import { colors, elevation, radii, sizing } from '../theme';
 export function SegmentedControl({
   options,
   value,
@@ -17,9 +18,9 @@ export function SegmentedControl({
           onPress={() => onChange?.(option)}
           style={[styles.item, value === option && styles.active]}
         >
-          <Text style={[styles.text, value === option && styles.activeText]}>
+          <AppText accessibilityRole="tab" variant="caption" style={[styles.text, value === option && styles.activeText]}>
             {option}
-          </Text>
+          </AppText>
         </Pressable>
       ))}
     </View>
@@ -28,24 +29,21 @@ export function SegmentedControl({
 const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
-    backgroundColor: "#EDF2F5",
+    backgroundColor: colors.surfaceMuted,
     borderRadius: radii.md,
     padding: 4,
   },
   item: {
     flex: 1,
-    minHeight: 48,
+    minHeight: sizing.buttonMedium,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radii.md,
   },
   active: {
     backgroundColor: colors.surface,
-    shadowColor: "#000",
-    shadowOpacity: 0.06,
-    shadowRadius: 5,
-    elevation: 2,
+    ...elevation.low,
   },
-  text: { color: "#778A9D", fontSize: 15, fontWeight: "700" },
+  text: { color: colors.textMuted, fontWeight: "600" },
   activeText: { color: colors.text },
 });

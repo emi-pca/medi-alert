@@ -1,8 +1,9 @@
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from 'react-native';
+import { colors, sizing } from '../theme';
 export function Switch({
   checked,
   onChange,
-  tone = "brand",
+  tone = 'brand',
 }: {
   checked: boolean;
   onChange?: (value: boolean) => void;
@@ -24,15 +25,16 @@ export function Switch({
 }
 const styles = StyleSheet.create({
   track: {
-    width: 56,
+    minWidth: 56,
+    minHeight: sizing.touchTarget,
     height: 32,
     borderRadius: 18,
     padding: 4,
     justifyContent: "center",
-    backgroundColor: "#C8D3DD",
+    backgroundColor: colors.disabled,
   },
-  brand: { backgroundColor: "#2374B5" },
-  ok: { backgroundColor: "#148761" },
-  thumb: { width: 24, height: 24, borderRadius: 12, backgroundColor: "#FFF" },
+  brand: { backgroundColor: colors.primaryAction },
+  ok: { backgroundColor: colors.success },
+  thumb: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.surface },
   thumbOn: { alignSelf: "flex-end" },
 });

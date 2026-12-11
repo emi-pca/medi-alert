@@ -1,11 +1,6 @@
-import {
-  StyleSheet,
-  Text,
-  TextInput,
-  TextInputProps,
-  View,
-} from "react-native";
-import { colors, radii, spacing } from "../theme";
+import { StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
+import { AppText } from './AppText';
+import { colors, radii, sizing, spacing } from '../theme';
 export function TextField({
   label,
   hint,
@@ -20,35 +15,35 @@ export function TextField({
 }) {
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>{label}</Text>
+      <AppText variant="body" style={styles.label}>{label}</AppText>
       <TextInput
         {...props}
-        placeholderTextColor="#95A5B5"
+        accessibilityLabel={props.accessibilityLabel ?? label}
+        placeholderTextColor={colors.textSubtle}
         style={[styles.input, large && styles.large, error && styles.error]}
       />
       {(error || hint) && (
-        <Text style={[styles.helper, error && styles.errorText]}>
+        <AppText variant="caption" tone={error ? 'error' : 'textMuted'} style={styles.helper}>
           {error || hint}
-        </Text>
+        </AppText>
       )}
     </View>
   );
 }
 const styles = StyleSheet.create({
   wrap: { gap: spacing.sm },
-  label: { color: "#35495D", fontSize: 15, lineHeight: 20, fontWeight: "600" },
+  label: { marginBottom: spacing.xs },
   input: {
-    minHeight: 52,
+    minHeight: sizing.touchTarget,
     borderWidth: 1.5,
-    borderColor: "#D6E0E8",
-    borderRadius: radii.input,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.sm,
     paddingHorizontal: spacing.md,
     color: colors.text,
     fontSize: 17,
     backgroundColor: colors.surface,
   },
   large: { minHeight: 96, fontSize: 20 },
-  error: { borderColor: "#E52B2B" },
-  helper: { color: colors.textMuted, fontSize: 14 },
-  errorText: { color: "#E52B2B" },
+  error: { borderColor: colors.error },
+  helper: {},
 });

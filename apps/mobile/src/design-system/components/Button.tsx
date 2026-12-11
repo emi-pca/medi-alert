@@ -1,72 +1,51 @@
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import { colors, radii, spacing } from "../theme";
+import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps } from 'react-native';
+import { AppText } from './AppText';
+import { colors, opacity, radii, sizing, spacing } from '../theme';
 
-type Variant =
-  | "primary"
-  | "sos"
-  | "success"
-  | "secondary"
-  | "outline"
-  | "ghost"
-  | "danger";
-type Size = "lg" | "md" | "sm";
-type Props = {
+export type ButtonVariant = 'primary' | 'sos' | 'success' | 'secondary' | 'outline' | 'ghost' | 'danger';
+export type ButtonSize = 'lg' | 'md' | 'sm';
+type ButtonProps = Omit<PressableProps, 'children' | 'onPress'> & {
   label: string;
   onPress?: () => void;
-  variant?: Variant;
-  size?: Size;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  leadingIcon?: React.ReactNode;
+  trailingIcon?: React.ReactNode;
+  /** Preserved for compatibility with the initial component API. */
   icon?: React.ReactNode;
   loading?: boolean;
-  disabled?: boolean;
+  fullWidth?: boolean;
+  accessibilityLabel?: string;
 };
 
 export function Button({
-  label,
-  onPress,
-  variant = "primary",
-  size = "md",
-  icon,
-  loading,
-  disabled,
-}: Props) {
-  const filled = ["primary", "sos", "success"].includes(variant);
-  const labelStyle = getLabelStyle(variant);
+  label, onPress, variant = 'primary', size = 'md', leadingIcon, trailingIcon, icon,
+  loading = false, disabled = false, fullWidth = false, accessibilityLabel, ...props
+}: ButtonProps) {
+  const isFilled = variant === 'primary' || variant === 'sos' || variant === 'success';
+  const startIcon = leadingIcon ?? icon;
+  const isDisabled = disabled || loading;
 
   return (
     <Pressable
+      {...props}
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled || loading}
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
+      disabled={isDisabled}
       onPress={onPress}
       style={({ pressed }) => [
-        styles.base,
-        styles[size],
-        styles[variant],
-        pressed && styles.pressed,
-        disabled && styles.disabled,
+        styles.base, styles[size], styles[variant], fullWidth && styles.fullWidth,
+        pressed && styles.pressed, isDisabled && styles.disabled,
       ]}
     >
-      {loading ? (
-        <ActivityIndicator color={filled ? colors.surface : colors.primary} />
-      ) : (
+      {loading ? <ActivityIndicator color={isFilled ? colors.surface : colors.primaryAction} /> : (
         <View style={styles.content}>
-          {icon}
-          {
-            <Text
-              style={[
-                styles.label,
-                labelStyle,
-              ]}
-            >
-              {label}
-            </Text>
-          }
+          {startIcon}
+          <AppText variant="headline" tone={isFilled ? 'surface' : variant === 'danger' ? 'error' : 'text'}>
+            {label}
+          </AppText>
+          {trailingIcon}
         </View>
       )}
     </Pressable>
@@ -74,49 +53,19 @@ export function Button({
 }
 
 const styles = StyleSheet.create({
-  base: {
-    borderRadius: radii.lg,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  lg: { minHeight: 56, paddingHorizontal: spacing.xl },
-  md: { minHeight: 48, paddingHorizontal: spacing.lg },
-  sm: { minHeight: 40, paddingHorizontal: spacing.md },
-  content: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  label: { fontSize: 16, fontWeight: "700" },
-  light: { color: colors.surface },
-  primary: { backgroundColor: "#2374B5" },
-  sos: { backgroundColor: "#D52220" },
-  success: { backgroundColor: "#148761" },
-  secondary: { backgroundColor: "#EAF0F4" },
-  outline: {
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: "#D5DFE8",
-  },
-  ghost: { backgroundColor: "transparent" },
-  danger: { backgroundColor: "transparent" },
-  secondaryText: { color: colors.text },
-  outlineText: { color: colors.text },
-  ghostText: { color: "#185B91" },
-  dangerText: { color: "#C92020" },
-  pressed: { opacity: 0.78 },
-  disabled: { opacity: 0.55 },
+  base: { minWidth: sizing.touchTarget, borderRadius: radii.lg, alignItems: 'center', justifyContent: 'center' },
+  lg: { minHeight: sizing.buttonLarge, paddingHorizontal: spacing.xl },
+  md: { minHeight: sizing.buttonMedium, paddingHorizontal: spacing.lg },
+  sm: { minHeight: sizing.buttonSmall, paddingHorizontal: spacing.md },
+  fullWidth: { alignSelf: 'stretch' },
+  content: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  primary: { backgroundColor: colors.primaryAction },
+  sos: { backgroundColor: colors.emergency },
+  success: { backgroundColor: colors.success },
+  secondary: { backgroundColor: colors.secondaryAction },
+  outline: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.borderStrong },
+  ghost: { backgroundColor: 'transparent' },
+  danger: { backgroundColor: 'transparent' },
+  pressed: { opacity: opacity.pressed },
+  disabled: { opacity: opacity.disabled },
 });
-
-function getLabelStyle(variant: Variant) {
-  switch (variant) {
-    case "primary":
-    case "sos":
-    case "success":
-      return styles.light;
-    case "secondary":
-      return styles.secondaryText;
-    case "outline":
-      return styles.outlineText;
-    case "ghost":
-      return styles.ghostText;
-    case "danger":
-      return styles.dangerText;
-  }
-}

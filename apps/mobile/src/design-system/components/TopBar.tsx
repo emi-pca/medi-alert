@@ -1,37 +1,24 @@
-import { Ionicons } from "@expo/vector-icons";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, spacing } from "../theme";
-export function TopBar({
-  title,
-  onBack,
-  large,
-  right,
-}: {
-  title: string;
-  onBack?: () => void;
-  large?: boolean;
-  right?: React.ReactNode;
-}) {
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AppText } from './AppText';
+import { Icon } from './Icon';
+import { sizing, spacing } from '../theme';
+
+export function TopBar({ title, onBack, large, right }: { title: string; onBack?: () => void; large?: boolean; right?: React.ReactNode }) {
   return (
     <View style={styles.bar}>
       {onBack && (
-        <Pressable onPress={onBack} accessibilityLabel="Volver">
-          <Ionicons name="chevron-back" size={24} color={colors.text} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Volver" hitSlop={spacing.sm} onPress={onBack} style={styles.back}>
+          <Icon name="back" size={sizing.iconLarge} />
         </Pressable>
       )}
-      <Text style={[styles.title, large && styles.large]}>{title}</Text>
+      <AppText variant={large ? 'title1' : 'headline'}>{title}</AppText>
       <View style={styles.right}>{right}</View>
     </View>
   );
 }
+
 const styles = StyleSheet.create({
-  bar: {
-    minHeight: 56,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-  },
-  title: { flex: 1, color: colors.text, fontSize: 18, fontWeight: "700" },
-  large: { fontSize: 28 },
-  right: { minWidth: 24, alignItems: "flex-end" },
+  bar: { minHeight: sizing.row, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  back: { minWidth: sizing.touchTarget, minHeight: sizing.touchTarget, alignItems: 'center', justifyContent: 'center' },
+  right: { minWidth: sizing.iconLarge, alignItems: 'flex-end', marginLeft: 'auto' },
 });

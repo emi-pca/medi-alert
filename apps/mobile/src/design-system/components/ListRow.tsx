@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, spacing } from "../theme";
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AppText } from './AppText';
+import { colors, radii, sizing, spacing } from '../theme';
 export function ListRow({
   icon,
   label,
@@ -14,34 +15,32 @@ export function ListRow({
   onPress?: () => void;
 }) {
   return (
-    <Pressable onPress={onPress} style={styles.row}>
+    <Pressable accessibilityRole={onPress ? 'button' : undefined} onPress={onPress} style={styles.row}>
       <View style={styles.icon}>{icon}</View>
       <View style={styles.copy}>
-        <Text style={styles.label}>{label}</Text>
-        {description && <Text style={styles.description}>{description}</Text>}
+        <AppText variant="headline">{label}</AppText>
+        {description && <AppText variant="caption" tone="textMuted" style={styles.description}>{description}</AppText>}
       </View>
-      {trailing || <Text style={styles.arrow}>›</Text>}
+      {trailing || <AppText variant="title2" tone="textSubtle">›</AppText>}
     </Pressable>
   );
 }
 const styles = StyleSheet.create({
   row: {
-    minHeight: 72,
+    minHeight: sizing.row,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
     paddingVertical: spacing.sm,
   },
   icon: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: "#EDF2F5",
+    width: sizing.touchTarget,
+    height: sizing.touchTarget,
+    borderRadius: radii.sm,
+    backgroundColor: colors.surfaceMuted,
     alignItems: "center",
     justifyContent: "center",
   },
   copy: { flex: 1 },
-  label: { color: colors.text, fontSize: 16, fontWeight: "700" },
-  description: { color: colors.textMuted, fontSize: 14, marginTop: 3 },
-  arrow: { color: "#A9B7C4", fontSize: 30, fontWeight: "300" },
+  description: { marginTop: 3 },
 });

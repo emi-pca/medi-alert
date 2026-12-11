@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import {
   ActivityIndicator,
@@ -11,6 +10,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AppText } from "@/design-system/components/AppText";
 import { IconButton } from "@/design-system/components/IconButton";
+import { Icon } from "@/design-system/components/Icon";
 import { Surface } from "@/design-system/components/Surface";
 import { colors, radii, spacing } from "@/design-system/theme";
 import { MetricCard } from "../components/MetricCard";
@@ -34,11 +34,7 @@ export function HomeScreen() {
             <AppText variant="title">Tu resumen</AppText>
           </View>
           <IconButton accessibilityLabel="Abrir notificaciones">
-            <Ionicons
-              name="notifications-outline"
-              size={21}
-              color={colors.text}
-            />
+            <Icon name="notifications" size={21} />
           </IconButton>
         </View>
         <Surface style={styles.hero}>
@@ -50,7 +46,7 @@ export function HomeScreen() {
               Consulta tu actividad y continúa donde lo dejaste.
             </AppText>
           </View>
-          <Ionicons name="sparkles-outline" size={44} color={colors.primary} />
+          <Icon name="sparkles" size={44} color={colors.primaryAction} />
         </Surface>
         <AppText variant="heading" style={styles.sectionTitle}>
           Resumen
@@ -78,24 +74,20 @@ export function HomeScreen() {
               ]}
             >
               <View style={styles.actionIcon}>
-                <Ionicons
+                <Icon
                   name={
                     action.icon === "plus"
                       ? "add"
                       : action.icon === "list"
-                        ? "list-outline"
-                        : "bar-chart-outline"
+                        ? "list"
+                        : "chart"
                   }
                   size={20}
-                  color={colors.primary}
+                  color={colors.primaryAction}
                 />
               </View>
               <AppText variant="label">{action.label}</AppText>
-              <Ionicons
-                name="chevron-forward"
-                size={18}
-                color={colors.textMuted}
-              />
+              <Icon name="chevronForward" size={18} color={colors.textMuted} />
             </Pressable>
           ))}
         </View>
