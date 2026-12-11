@@ -21,7 +21,7 @@ export function SegmentedControl({
           accessibilityState={{ selected: value === option }}
           style={[styles.item, value === option && styles.active]}
         >
-          <AppText variant="caption" style={[styles.text, value === option && styles.activeText]}>
+          <AppText variant="segment" style={[styles.text, value === option && styles.activeText]}>
             {option}
           </AppText>
         </Pressable>
@@ -47,6 +47,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     ...elevation.low,
   },
-  text: { color: colors.textMuted, fontWeight: "600" },
+  text: { color: colors.textSecondary },
   activeText: { color: colors.text },
 });

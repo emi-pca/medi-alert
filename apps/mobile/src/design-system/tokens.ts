@@ -9,9 +9,10 @@ export const primitiveColors = {
 
 export const semanticColors = {
   background: primitiveColors.ink[50], surface: primitiveColors.white, surfaceMuted: primitiveColors.ink[100],
-  text: primitiveColors.ink[900], textMuted: primitiveColors.ink[500], textSubtle: primitiveColors.ink[400],
+  text: primitiveColors.ink[900], textSecondary: primitiveColors.ink[500], textMuted: primitiveColors.ink[500], textSubtle: primitiveColors.ink[500],
+  placeholder: primitiveColors.ink[500], tabInactive: primitiveColors.ink[500],
   border: primitiveColors.ink[200], borderStrong: primitiveColors.ink[300], focus: primitiveColors.brand[300],
-  primaryAction: primitiveColors.brand[500], primaryActionPressed: primitiveColors.brand[600], secondaryAction: primitiveColors.brand[50],
+  primaryAction: primitiveColors.brand[600], primaryActionPressed: primitiveColors.brand[700], secondaryAction: primitiveColors.brand[50],
   emergency: primitiveColors.sos[500], emergencyPressed: primitiveColors.sos[600], success: primitiveColors.success[600],
   warning: primitiveColors.warning[600], error: primitiveColors.sos[500], disabled: primitiveColors.ink[300],
   disabledSurface: primitiveColors.ink[100], overlay: 'rgba(11, 27, 43, 0.48)',
@@ -39,6 +40,9 @@ export const typography = {
   title: { fontSize: 28, lineHeight: 34, fontWeight: '700' as const },
   heading: { fontSize: 22, lineHeight: 27, fontWeight: '700' as const },
   label: { fontSize: 17, lineHeight: 22, fontWeight: '600' as const },
+  badge: { fontSize: 14, lineHeight: 18, fontWeight: '700' as const },
+  selectTile: { fontSize: 15, lineHeight: 22, fontWeight: '600' as const },
+  segment: { fontSize: 13, lineHeight: 18, fontWeight: '600' as const },
 } as const;
 
 export const componentTypography = {

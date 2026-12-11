@@ -33,7 +33,7 @@ export default function RecoverPasswordScreen() {
         contentContainerStyle={styles.screen}
         keyboardShouldPersistTaps="handled"
       >
-        <TopBar title="Recuperar contraseña" onBack={() => router.back()} />
+        <TopBar title="Recuperar contraseña" onBack={() => router.back()} backAccessibilityLabel="Volver" />
         <View style={styles.header}>
           <View style={styles.icon}>
             <Icon

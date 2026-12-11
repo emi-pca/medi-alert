@@ -13,7 +13,7 @@ export default function SignupScreen() {
         contentContainerStyle={styles.screen}
         keyboardShouldPersistTaps="handled"
       >
-        <TopBar title="Crear cuenta" onBack={() => router.back()} />
+        <TopBar title="Crear cuenta" onBack={() => router.back()} backAccessibilityLabel="Volver" />
         <View style={styles.header}>
           <View style={styles.icon}>
             <Icon

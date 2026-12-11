@@ -5,6 +5,7 @@
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
+    "dev:catalog": "EXPO_ROUTER_APP_ROOT=src/design-system/catalog expo start --web",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "build": "expo export --platform all",

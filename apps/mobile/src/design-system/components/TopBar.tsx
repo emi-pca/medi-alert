@@ -3,14 +3,17 @@ import { AppText } from './AppText';
 import { Icon } from './Icon';
 import { sizing, spacing } from '../theme';
 
-export type TopBarProps = {
+type TopBarWithoutBack = {
   title: string;
-  onBack?: () => void;
-  backAccessibilityLabel?: string;
   titleNumberOfLines?: number;
   large?: boolean;
   right?: React.ReactNode;
 };
+
+export type TopBarProps = TopBarWithoutBack & (
+  | { onBack: () => void; backAccessibilityLabel: string }
+  | { onBack?: never; backAccessibilityLabel?: never }
+);
 
 export function TopBar({ title, onBack, backAccessibilityLabel, titleNumberOfLines = 2, large, right }: TopBarProps) {
   return (

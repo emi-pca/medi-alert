@@ -24,7 +24,7 @@ export function TextField({ label, hint, error, large, style, placeholderTextCol
         accessibilityLabel={accessibilityLabel ?? label}
         accessibilityHint={accessibilityHint ?? error ?? hint}
         accessibilityState={{ ...accessibilityState, disabled: props.editable === false }}
-        placeholderTextColor={placeholderTextColor ?? colors.textSubtle}
+        placeholderTextColor={placeholderTextColor ?? colors.placeholder}
         style={[styles.input, componentTypography.input, { fontFamily }, large && componentTypography.inputLarge, error && styles.error, style]}
       />
       {(error || hint) && (

@@ -13,8 +13,8 @@ export function TabBar({ items, selectedId, onSelect }: TabBarProps) {
         const selected = selectedId === item.id;
         return (
           <Pressable key={item.id} accessibilityRole="tab" accessibilityLabel={item.label} accessibilityState={{ selected }} onPress={() => onSelect?.(item.id)} style={styles.item}>
-            <Icon name={item.icon} size={sizing.iconLarge} color={selected ? colors.primaryAction : colors.textSubtle} />
-            <AppText variant="caption" tone={selected ? 'primaryAction' : 'textSubtle'}>{item.label}</AppText>
+            <Icon name={item.icon} size={sizing.iconLarge} color={selected ? colors.primaryAction : colors.tabInactive} />
+            <AppText variant="caption" tone={selected ? 'primaryAction' : 'tabInactive'}>{item.label}</AppText>
           </Pressable>
         );
       })}

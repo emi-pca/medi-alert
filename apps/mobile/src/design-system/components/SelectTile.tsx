@@ -1,7 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
 import { colors, radii, spacing } from '../theme';
-import { componentTypography } from '../tokens';
 export function SelectTile({
   icon,
   label,
@@ -21,7 +20,7 @@ export function SelectTile({
       style={[styles.tile, selected && styles.selected]}
     >
       <View style={styles.icon}>{icon}</View>
-      <AppText variant="body" style={[componentTypography.selectTileLabel, styles.label]}>{label}</AppText>
+      <AppText variant="selectTile" style={styles.label}>{label}</AppText>
     </Pressable>
   );
 }

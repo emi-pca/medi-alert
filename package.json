@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev:mobile": "npm run start --workspace apps/mobile",
+    "dev:design-system": "npm run dev:catalog --workspace apps/mobile",
     "dev:backend": "npm run start:dev --workspace apps/backend",
     "build": "npm run build --workspace apps/backend",
     "build:mobile": "npm run build --workspace apps/mobile",

@@ -1,14 +1,13 @@
 import { StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
 import { colors, radii, spacing } from '../theme';
-import { componentTypography } from '../tokens';
 
 export type BadgeTone = "brand" | "sos" | "warn" | "ok" | "ink";
 export function Badge({ label, tone = "ink" }: { label: string; tone?: BadgeTone }) {
   return (
     <View style={[styles.base, styles[tone]]}>
       <View style={[styles.dot, styles[`${tone}Dot`]]} />
-      <AppText variant="caption" style={[componentTypography.badge, styles[`${tone}Text`]]}>{label}</AppText>
+      <AppText variant="badge" style={styles[`${tone}Text`]}>{label}</AppText>
     </View>
   );
 }

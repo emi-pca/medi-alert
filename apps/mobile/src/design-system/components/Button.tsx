@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps, type PressableStateCallbackType } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View, type Insets, type PressableProps, type PressableStateCallbackType } from 'react-native';
 import { useState } from 'react';
 import { AppText } from './AppText';
 import { colors, opacity, radii, sizing, spacing } from '../theme';
@@ -23,7 +23,7 @@ export type ButtonProps = Omit<PressableProps, 'children' | 'onPress' | 'style' 
 
 export function Button({
   label, onPress, variant = 'primary', size = 'md', leadingIcon, trailingIcon, icon,
-  loading = false, disabled = false, fullWidth = false, accessibilityLabel, accessibilityState, style, onFocus, onBlur, ...props
+  loading = false, disabled = false, fullWidth = false, accessibilityLabel, accessibilityState, style, onFocus, onBlur, hitSlop, ...props
 }: ButtonProps) {
   const isFilled = variant === 'primary' || variant === 'sos' || variant === 'success';
   const startIcon = leadingIcon ?? icon;
@@ -37,7 +37,7 @@ export function Button({
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ ...accessibilityState, disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
-      hitSlop={size === 'sm' ? 2 : undefined}
+      hitSlop={minimumHitSlop(hitSlop, size === 'sm' ? 2 : 0)}
       onPress={onPress}
       onFocus={(event) => { setFocused(true); onFocus?.(event); }}
       onBlur={(event) => { setFocused(false); onBlur?.(event); }}
@@ -58,6 +58,15 @@ export function Button({
       )}
     </Pressable>
   );
+}
+
+function minimumHitSlop(hitSlop: PressableProps['hitSlop'], minimum: number): PressableProps['hitSlop'] {
+  if (minimum === 0) return hitSlop;
+  if (typeof hitSlop === 'number') return Math.max(hitSlop, minimum);
+  if (!hitSlop) return minimum;
+  return Object.fromEntries(
+    (['top', 'right', 'bottom', 'left'] as const).map((side) => [side, Math.max(hitSlop[side] ?? 0, minimum)]),
+  ) as Insets;
 }
 
 const styles = StyleSheet.create({
