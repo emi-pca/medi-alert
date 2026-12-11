@@ -58,4 +58,4 @@ docs/       documentación consolidada
 
 Consulta [`docs/README.md`](docs/README.md) y [`AGENTS.md`](AGENTS.md) para las reglas arquitectónicas. La referencia visual oficial es [Magic Patterns - Pantallas](https://www.magicpatterns.com/c/3dddenub7c1rpreabml4zq/preview?hideToolbar=true&path=%2Fpantallas).
 
-El Design System vive en `apps/mobile/src/design-system`. Su catálogo interno está disponible en la ruta `/design-system` únicamente durante desarrollo (`__DEV__`). La documentación técnica está en [`docs/design/`](docs/design/).
+El Design System vive en `apps/mobile/src/design-system`. Su catálogo interno se encuentra en `src/design-system/catalog` y debe montarse únicamente desde un harness de desarrollo. La documentación técnica está en [`docs/design/`](docs/design/).

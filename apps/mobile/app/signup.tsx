@@ -1,10 +1,10 @@
-import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { TextField } from "@/design-system/components/TextField";
 import { TopBar } from "@/design-system/components/TopBar";
 import { colors, radii } from "@/design-system/theme";
+import { Icon } from "@/design-system/components/Icon";
 
 export default function SignupScreen() {
   return (
@@ -16,8 +16,8 @@ export default function SignupScreen() {
         <TopBar title="Crear cuenta" onBack={() => router.back()} />
         <View style={styles.header}>
           <View style={styles.icon}>
-            <Ionicons
-              name="person-add-outline"
+            <Icon
+              name="personAdd"
               size={32}
               color={colors.brand500}
             />

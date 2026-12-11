@@ -1,12 +1,13 @@
-import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps, type PressableStateCallbackType } from 'react-native';
+import { useState } from 'react';
 import { AppText } from './AppText';
 import { colors, opacity, radii, sizing, spacing } from '../theme';
 
 export type ButtonVariant = 'primary' | 'sos' | 'success' | 'secondary' | 'outline' | 'ghost' | 'danger';
 export type ButtonSize = 'lg' | 'md' | 'sm';
-type ButtonProps = Omit<PressableProps, 'children' | 'onPress'> & {
+export type ButtonProps = Omit<PressableProps, 'children' | 'onPress' | 'style' | 'accessibilityState'> & {
   label: string;
-  onPress?: () => void;
+  onPress?: PressableProps['onPress'];
   variant?: ButtonVariant;
   size?: ButtonSize;
   leadingIcon?: React.ReactNode;
@@ -16,27 +17,34 @@ type ButtonProps = Omit<PressableProps, 'children' | 'onPress'> & {
   loading?: boolean;
   fullWidth?: boolean;
   accessibilityLabel?: string;
+  accessibilityState?: PressableProps['accessibilityState'];
+  style?: PressableProps['style'];
 };
 
 export function Button({
   label, onPress, variant = 'primary', size = 'md', leadingIcon, trailingIcon, icon,
-  loading = false, disabled = false, fullWidth = false, accessibilityLabel, ...props
+  loading = false, disabled = false, fullWidth = false, accessibilityLabel, accessibilityState, style, onFocus, onBlur, ...props
 }: ButtonProps) {
   const isFilled = variant === 'primary' || variant === 'sos' || variant === 'success';
   const startIcon = leadingIcon ?? icon;
   const isDisabled = disabled || loading;
+  const [focused, setFocused] = useState(false);
 
   return (
     <Pressable
       {...props}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ disabled: isDisabled, busy: loading }}
+      accessibilityState={{ ...accessibilityState, disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
+      hitSlop={size === 'sm' ? 2 : undefined}
       onPress={onPress}
-      style={({ pressed }) => [
+      onFocus={(event) => { setFocused(true); onFocus?.(event); }}
+      onBlur={(event) => { setFocused(false); onBlur?.(event); }}
+      style={(state: PressableStateCallbackType) => [
         styles.base, styles[size], styles[variant], fullWidth && styles.fullWidth,
-        pressed && styles.pressed, isDisabled && styles.disabled,
+        state.pressed && styles.pressed, focused && styles.focused, isDisabled && styles.disabled,
+        typeof style === 'function' ? style(state) : style,
       ]}
     >
       {loading ? <ActivityIndicator color={isFilled ? colors.surface : colors.primaryAction} /> : (
@@ -67,5 +75,6 @@ const styles = StyleSheet.create({
   ghost: { backgroundColor: 'transparent' },
   danger: { backgroundColor: 'transparent' },
   pressed: { opacity: opacity.pressed },
+  focused: { borderWidth: 2, borderColor: colors.focus },
   disabled: { opacity: opacity.disabled },
 });

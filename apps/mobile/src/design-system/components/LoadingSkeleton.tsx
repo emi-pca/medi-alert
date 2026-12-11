@@ -1,8 +1,25 @@
 import { StyleSheet, View, type ViewProps } from 'react-native';
 import { colors, radii, sizing, spacing } from '../theme';
 
-export function LoadingSkeleton({ width = '100%', height = sizing.row, style, ...props }: ViewProps & { width?: number | `${number}%`; height?: number }) {
-  return <View {...props} accessibilityRole="progressbar" accessibilityLabel="Cargando" style={[styles.base, { width, height }, style]} />;
+export type LoadingSkeletonProps = Omit<ViewProps, 'accessibilityRole' | 'accessibilityLabel' | 'accessible'> & {
+  width?: number | `${number}%`;
+  height?: number;
+  accessibilityLabel?: string;
+  accessible?: boolean;
+};
+
+/** Decorative by default so a list of placeholders does not spam screen readers. */
+export function LoadingSkeleton({ width = '100%', height = sizing.row, style, accessibilityLabel, accessible = false, ...props }: LoadingSkeletonProps) {
+  return (
+    <View
+      {...props}
+      accessible={accessible}
+      accessibilityRole={accessible ? 'progressbar' : undefined}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={accessible ? { busy: true } : undefined}
+      style={[styles.base, { width, height }, style]}
+    />
+  );
 }
 
 const styles = StyleSheet.create({

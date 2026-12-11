@@ -17,4 +17,4 @@
 
 - `TopBar`, `TabBar`, `ListRow`.
 
-`StatusBadge` is not a neutral primitive: its status vocabulary is tied to emergency lifecycle semantics. It is preserved but treated as a migration candidate for a feature-owned component. BottomSheet and Toast are not implemented in this phase because no current contract or verified reference was available.
+`StatusBadge` is not a neutral primitive: its status vocabulary is tied to emergency lifecycle semantics. It now lives at `apps/mobile/src/features/emergencies/components/StatusBadge.tsx` and is not exported by the Design System. BottomSheet and Toast are not implemented in this phase because no current contract or verified reference was available.

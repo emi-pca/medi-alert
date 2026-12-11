@@ -27,7 +27,7 @@ export const elevation = {
   low: { shadowColor: primitiveColors.ink[900], shadowOpacity: 0.06, shadowRadius: 5, elevation: 2 },
   medium: { shadowColor: primitiveColors.ink[900], shadowOpacity: 0.1, shadowRadius: 12, elevation: 5 },
 } as const;
-export const motion = { fast: 150, normal: 200, slow: 250 } as const;
+export const motion = { fast: 150, normal: 200, slow: 250, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' } as const;
 export const typography = {
   display: { fontSize: 34, lineHeight: 41, fontWeight: '700' as const },
   title1: { fontSize: 28, lineHeight: 34, fontWeight: '700' as const },
@@ -39,6 +39,13 @@ export const typography = {
   title: { fontSize: 28, lineHeight: 34, fontWeight: '700' as const },
   heading: { fontSize: 22, lineHeight: 27, fontWeight: '700' as const },
   label: { fontSize: 17, lineHeight: 22, fontWeight: '600' as const },
+} as const;
+
+export const componentTypography = {
+  badge: { fontSize: 14, lineHeight: 18, fontWeight: '700' as const },
+  selectTileLabel: { fontSize: 15, lineHeight: 22, fontWeight: '600' as const },
+  input: { fontSize: 17, lineHeight: 22, fontWeight: '400' as const },
+  inputLarge: { fontSize: 20, lineHeight: 24, fontWeight: '400' as const },
 } as const;
 
 export type TypographyVariant = keyof typeof typography;

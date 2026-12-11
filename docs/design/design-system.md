@@ -14,10 +14,10 @@ The public import surface is `src/design-system/index.ts`. Features consume the 
 4. `layouts/`: safe-area, scroll, and keyboard patterns.
 5. `catalog/`: development-only inspection using production components.
 
-`StatusBadge` is retained for compatibility but is classified as domain-facing and should move to the owning feature when that feature is implemented. BottomSheet and Toast remain pending because no approved local reference or current product contract was available.
+`StatusBadge` is owned by `apps/mobile/src/features/emergencies/components/StatusBadge.tsx`; it is not exported by the neutral Design System. BottomSheet and Toast remain pending because no approved local reference or current product contract was available.
 
 ## Dependency rules
 
-- Allowed: React, React Native, Expo primitives, `react-native-safe-area-context`, and local Design System modules.
+- Allowed: React, React Native, Expo primitives, Expo-compatible typography/runtime packages (`@expo-google-fonts/inter`, `expo-font`, `expo-splash-screen`), `react-native-safe-area-context`, and local Design System modules.
 - Forbidden: backend imports, Prisma types, API clients, feature services, authentication state, and business workflows.
 - New dependencies require an Expo compatibility check and a concrete capability gap.

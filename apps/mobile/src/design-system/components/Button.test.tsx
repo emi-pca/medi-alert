@@ -32,5 +32,32 @@ describe("Button", () => {
     expect(getByRole("button").props.accessibilityState).toEqual({ disabled: true, busy: true });
     expect(queryByText("Eliminar")).toBeNull();
     expect(getByRole("button")).toBeTruthy();
+    const primaryLoading = render(<Button label="Saving" loading />).getByRole("button");
+    expect(primaryLoading.props.accessibilityState.busy).toBe(true);
+    expect(render(<Button label="Secondary" variant="secondary" />).getByText("Secondary")).toBeTruthy();
+    expect(render(<Button label="Danger" variant="danger" />).getByText("Danger")).toBeTruthy();
+  });
+
+  it("composes custom styles, accessibility state, and focus handlers", () => {
+    const onFocus = jest.fn();
+    const onBlur = jest.fn();
+    const { getByRole } = render(
+      <Button
+        label="Continuar"
+        fullWidth
+        accessibilityState={{ selected: true }}
+        onFocus={onFocus}
+        onBlur={onBlur}
+        style={({ pressed }) => ({ opacity: pressed ? 0.8 : 0.9 })}
+      />,
+    );
+    const button = getByRole("button");
+
+    expect(button.props.accessibilityState).toEqual({ selected: true, disabled: false, busy: false });
+    expect(button.props.style).toEqual(expect.arrayContaining([{ opacity: 0.9 }]));
+    fireEvent(button, 'focus');
+    fireEvent(button, 'blur');
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    expect(onBlur).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
+import { Icon } from './Icon';
 import { colors, radii, sizing, spacing } from '../theme';
 export function ListRow({
   icon,
@@ -21,7 +22,7 @@ export function ListRow({
         <AppText variant="headline">{label}</AppText>
         {description && <AppText variant="caption" tone="textMuted" style={styles.description}>{description}</AppText>}
       </View>
-      {trailing || <AppText variant="title2" tone="textSubtle">›</AppText>}
+      {trailing || <Icon name="chevronForward" accessibilityLabel={onPress ? label : undefined} color={colors.textSubtle} />}
     </Pressable>
   );
 }

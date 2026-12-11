@@ -24,7 +24,7 @@ const styles = StyleSheet.create({
   sm: { width: 32, height: 32 },
   md: { width: 44, height: 44 },
   lg: { width: 64, height: 64 },
-  text: { color: colors.brand700, fontWeight: "700" },
+  text: { color: colors.brand700 },
   smText: { fontSize: 12 },
   mdText: { fontSize: 15 },
   lgText: { fontSize: 22 },

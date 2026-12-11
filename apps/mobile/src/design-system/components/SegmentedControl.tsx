@@ -16,9 +16,12 @@ export function SegmentedControl({
         <Pressable
           key={option}
           onPress={() => onChange?.(option)}
+          accessibilityRole="tab"
+          accessibilityLabel={option}
+          accessibilityState={{ selected: value === option }}
           style={[styles.item, value === option && styles.active]}
         >
-          <AppText accessibilityRole="tab" variant="caption" style={[styles.text, value === option && styles.activeText]}>
+          <AppText variant="caption" style={[styles.text, value === option && styles.activeText]}>
             {option}
           </AppText>
         </Pressable>

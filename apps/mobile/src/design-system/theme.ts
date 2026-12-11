@@ -16,5 +16,5 @@ export const colors = {
 
 export const spacing = tokenSpacing;
 export const typography = tokenTypography;
-export const layout = { screenPadding: tokenSpacing.lg } as const;
+export const layout = { screenPadding: 20 } as const;
 export const interaction = { minTouchTarget: sizing.touchTarget, rowHeight: sizing.row, buttonHeight: sizing.buttonMedium, primaryButtonHeight: sizing.buttonLarge, sosSize: 212 } as const;
