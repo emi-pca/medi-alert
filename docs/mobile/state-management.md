@@ -4,10 +4,10 @@
 |---|---|---|
 | Campo, modal y selección de pantalla | `useState` | pantalla de autenticación |
 | Temporizador de código | `useState` + `useEffect` | Recover Code |
-| Métricas y loading de Home | hook `useHome` | feature Home |
+| Métricas, loading, error y refresh de Home | hook `useHome` + `HomeLoadState` | feature Home / application |
 | Navegación | Expo Router | Application / rutas |
 | Estado remoto | No implementado | fase de integración |
 | Estado persistido/global | No existe consumidor real | no se crea infraestructura |
 
-No se introducen Redux, Zustand, TanStack Query, Context global ni múltiples flags globales. Home conserva `metrics`, `loading` y `refresh` para no alterar el comportamiento existente; la evolución a estados discriminados se hará junto con el contrato remoto real.
+No se introducen Redux, Zustand, TanStack Query, Context global ni múltiples flags globales. Home usa un estado discriminado y conserva las métricas durante refresh; la implementación remota futura sustituirá únicamente el port en la composición.
 

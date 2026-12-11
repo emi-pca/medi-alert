@@ -1,34 +1,39 @@
-import { useCallback, useEffect, useState } from 'react';
-import type { HomeAction } from '../domain/models/HomeModels';
-import type { HomeLoadState, HomeRepository } from '../domain/repositories/HomeRepository';
-import { homeStaticRepository } from '../data/homeStaticRepository';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { HomeActionView } from '../presentation/models/HomeViewModels';
+import type { HomeRepository } from './ports/HomeRepository';
+import type { HomeLoadError, HomeLoadState } from './state/HomeLoadState';
 
-export function useHome(repository: HomeRepository = homeStaticRepository) {
+export function useHome(repository: HomeRepository) {
   const [state, setState] = useState<HomeLoadState>({ status: 'loading', metrics: [] });
-  const [actions] = useState<HomeAction[]>(repository.getActions);
+  const actions = useMemo<HomeActionView[]>(() => repository.getActions(), [repository]);
+  const requestId = useRef(0);
+  const mounted = useRef(true);
 
-  const refresh = useCallback(async () => {
+  const load = useCallback(async () => {
+    const currentRequest = ++requestId.current;
     setState((current) => ({ status: 'loading', metrics: current.metrics }));
+
     try {
-      setState({ status: 'success', metrics: await repository.getMetrics() });
+      const metrics = await repository.getMetrics();
+      if (mounted.current && currentRequest === requestId.current) {
+        setState({ status: 'success', metrics });
+      }
     } catch (cause) {
-      setState((current) => ({ status: 'error', metrics: current.metrics, error: toError(cause) }));
+      if (mounted.current && currentRequest === requestId.current) {
+        setState((current) => ({ status: 'error', metrics: current.metrics, error: toHomeLoadError(cause) }));
+      }
     }
   }, [repository]);
 
   useEffect(() => {
-    let mounted = true;
-
-    void repository.getMetrics().then((metrics) => {
-      if (mounted) setState({ status: 'success', metrics });
-    }).catch((cause) => {
-      if (mounted) setState((current) => ({ status: 'error', metrics: current.metrics, error: toError(cause) }));
-    });
+    mounted.current = true;
+    void load();
 
     return () => {
-      mounted = false;
+      mounted.current = false;
+      requestId.current += 1;
     };
-  }, [repository]);
+  }, [load]);
 
   return {
     metrics: state.metrics,
@@ -36,10 +41,10 @@ export function useHome(repository: HomeRepository = homeStaticRepository) {
     loading: state.status === 'loading',
     status: state.status,
     error: state.status === 'error' ? state.error : undefined,
-    refresh,
+    refresh: load,
   };
 }
 
-function toError(cause: unknown): Error {
-  return cause instanceof Error ? cause : new Error('Unable to load home data');
+function toHomeLoadError(cause: unknown): HomeLoadError {
+  return { kind: 'home-load-failed', message: 'Unable to load home data', cause };
 }

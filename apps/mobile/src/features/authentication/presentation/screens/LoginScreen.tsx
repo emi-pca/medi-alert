@@ -9,10 +9,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { SegmentedControl } from "@/design-system/components/SegmentedControl";
-import { TextField } from "@/design-system/components/TextField";
-import { Icon } from "@/design-system/components/Icon";
-import { colors, radii } from "@/design-system/theme";
+import { SegmentedControl, TextField, Icon, colors, radii } from "@/design-system";
 
 export default function LoginScreen() {
   const [role, setRole] = useState("Paciente");

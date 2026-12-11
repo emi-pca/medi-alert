@@ -1,30 +1,112 @@
-import { renderHook, waitFor } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { useHome } from './useHome';
-import type { HomeRepository } from '../domain/repositories/HomeRepository';
+import type { HomeRepository } from './ports/HomeRepository';
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (cause: unknown) => void;
+  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise;
+    reject = rejectPromise;
+  });
+  return { promise, resolve, reject };
+}
+
+const metric = (value: string) => [{ id: value, label: 'Metric', value, tone: 'primary' as const }];
 
 describe('useHome', () => {
-  it('composes an injected repository and exposes success state', async () => {
-    const repository: HomeRepository = {
-      getActions: () => [{ id: 'test', label: 'Test', icon: 'chart' }],
-      getMetrics: async () => [{ id: 'metric', label: 'Metric', value: '1', tone: 'primary' }],
-    };
-
+  it('starts loading and exposes a successful result from the injected repository', async () => {
+    const request = deferred<ReturnType<typeof metric>>();
+    const repository: HomeRepository = { getActions: () => [], getMetrics: () => request.promise };
     const { result } = renderHook(() => useHome(repository));
 
+    expect(result.current.status).toBe('loading');
+    await act(async () => request.resolve(metric('initial')));
     await waitFor(() => expect(result.current.status).toBe('success'));
-    expect(result.current.metrics).toEqual([{ id: 'metric', label: 'Metric', value: '1', tone: 'primary' }]);
-    expect(result.current.actions[0].id).toBe('test');
+    expect(result.current.metrics).toEqual(metric('initial'));
   });
 
-  it('exposes a typed error state without throwing an unknown cause', async () => {
+  it('uses latest-request-wins for concurrent refreshes and ignores stale errors', async () => {
+    const first = deferred<ReturnType<typeof metric>>();
+    const second = deferred<ReturnType<typeof metric>>();
     const repository: HomeRepository = {
       getActions: () => [],
-      getMetrics: async () => { throw 'unavailable'; },
+      getMetrics: jest.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise),
     };
-
     const { result } = renderHook(() => useHome(repository));
 
+    await act(async () => { result.current.refresh(); });
+    await act(async () => second.resolve(metric('latest')));
+    await waitFor(() => expect(result.current.metrics).toEqual(metric('latest')));
+    await act(async () => first.reject(new Error('stale failure')));
+
+    expect(result.current.status).toBe('success');
+    expect(result.current.metrics).toEqual(metric('latest'));
+  });
+
+  it('preserves metrics during refresh and exposes a typed error cause', async () => {
+    const initial = deferred<ReturnType<typeof metric>>();
+    const failed = deferred<ReturnType<typeof metric>>();
+    const cause = new Error('network unavailable');
+    const repository: HomeRepository = {
+      getActions: () => [],
+      getMetrics: jest.fn().mockReturnValueOnce(initial.promise).mockReturnValueOnce(failed.promise),
+    };
+    const { result } = renderHook(() => useHome(repository));
+
+    await act(async () => initial.resolve(metric('cached')));
+    await waitFor(() => expect(result.current.status).toBe('success'));
+    let refreshPromise: Promise<void> | undefined;
+    await act(async () => { refreshPromise = result.current.refresh(); });
+    expect(result.current.loading).toBe(true);
+    expect(result.current.metrics).toEqual(metric('cached'));
+    await act(async () => failed.reject(cause));
+    await refreshPromise;
+
+    expect(result.current.status).toBe('error');
+    expect(result.current.metrics).toEqual(metric('cached'));
+    expect(result.current.error?.cause).toBe(cause);
+  });
+
+  it('supports retry after an error without retaining the error state', async () => {
+    const failure = deferred<ReturnType<typeof metric>>();
+    const success = Promise.resolve(metric('recovered'));
+    const repository: HomeRepository = {
+      getActions: () => [],
+      getMetrics: jest.fn().mockReturnValueOnce(failure.promise).mockReturnValueOnce(success),
+    };
+    const { result } = renderHook(() => useHome(repository));
+
+    await act(async () => failure.reject(new Error('temporary')));
     await waitFor(() => expect(result.current.status).toBe('error'));
-    expect(result.current.error).toEqual(new Error('Unable to load home data'));
+    await act(async () => { result.current.refresh(); });
+    await waitFor(() => expect(result.current.status).toBe('success'));
+    expect(result.current.metrics).toEqual(metric('recovered'));
+  });
+
+  it('updates actions and invalidates the previous request when the repository changes', async () => {
+    const oldRequest = deferred<ReturnType<typeof metric>>();
+    const nextRequest = deferred<ReturnType<typeof metric>>();
+    const firstRepository: HomeRepository = { getActions: () => [{ id: 'old', label: 'Old', icon: 'list' }], getMetrics: () => oldRequest.promise };
+    const nextRepository: HomeRepository = { getActions: () => [{ id: 'new', label: 'New', icon: 'chart' }], getMetrics: () => nextRequest.promise };
+    const { result, rerender, unmount } = renderHook(({ repository }: { repository: HomeRepository }) => useHome(repository), { initialProps: { repository: firstRepository } });
+
+    await act(async () => rerender({ repository: nextRepository }));
+    await act(async () => nextRequest.resolve(metric('new')));
+    await waitFor(() => expect(result.current.status).toBe('success'));
+    expect(result.current.actions[0].id).toBe('new');
+    await act(async () => oldRequest.resolve(metric('stale')));
+    expect(result.current.metrics).toEqual(metric('new'));
+
+    unmount();
+  });
+
+  it('ignores a completion after unmount', async () => {
+    const request = deferred<ReturnType<typeof metric>>();
+    const repository: HomeRepository = { getActions: () => [], getMetrics: () => request.promise };
+    const { unmount } = renderHook(() => useHome(repository));
+
+    unmount();
+    await act(async () => request.resolve(metric('unmounted')));
   });
 });

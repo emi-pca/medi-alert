@@ -1,5 +1,4 @@
-import { AppText } from "@/design-system/components/AppText";
-import { colors } from "@/design-system/theme";
+import { AppText, colors } from "@/design-system";
 import { SafeAreaView, StyleSheet } from "react-native";
 
 export default function CreateScreen() {

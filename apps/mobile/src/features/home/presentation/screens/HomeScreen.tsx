@@ -8,16 +8,13 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { AppText } from "@/design-system/components/AppText";
-import { IconButton } from "@/design-system/components/IconButton";
-import { Icon } from "@/design-system/components/Icon";
-import { Surface } from "@/design-system/components/Surface";
-import { colors, radii, spacing } from "@/design-system/theme";
+import { AppText, Icon, IconButton, Surface, StateView, colors, radii, spacing } from "@/design-system";
 import { MetricCard } from "../components/MetricCard";
+import type { HomeRepository } from "../../application/ports/HomeRepository";
 import { useHome } from "../../application/useHome";
 
-export function HomeScreen() {
-  const { metrics, actions, loading, refresh } = useHome();
+export function HomeScreen({ repository }: { repository: HomeRepository }) {
+  const { metrics, actions, loading, status, error, refresh } = useHome(repository);
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView
@@ -54,12 +51,27 @@ export function HomeScreen() {
         <View style={styles.metrics}>
           {loading && metrics.length === 0 ? (
             <ActivityIndicator color={colors.primary} />
+          ) : status === "error" && error && metrics.length === 0 ? (
+            <StateView
+              title="No pudimos cargar tu resumen"
+              description="Intenta nuevamente en unos momentos."
+              tone="error"
+              primary={{ label: "Reintentar", onPress: refresh }}
+            />
           ) : (
             metrics.map((metric) => (
               <MetricCard key={metric.id} metric={metric} />
             ))
           )}
         </View>
+        {status === "error" && error && metrics.length > 0 && (
+          <StateView
+            title="No pudimos actualizar el resumen"
+            description="Mostramos los datos anteriores. Puedes intentar nuevamente."
+            tone="error"
+            primary={{ label: "Reintentar", onPress: refresh }}
+          />
+        )}
         <AppText variant="heading" style={styles.sectionTitle}>
           Acciones rápidas
         </AppText>

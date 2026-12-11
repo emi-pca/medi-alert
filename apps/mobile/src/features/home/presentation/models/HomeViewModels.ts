@@ -1,11 +1,11 @@
-export type HomeMetric = {
+export type HomeMetricView = {
     id: string;
     label: string;
     value: string;
     tone: "primary" | "success" | "warning";
 };
 
-export type HomeAction = {
+export type HomeActionView = {
     id: string;
     label: string;
     icon: "plus" | "list" | "chart";

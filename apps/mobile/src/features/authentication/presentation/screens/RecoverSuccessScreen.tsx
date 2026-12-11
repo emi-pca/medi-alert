@@ -1,8 +1,7 @@
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { colors, radii } from "@/design-system/theme";
-import { Icon } from "@/design-system/components/Icon";
+import { colors, radii, Icon } from "@/design-system";
 
 export default function RecoverSuccessScreen() {
   return (

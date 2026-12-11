@@ -1,6 +1,6 @@
 import { homeStaticRepository } from './homeStaticRepository';
 
-describe('homeService', () => {
+describe('homeStaticRepository', () => {
   it('returns the dashboard metrics used by the home screen', async () => {
     await expect(homeStaticRepository.getMetrics()).resolves.toEqual([
       { id: 'total', label: 'Total', value: '24', tone: 'primary' },

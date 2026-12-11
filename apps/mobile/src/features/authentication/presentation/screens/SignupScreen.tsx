@@ -1,10 +1,7 @@
 import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { TextField } from "@/design-system/components/TextField";
-import { TopBar } from "@/design-system/components/TopBar";
-import { colors, radii } from "@/design-system/theme";
-import { Icon } from "@/design-system/components/Icon";
+import { TextField, TopBar, colors, radii, Icon } from "@/design-system";
 
 export default function SignupScreen() {
   return (

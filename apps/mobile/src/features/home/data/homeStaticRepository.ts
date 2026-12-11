@@ -1,4 +1,4 @@
-import type { HomeRepository } from '../domain/repositories/HomeRepository';
+import type { HomeRepository } from '../application/ports/HomeRepository';
 
 export const homeStaticRepository: HomeRepository = {
   async getMetrics() {

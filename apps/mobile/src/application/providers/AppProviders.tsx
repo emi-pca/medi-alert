@@ -1,6 +1,6 @@
 import type { PropsWithChildren } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { FontProvider } from '@/design-system/typography/FontProvider';
+import { FontProvider } from '@/design-system';
 
 /** Application-wide providers only; feature state belongs to its owning feature. */
 export function AppProviders({ children }: PropsWithChildren) {

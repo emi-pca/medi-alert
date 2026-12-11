@@ -2,8 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { TextField } from "@/design-system/components/TextField";
-import { colors, radii } from "@/design-system/theme";
+import { TextField, colors, radii } from "@/design-system";
 
 export default function NewPasswordScreen() {
   const [password, setPassword] = useState("");

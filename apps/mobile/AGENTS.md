@@ -23,4 +23,8 @@
 - Add domain/data/application layers only when a real consumer and testable responsibility justify them. Do not create empty Clean Architecture folders.
 - Define replaceable dependencies as explicit interfaces and compose concrete implementations at the application boundary. Do not add service locators or DI containers without a demonstrated need.
 - Keep simulated data explicitly named and isolated from future HTTP integrations.
+- `useHome` receives `HomeRepository` explicitly; concrete repositories are selected only in `src/application/composition` and must remain stable across renders.
+- Async feature hooks must invalidate obsolete requests, ignore completions after unmount, and define a policy for repository replacement. Do not add cancellation APIs unless the contract supports real cancellation.
+- Keep load state in the application/presentation boundary. Do not place presentation lifecycle state in domain ports or export it from feature entry points without an external consumer.
+- Use ESLint boundary rules and architecture tests as complementary checks; they do not replace review of dynamic imports or runtime dependency graphs.
 - Do not add global state, networking, storage, localization, guards, or business use cases until a real consumer and security/testing contract exist.
