@@ -1,54 +1,45 @@
-import {
-  StyleSheet,
-  Text,
-  TextInput,
-  TextInputProps,
-  View,
-} from "react-native";
-import { colors, radii, spacing } from "../theme";
-export function TextField({
-  label,
-  hint,
-  error,
-  large,
-  ...props
-}: TextInputProps & {
+import { StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
+import { AppText } from './AppText';
+import { colors, radii, sizing, spacing } from '../theme';
+import { componentTypography } from '../tokens';
+import { useFontFamily } from '../typography/FontProvider';
+
+export type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColor' | 'accessibilityLabel'> & {
+  style?: TextInputProps['style'];
+  placeholderTextColor?: string;
+  accessibilityLabel?: string;
   label: string;
   hint?: string;
   error?: string;
   large?: boolean;
-}) {
+};
+
+export function TextField({ label, hint, error, large, style, placeholderTextColor, accessibilityLabel, accessibilityHint, accessibilityState, ...props }: TextFieldProps) {
+  const fontFamily = useFontFamily('400');
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>{label}</Text>
+      <AppText variant="body" style={styles.label}>{label}</AppText>
       <TextInput
         {...props}
-        placeholderTextColor="#95A5B5"
-        style={[styles.input, large && styles.large, error && styles.error]}
+        accessibilityLabel={accessibilityLabel ?? label}
+        accessibilityHint={accessibilityHint ?? error ?? hint}
+        accessibilityState={{ ...accessibilityState, disabled: props.editable === false }}
+        placeholderTextColor={placeholderTextColor ?? colors.placeholder}
+        style={[styles.input, componentTypography.input, { fontFamily }, large && componentTypography.inputLarge, error && styles.error, style]}
       />
       {(error || hint) && (
-        <Text style={[styles.helper, error && styles.errorText]}>
+        <AppText accessibilityRole={error ? 'alert' : undefined} variant="caption" tone={error ? 'error' : 'textMuted'} style={styles.helper}>
           {error || hint}
-        </Text>
+        </AppText>
       )}
     </View>
   );
 }
+
 const styles = StyleSheet.create({
   wrap: { gap: spacing.sm },
-  label: { color: "#35495D", fontSize: 15, lineHeight: 20, fontWeight: "600" },
-  input: {
-    minHeight: 52,
-    borderWidth: 1.5,
-    borderColor: "#D6E0E8",
-    borderRadius: radii.input,
-    paddingHorizontal: spacing.md,
-    color: colors.text,
-    fontSize: 17,
-    backgroundColor: colors.surface,
-  },
-  large: { minHeight: 96, fontSize: 20 },
-  error: { borderColor: "#E52B2B" },
-  helper: { color: colors.textMuted, fontSize: 14 },
-  errorText: { color: "#E52B2B" },
+  label: { marginBottom: spacing.xs },
+  input: { minHeight: sizing.touchTarget, borderWidth: 1.5, borderColor: colors.borderStrong, borderRadius: radii.input, paddingHorizontal: spacing.md, color: colors.text, backgroundColor: colors.surface },
+  error: { borderColor: colors.error },
+  helper: {},
 });

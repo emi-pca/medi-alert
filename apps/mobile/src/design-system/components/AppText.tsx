@@ -1,19 +1,21 @@
-import { PropsWithChildren } from "react";
-import { StyleSheet, Text, TextProps } from "react-native";
-import { colors, typography } from "../theme";
+import type { PropsWithChildren } from 'react';
+import { StyleSheet, Text, type TextProps } from 'react-native';
+import { colors, typography, type SemanticColor, type TypographyVariant } from '../theme';
+import { useFontFamily } from '../typography/FontProvider';
 
-type Variant = keyof typeof typography;
-export function AppText({
-  variant = "body",
-  children,
-  style,
-  ...props
-}: PropsWithChildren<TextProps & { variant?: Variant }>) {
+export type AppTextProps = PropsWithChildren<TextProps & {
+  variant?: TypographyVariant;
+  tone?: SemanticColor;
+}>;
+
+export function AppText({ variant = 'body', tone = 'text', children, style, ...props }: AppTextProps) {
+  const fontFamily = useFontFamily(typography[variant].fontWeight);
+
   return (
-    <Text style={[styles.base, typography[variant], style]} {...props}>
+    <Text {...props} style={[styles.base, typography[variant], { color: colors[tone], fontFamily }, style]}>
       {children}
     </Text>
   );
 }
 
-const styles = StyleSheet.create({ base: { color: colors.text } });
+const styles = StyleSheet.create({ base: {} });

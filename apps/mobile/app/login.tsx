@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
@@ -12,6 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { SegmentedControl } from "@/design-system/components/SegmentedControl";
 import { TextField } from "@/design-system/components/TextField";
+import { Icon } from "@/design-system/components/Icon";
 import { colors, radii } from "@/design-system/theme";
 
 export default function LoginScreen() {
@@ -56,8 +56,8 @@ export default function LoginScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.icon}>
-          <Ionicons name="shield-outline" size={26} color={colors.surface} />
-          <Ionicons
+          <Icon name="shield" size={26} color={colors.surface} />
+          <Icon
             name="add"
             size={12}
             color={colors.surface}
@@ -82,8 +82,8 @@ export default function LoginScreen() {
               style={[styles.select, !isPatient && styles.disabledSelect]}
             >
               <Text style={styles.inputText}>{documentType}</Text>
-              <Ionicons
-                name={isPatient ? "chevron-down" : "lock-closed-outline"}
+              <Icon
+                name={isPatient ? "chevronDown" : "lockClosed"}
                 size={20}
                 color={colors.ink300}
               />
@@ -118,8 +118,8 @@ export default function LoginScreen() {
             onPress={() => setPasswordVisible((value) => !value)}
             style={[styles.eye, passwordError && styles.eyeWithError]}
           >
-            <Ionicons
-              name={passwordVisible ? "eye-outline" : "eye-off-outline"}
+            <Icon
+              name={passwordVisible ? "eye" : "eyeOff"}
               size={24}
               color={colors.ink300}
             />
@@ -136,7 +136,7 @@ export default function LoginScreen() {
             <Text style={styles.submitText}>Iniciar sesión</Text>
           </Pressable>
           <Pressable style={styles.face}>
-            <Ionicons name="scan-outline" size={28} color={colors.brand700} />
+            <Icon name="scan" size={28} color={colors.brand700} />
             <Text style={styles.faceText}>Entrar con Face ID</Text>
           </Pressable>
         </View>
@@ -164,7 +164,7 @@ export default function LoginScreen() {
               >
                 <Text style={styles.optionText}>{type}</Text>
                 {documentType === type && (
-                  <Ionicons
+                  <Icon
                     name="checkmark"
                     size={22}
                     color={colors.brand500}

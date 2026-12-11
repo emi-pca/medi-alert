@@ -1,19 +1,19 @@
-import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors, radii } from "@/design-system/theme";
+import { Icon } from "@/design-system/components/Icon";
 
 export default function RecoverSuccessScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.screen}>
         <Pressable onPress={() => router.back()} style={styles.back}>
-          <Ionicons name="chevron-back" size={24} color={colors.ink900} />
+          <Icon name="back" size={24} color={colors.ink900} />
         </Pressable>
         <View style={styles.content}>
           <View style={styles.icon}>
-            <Ionicons name="mail-outline" size={38} color={colors.brand500} />
+          <Icon name="mail" size={38} color={colors.brand500} />
           </View>
           <Text style={styles.title}>Te enviamos las instrucciones</Text>
           <Text style={styles.body}>

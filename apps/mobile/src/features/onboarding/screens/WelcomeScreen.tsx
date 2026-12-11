@@ -1,8 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors } from "@/design-system/theme";
+import { Icon } from "@/design-system/components/Icon";
 
 export function WelcomeScreen() {
   return (
@@ -10,10 +10,10 @@ export function WelcomeScreen() {
       <View style={styles.container}>
         <View style={styles.hero}>
           <View style={styles.iconContainer}>
-            <Ionicons name="shield-outline" size={36} color={colors.brand500} />
+            <Icon name="shield" size={36} color={colors.brand500} />
 
             <View style={styles.plus}>
-              <Ionicons name="add" size={18} color={colors.brand500} />
+              <Icon name="add" size={18} color={colors.brand500} />
             </View>
           </View>
 

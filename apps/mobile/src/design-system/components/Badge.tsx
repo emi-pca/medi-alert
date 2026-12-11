@@ -1,12 +1,13 @@
-import { StyleSheet, Text, View } from "react-native";
-import { radii, spacing } from "../theme";
+import { StyleSheet, View } from 'react-native';
+import { AppText } from './AppText';
+import { colors, radii, spacing } from '../theme';
 
-type Tone = "brand" | "sos" | "warn" | "ok" | "ink";
-export function Badge({ label, tone = "ink" }: { label: string; tone?: Tone }) {
+export type BadgeTone = "brand" | "sos" | "warn" | "ok" | "ink";
+export function Badge({ label, tone = "ink" }: { label: string; tone?: BadgeTone }) {
   return (
     <View style={[styles.base, styles[tone]]}>
       <View style={[styles.dot, styles[`${tone}Dot`]]} />
-      <Text style={[styles.text, styles[`${tone}Text`]]}>{label}</Text>
+      <AppText variant="badge" style={styles[`${tone}Text`]}>{label}</AppText>
     </View>
   );
 }
@@ -21,20 +22,19 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   dot: { width: 7, height: 7, borderRadius: 4 },
-  text: { fontSize: 14, fontWeight: "700" },
-  brand: { backgroundColor: "#E9F3FB" },
-  sos: { backgroundColor: "#FDEBEC" },
-  warn: { backgroundColor: "#FFF3DC" },
-  ok: { backgroundColor: "#E5F5EF" },
-  ink: { backgroundColor: "#EDF1F4" },
-  brandDot: { backgroundColor: "#2374B5" },
-  sosDot: { backgroundColor: "#D52220" },
-  warnDot: { backgroundColor: "#B66A00" },
-  okDot: { backgroundColor: "#148761" },
-  inkDot: { backgroundColor: "#66788A" },
-  brandText: { color: "#185B91" },
-  sosText: { color: "#B21D1D" },
-  warnText: { color: "#A75D00" },
-  okText: { color: "#0B6E4C" },
-  inkText: { color: "#3E5265" },
+  brand: { backgroundColor: colors.secondaryAction },
+  sos: { backgroundColor: colors.sos50 },
+  warn: { backgroundColor: colors.warn50 },
+  ok: { backgroundColor: colors.ok50 },
+  ink: { backgroundColor: colors.surfaceMuted },
+  brandDot: { backgroundColor: colors.primaryAction },
+  sosDot: { backgroundColor: colors.emergency },
+  warnDot: { backgroundColor: colors.warning },
+  okDot: { backgroundColor: colors.success },
+  inkDot: { backgroundColor: colors.textMuted },
+  brandText: { color: colors.brand700 },
+  sosText: { color: colors.sos700 },
+  warnText: { color: colors.warning },
+  okText: { color: colors.ok700 },
+  inkText: { color: colors.ink700 },
 });

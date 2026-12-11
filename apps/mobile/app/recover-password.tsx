@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -7,6 +6,7 @@ import { SegmentedControl } from "@/design-system/components/SegmentedControl";
 import { TextField } from "@/design-system/components/TextField";
 import { TopBar } from "@/design-system/components/TopBar";
 import { colors, radii } from "@/design-system/theme";
+import { Icon } from "@/design-system/components/Icon";
 
 export default function RecoverPasswordScreen() {
   const [role, setRole] = useState("Paciente");
@@ -33,11 +33,11 @@ export default function RecoverPasswordScreen() {
         contentContainerStyle={styles.screen}
         keyboardShouldPersistTaps="handled"
       >
-        <TopBar title="Recuperar contraseña" onBack={() => router.back()} />
+        <TopBar title="Recuperar contraseña" onBack={() => router.back()} backAccessibilityLabel="Volver" />
         <View style={styles.header}>
           <View style={styles.icon}>
-            <Ionicons
-              name="lock-open-outline"
+            <Icon
+              name="lockOpen"
               size={30}
               color={colors.brand500}
             />

@@ -1,16 +1,19 @@
-import { PropsWithChildren } from "react";
-import { Pressable, StyleSheet } from "react-native";
-import { colors, radii } from "../theme";
+import { PropsWithChildren } from 'react';
+import { Pressable, StyleSheet } from 'react-native';
+import { colors, radii, sizing } from '../theme';
 
 export function IconButton({
   children,
   onPress,
   accessibilityLabel,
-}: PropsWithChildren<{ onPress?: () => void; accessibilityLabel: string }>) {
+  disabled = false,
+}: PropsWithChildren<{ onPress?: () => void; accessibilityLabel: string; disabled?: boolean }>) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}
     >
@@ -21,8 +24,8 @@ export function IconButton({
 
 const styles = StyleSheet.create({
   button: {
-    width: 42,
-    height: 42,
+    width: sizing.touchTarget,
+    height: sizing.touchTarget,
     borderRadius: radii.md,
     alignItems: "center",
     justifyContent: "center",

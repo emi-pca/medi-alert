@@ -1,9 +1,9 @@
-import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors, radii } from "@/design-system/theme";
+import { Icon } from "@/design-system/components/Icon";
 
 export default function RecoverCodeScreen() {
   const [code, setCode] = useState("");
@@ -32,12 +32,12 @@ export default function RecoverCodeScreen() {
     <SafeAreaView style={styles.safe}>
       <View style={styles.screen}>
         <Pressable onPress={() => router.back()} style={styles.back}>
-          <Ionicons name="chevron-back" size={24} color={colors.ink900} />
+          <Icon name="back" size={24} color={colors.ink900} />
         </Pressable>
         <View style={styles.content}>
           <View style={styles.icon}>
-            <Ionicons
-              name="shield-checkmark-outline"
+            <Icon
+              name="shieldCheck"
               size={36}
               color={colors.brand500}
             />

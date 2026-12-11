@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, radii, spacing } from "../theme";
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AppText } from './AppText';
+import { colors, radii, spacing } from '../theme';
 export function SelectTile({
   icon,
   label,
@@ -14,10 +15,12 @@ export function SelectTile({
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ selected, checked: selected }}
       style={[styles.tile, selected && styles.selected]}
     >
       <View style={styles.icon}>{icon}</View>
-      <Text style={styles.label}>{label}</Text>
+      <AppText variant="selectTile" style={styles.label}>{label}</AppText>
     </Pressable>
   );
 }
@@ -28,13 +31,13 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderRadius: radii.md,
     borderWidth: 1.5,
-    borderColor: "#D8E1E9",
+    borderColor: colors.borderStrong,
     backgroundColor: colors.surface,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
   },
-  selected: { borderColor: "#2374B5", backgroundColor: "#E9F3FB" },
+  selected: { borderColor: colors.primaryAction, backgroundColor: colors.secondaryAction },
   icon: { width: 34, alignItems: "center" },
-  label: { flex: 1, color: colors.text, fontSize: 15, fontWeight: "600" },
+  label: { flex: 1 },
 });

@@ -1,5 +1,7 @@
-import { StyleSheet, Text, View } from "react-native";
-import { Button } from "./Button";
+import { StyleSheet, View } from 'react-native';
+import { AppText } from './AppText';
+import { Button } from './Button';
+import { spacing } from '../theme';
 export function StateView({
   icon,
   title,
@@ -18,8 +20,8 @@ export function StateView({
   return (
     <View style={styles.view}>
       <View style={styles.icon}>{icon}</View>
-      <Text style={styles.title}>{title}</Text>
-      {description && <Text style={styles.description}>{description}</Text>}
+      <AppText variant="title2" style={styles.title}>{title}</AppText>
+      {description && <AppText variant="body" tone="textMuted" style={styles.description}>{description}</AppText>}
       {primary && (
         <Button
           label={primary.label}
@@ -41,21 +43,15 @@ const styles = StyleSheet.create({
   view: {
     alignItems: "center",
     justifyContent: "center",
-    padding: 24,
-    gap: 12,
+    padding: spacing.xxl,
+    gap: spacing.md,
   },
   icon: { minHeight: 48 },
   title: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: "#13283A",
     textAlign: "center",
   },
   description: {
-    fontSize: 15,
-    lineHeight: 22,
-    color: "#6B7E90",
     textAlign: "center",
-    marginBottom: 8,
+    marginBottom: spacing.sm,
   },
 });
