@@ -25,4 +25,5 @@ export type { TopBarProps } from './components/TopBar';
 export type { SwitchProps } from './components/Switch';
 export { KeyboardForm, ScreenContainer, ScreenScroll } from './layouts/Screen';
 export { FontProvider, useFontFamily } from './typography/FontProvider';
+export { colors, layout, interaction } from './theme';
 export * from './tokens';

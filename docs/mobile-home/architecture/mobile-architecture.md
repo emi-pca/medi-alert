@@ -14,7 +14,7 @@ El feature `home` separa pantalla, hook, servicio y modelos, y reutiliza `@/desi
 - `src/shared`: cliente HTTP, sesión, errores, analytics.
 - `src/design-system`: tokens, primitives y componentes accesibles.
 
-`homeService.ts` debe evolucionar a un repositorio/caso de uso cuando exista API real; los valores actuales son datos estáticos y no deben presentarse como métricas de producción.
+`homeStaticRepository` implementa el contrato `HomeRepository`; los valores actuales son datos estáticos y no deben presentarse como métricas de producción. Una fuente HTTP futura podrá sustituirla en el composition root.
 
 ## Reglas
 

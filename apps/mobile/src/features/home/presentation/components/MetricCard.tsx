@@ -1,10 +1,8 @@
 import { StyleSheet, View } from "react-native";
-import { AppText } from "@/design-system/components/AppText";
-import { Surface } from "@/design-system/components/Surface";
-import { colors, spacing } from "@/design-system/theme";
-import { HomeMetric } from "../models/HomeModels";
+import { AppText, Surface, colors, spacing } from "@/design-system";
+import type { HomeMetricModel } from "../../application/models/HomeModels";
 
-export function MetricCard({ metric }: { metric: HomeMetric }) {
+export function MetricCard({ metric }: { metric: HomeMetricModel }) {
   const accent =
     metric.tone === "success"
       ? colors.success

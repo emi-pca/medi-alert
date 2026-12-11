@@ -1,0 +1,32 @@
+# Arquitectura móvil
+
+## Decisión
+
+MediAlert Mobile usa una arquitectura modular por features con principios pragmáticos de Clean Architecture. Expo Router define rutas y compone la aplicación; las implementaciones viven en `src/features` y el Design System permanece independiente.
+
+```text
+apps/mobile/
+├── app/                         # entry points de Expo Router, sin lógica de pantalla
+├── src/
+│   ├── application/             # providers y composición del navigator
+│   ├── design-system/           # primitives, tokens y layouts reutilizables
+│   └── features/
+│       ├── authentication/      # presentación de los flujos existentes
+│       ├── creation/            # placeholder de creación existente
+│       ├── home/                # presentation, application y data
+│       ├── onboarding/          # presentación puramente visual
+│       └── emergencies/         # componentes domain-facing existentes
+```
+
+No se añadieron `core`, `shared`, casos de uso, entidades ni contenedores de DI sin consumidores reales. Networking, storage, localization y autenticación real quedan para sus fases correspondientes.
+
+## Dirección de dependencias
+
+Las rutas dependen de entry points públicos de features. La presentación puede consumir Design System y contratos de su feature. `home/data` implementa el port de `home/application`, mientras `home/application` recibe el repositorio por parámetro. El Design System no depende de Application, Features, backend ni dominio.
+
+El backend continúa siendo una aplicación independiente; mobile solo podrá integrarse mediante contratos API futuros.
+
+## Composition Root
+
+`app/_layout.tsx` conserva la inicialización de Splash Screen y delega providers a `application/providers/AppProviders.tsx` mediante el entry point `src/application/index.ts`. `application/navigation/RootNavigator.tsx` concentra la configuración global de Expo Router. Los providers no contienen estado de negocio.
+
