@@ -1,8 +1,8 @@
-import { getHomeActions, getHomeMetrics } from './homeService';
+import { homeStaticRepository } from './homeStaticRepository';
 
 describe('homeService', () => {
   it('returns the dashboard metrics used by the home screen', async () => {
-    await expect(getHomeMetrics()).resolves.toEqual([
+    await expect(homeStaticRepository.getMetrics()).resolves.toEqual([
       { id: 'total', label: 'Total', value: '24', tone: 'primary' },
       { id: 'active', label: 'Activos', value: '18', tone: 'success' },
       { id: 'pending', label: 'Pendientes', value: '06', tone: 'warning' },
@@ -10,7 +10,7 @@ describe('homeService', () => {
   });
 
   it('returns actions with stable ids and icons', () => {
-    expect(getHomeActions()).toEqual([
+    expect(homeStaticRepository.getActions()).toEqual([
       { id: 'create', label: 'Crear nuevo', icon: 'plus' },
       { id: 'records', label: 'Ver registros', icon: 'list' },
       { id: 'reports', label: 'Reportes', icon: 'chart' },

@@ -2,7 +2,7 @@ import { StyleSheet, View } from "react-native";
 import { AppText } from "@/design-system/components/AppText";
 import { Surface } from "@/design-system/components/Surface";
 import { colors, spacing } from "@/design-system/theme";
-import { HomeMetric } from "../models/HomeModels";
+import type { HomeMetric } from "../../domain/models/HomeModels";
 
 export function MetricCard({ metric }: { metric: HomeMetric }) {
   const accent =

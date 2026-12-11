@@ -15,3 +15,12 @@
 - Components must expose typed props, accessible states, and deterministic tests. Public contracts must compose supported native props or explicitly omit them; do not silently accept ignored props. User-facing labels belong to the consuming feature and must not be hardcoded in neutral primitives. Domain-specific status mapping belongs in feature modules.
 - Keep Design System coverage at or above 95% for statements, branches, functions, and lines using `npm run test:design-system:coverage --workspace apps/mobile`.
 - The catalog is development-only source and must not be registered as a production Expo Router screen.
+
+## Mobile architecture rules
+
+- Keep `app/` limited to Expo Router entry points and composition; screen implementations belong to feature modules.
+- Every feature exposes a public `index.ts`; consumers must not import another feature's private implementation files.
+- Add domain/data/application layers only when a real consumer and testable responsibility justify them. Do not create empty Clean Architecture folders.
+- Define replaceable dependencies as explicit interfaces and compose concrete implementations at the application boundary. Do not add service locators or DI containers without a demonstrated need.
+- Keep simulated data explicitly named and isolated from future HTTP integrations.
+- Do not add global state, networking, storage, localization, guards, or business use cases until a real consumer and security/testing contract exist.

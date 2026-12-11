@@ -14,7 +14,7 @@ import { Icon } from "@/design-system/components/Icon";
 import { Surface } from "@/design-system/components/Surface";
 import { colors, radii, spacing } from "@/design-system/theme";
 import { MetricCard } from "../components/MetricCard";
-import { useHome } from "../hooks/useHome";
+import { useHome } from "../../application/useHome";
 
 export function HomeScreen() {
   const { metrics, actions, loading, refresh } = useHome();
