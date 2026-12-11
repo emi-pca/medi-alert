@@ -28,5 +28,5 @@ El backend continúa siendo una aplicación independiente; mobile solo podrá in
 
 ## Composition Root
 
-`app/_layout.tsx` conserva la inicialización de Splash Screen y delega providers a `application/providers/AppProviders.tsx`. `application/navigation/RootNavigator.tsx` concentra la configuración global de Expo Router. Los providers no contienen estado de negocio.
+`app/_layout.tsx` conserva la inicialización de Splash Screen y delega providers a `application/providers/AppProviders.tsx` mediante el entry point `src/application/index.ts`. `application/navigation/RootNavigator.tsx` concentra la configuración global de Expo Router. Los providers no contienen estado de negocio.
 

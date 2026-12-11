@@ -1,4 +1,4 @@
-import type { HomeMetricView } from '../../presentation/models/HomeViewModels';
+import type { HomeMetricModel } from '../models/HomeModels';
 
 export type HomeLoadError = {
   readonly kind: 'home-load-failed';
@@ -7,6 +7,6 @@ export type HomeLoadError = {
 };
 
 export type HomeLoadState =
-  | { status: 'loading'; metrics: HomeMetricView[] }
-  | { status: 'success'; metrics: HomeMetricView[] }
-  | { status: 'error'; metrics: HomeMetricView[]; error: HomeLoadError };
+  | { status: 'loading'; metrics: HomeMetricModel[] }
+  | { status: 'success'; metrics: HomeMetricModel[] }
+  | { status: 'error'; metrics: HomeMetricModel[]; error: HomeLoadError };

@@ -1,97 +1,155 @@
 /* global __dirname, describe, it, expect */
 
-const fs = require('fs');
 const path = require('path');
+const ts = require('typescript');
 
-const srcRoot = path.resolve(__dirname, '..');
-const mobileRoot = path.resolve(srcRoot, '..');
+const mobileRoot = path.resolve(__dirname, '../..');
+const tsconfigPath = path.join(mobileRoot, 'tsconfig.json');
+const posix = (value) => value.replaceAll(path.sep, '/');
+const relativeMobile = (value) => posix(path.relative(mobileRoot, value));
 
-function sourceFiles(directory) {
-  return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    const entryPath = path.join(directory, entry.name);
-    if (entry.isDirectory()) return sourceFiles(entryPath);
-    return /\.(ts|tsx|js)$/.test(entry.name) ? [entryPath] : [];
+function createMobileProgram() {
+  const config = ts.readConfigFile(tsconfigPath, ts.sys.readFile);
+  if (config.error) throw new Error(ts.flattenDiagnosticMessageText(config.error.messageText, '\n'));
+  const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, mobileRoot);
+  return ts.createProgram({ rootNames: parsed.fileNames, options: parsed.options });
+}
+
+function staticImports(program) {
+  const sourceFiles = program.getSourceFiles().filter((sourceFile) => {
+    const relative = relativeMobile(sourceFile.fileName);
+    return !relative.startsWith('node_modules/') && (relative.startsWith('app/') || relative.startsWith('src/'));
+  });
+
+  return sourceFiles.flatMap((sourceFile) => {
+    const imports = [];
+    function visit(node) {
+      if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+        const moduleSpecifier = node.moduleSpecifier;
+        if (moduleSpecifier && ts.isStringLiteral(moduleSpecifier)) {
+          const resolved = ts.resolveModuleName(moduleSpecifier.text, sourceFile.fileName, program.getCompilerOptions(), ts.sys).resolvedModule;
+          imports.push({
+            source: sourceFile.fileName,
+            specifier: moduleSpecifier.text,
+            resolved: resolved && resolved.resolvedFileName,
+            typeOnly: ts.isImportDeclaration(node) && Boolean(node.importClause?.isTypeOnly),
+            kind: ts.isImportDeclaration(node) ? 'import' : 'export',
+          });
+        }
+      }
+      if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && ts.isStringLiteral(node.argument.literal)) {
+        const specifier = node.argument.literal.text;
+        const resolved = ts.resolveModuleName(specifier, sourceFile.fileName, program.getCompilerOptions(), ts.sys).resolvedModule;
+        imports.push({ source: sourceFile.fileName, specifier, resolved: resolved && resolved.resolvedFileName, typeOnly: true, kind: 'import-type' });
+      }
+      ts.forEachChild(node, visit);
+    }
+    ts.forEachChild(sourceFile, visit);
+    return imports;
   });
 }
 
-function importsIn(file) {
-  const content = fs.readFileSync(file, 'utf8');
-  return [...content.matchAll(/(?:from\s+|import\s*\()(['"])([^'"]+)\1/g)].map((match) => match[2]);
+function localResolvedPath(file) {
+  if (!file) return undefined;
+  const relative = relativeMobile(file);
+  return relative.startsWith('app/') || relative.startsWith('src/') ? relative : undefined;
 }
 
-function resolveLocalImport(file, specifier) {
-  const base = specifier.startsWith('@/')
-    ? path.join(srcRoot, specifier.slice(2))
-    : specifier.startsWith('.')
-      ? path.resolve(path.dirname(file), specifier)
-      : undefined;
-  if (!base) return undefined;
-  for (const candidate of [base, `${base}.ts`, `${base}.tsx`, `${base}.js`, path.join(base, 'index.ts'), path.join(base, 'index.tsx'), path.join(base, 'index.js')]) {
-    if (fs.existsSync(candidate)) return candidate;
-  }
-  return undefined;
+function isPublicEntry(relativePath) {
+  return /^src\/features\/[^/]+\/index\.(ts|tsx)$/.test(relativePath)
+    || /^src\/application\/index\.(ts|tsx)$/.test(relativePath)
+    || /^src\/design-system\/index\.(ts|tsx)$/.test(relativePath);
 }
 
-function isArchitectureViolation(file, specifier) {
-  const relativeFile = path.relative(mobileRoot, file).replaceAll(path.sep, '/');
-  const target = resolveLocalImport(file, specifier);
-  const relativeTarget = target ? path.relative(mobileRoot, target).replaceAll(path.sep, '/') : '';
+function isViolation({ source, specifier, resolved }) {
+  const sourcePath = relativeMobile(source);
+  const targetPath = localResolvedPath(resolved) || posix(specifier);
+  const sourceFeature = sourcePath.match(/^src\/features\/([^/]+)/)?.[1];
+  const targetFeature = targetPath.match(/^src\/features\/([^/]+)/)?.[1];
+  const isCompositionRoot = sourcePath.startsWith('src/application/composition/');
 
-  if (relativeFile.startsWith('src/design-system/') && (relativeTarget.startsWith('src/features/') || relativeTarget.startsWith('src/application/'))) return true;
-  if (relativeFile.includes('/domain/') && (/^(react|react-native|expo(?:-|$))/.test(specifier) || relativeTarget.includes('/data/') || relativeTarget.startsWith('src/design-system/') || relativeTarget.startsWith('src/application/'))) return true;
-  if (/^src\/features\/[^/]+\/application\//.test(relativeFile) && relativeTarget.includes('/data/')) return true;
-
-  const sourceFeature = relativeFile.match(/^src\/features\/([^/]+)/)?.[1];
-  const targetFeature = relativeTarget.match(/^src\/features\/([^/]+)/)?.[1];
-  if (sourceFeature && targetFeature && sourceFeature !== targetFeature) return true;
-  if (relativeFile.startsWith('app/') && /^@\/features\/.+\//.test(specifier)) return true;
-  if (specifier.includes('apps/backend') || specifier.startsWith('@backend/')) return true;
+  if (sourcePath.startsWith('src/design-system/') && (targetPath.startsWith('src/features/') || targetPath.startsWith('src/application/'))) return true;
+  if (sourcePath.includes('/domain/') && (
+    /^(react|react-native|expo(?:-|$))/.test(specifier)
+    || targetPath.startsWith('src/application/')
+    || targetPath.startsWith('src/features/') && !targetPath.includes('/domain/')
+    || targetPath.startsWith('src/design-system/')
+    || /^(axios|fetch|@aws-sdk|AsyncStorage|SecureStore)/.test(specifier)
+  )) return true;
+  if (/^src\/features\/[^/]+\/application\//.test(sourcePath) && (
+    targetPath.includes('/presentation/') || targetPath.includes('/data/')
+  )) return true;
+  if (sourceFeature && targetFeature && sourceFeature !== targetFeature && !isPublicEntry(targetPath)) return true;
+  if (sourcePath.startsWith('app/') && specifier.startsWith('@/features/') && !isPublicEntry(targetPath)) return true;
+  if (specifier.includes('apps/backend') || targetPath.startsWith('apps/backend/') || specifier.startsWith('@backend/')) return true;
+  if (sourcePath.startsWith('src/application/') && targetPath.includes('/data/') && !isCompositionRoot) return true;
   return false;
 }
 
-function findCycles(files) {
-  const graph = new Map(files.map((file) => [file, importsIn(file).map((specifier) => resolveLocalImport(file, specifier)).filter(Boolean)]));
+function graphFromImports(imports) {
+  const graph = new Map();
+  imports.forEach(({ source, resolved }) => {
+    if (!resolved || !localResolvedPath(resolved)) return;
+    if (!graph.has(source)) graph.set(source, []);
+    graph.get(source).push(resolved);
+  });
+  return graph;
+}
+
+function findCycles(graph) {
   const visiting = new Set();
   const visited = new Set();
   const cycles = [];
-
-  function visit(file, stack) {
-    if (visiting.has(file)) {
-      cycles.push([...stack.slice(stack.indexOf(file)), file]);
+  function visit(node, stack) {
+    if (visiting.has(node)) {
+      cycles.push([...stack.slice(stack.indexOf(node)), node]);
       return;
     }
-    if (visited.has(file)) return;
-    visiting.add(file);
-    for (const dependency of graph.get(file) || []) visit(dependency, [...stack, file]);
-    visiting.delete(file);
-    visited.add(file);
+    if (visited.has(node)) return;
+    visiting.add(node);
+    for (const dependency of graph.get(node) || []) visit(dependency, [...stack, node]);
+    visiting.delete(node);
+    visited.add(node);
   }
-
-  files.forEach((file) => visit(file, []));
+  for (const node of graph.keys()) visit(node, []);
   return cycles;
 }
 
+function fixtureImport(source, specifier, resolved) {
+  return { source: path.join(mobileRoot, source), specifier, resolved: path.join(mobileRoot, resolved) };
+}
+
 describe('mobile architecture boundaries', () => {
-  const files = sourceFiles(srcRoot);
+  const imports = staticImports(createMobileProgram());
 
-  it('accepts public feature entry points', () => {
-    const route = path.join(mobileRoot, 'app/login.tsx');
-    expect(isArchitectureViolation(route, '@/features/authentication')).toBe(false);
+  it('accepts public feature and application entry points', () => {
+    expect(imports.some((item) => item.source.endsWith('app/login.tsx') && item.specifier === '@/features/authentication' && !isViolation(item))).toBe(true);
+    expect(imports.some((item) => item.source.endsWith('app/_layout.tsx') && item.specifier === '@/application' && !isViolation(item))).toBe(true);
   });
 
-  it('rejects private cross-feature and framework imports', () => {
-    const featureFile = path.join(srcRoot, 'features/home/application/useHome.ts');
-    const domainFile = path.join(srcRoot, 'features/home/domain/FutureRule.ts');
-    expect(isArchitectureViolation(featureFile, '@/features/authentication/presentation/screens/LoginScreen')).toBe(true);
-    expect(isArchitectureViolation(domainFile, 'react-native')).toBe(true);
+  it('rejects private feature imports, relative application violations and backend imports', () => {
+    expect(isViolation(fixtureImport('app/login.tsx', '@/features/authentication/presentation/screens/LoginScreen', 'src/features/authentication/presentation/screens/LoginScreen.tsx'))).toBe(true);
+    expect(isViolation(fixtureImport('src/features/home/application/useHome.ts', '../../presentation/models/HomeModels', 'src/features/home/presentation/models/HomeModels.ts'))).toBe(true);
+    expect(isViolation(fixtureImport('src/features/home/application/useHome.ts', '@/features/home/data/homeStaticRepository', 'src/features/home/data/homeStaticRepository.ts'))).toBe(true);
+    expect(isViolation(fixtureImport('src/features/home/presentation/screens/HomeScreen.tsx', 'apps/backend/src/main.ts', 'apps/backend/src/main.ts'))).toBe(true);
   });
 
-  it('finds no local import cycles in the mobile source graph', () => {
-    expect(findCycles(files)).toEqual([]);
+  it('allows the explicit composition-root exception', () => {
+    expect(isViolation(fixtureImport('src/application/composition/mobileDependencies.ts', '@/features/home/data/homeStaticRepository', 'src/features/home/data/homeStaticRepository.ts'))).toBe(false);
   });
 
-  it('finds no current source violations', () => {
-    const violations = files.flatMap((file) => importsIn(file).filter((specifier) => isArchitectureViolation(file, specifier)).map((specifier) => `${path.relative(mobileRoot, file)} -> ${specifier}`));
+  it('detects direct, indirect and index-mediated cycles', () => {
+    const direct = new Map([['a.ts', ['b.ts']], ['b.ts', ['a.ts']]]);
+    const indirect = new Map([['a.ts', ['b.ts']], ['b.ts', ['c.ts']], ['c.ts', ['a.ts']]]);
+    const throughIndex = new Map([['a.ts', ['index.ts']], ['index.ts', ['b.ts']], ['b.ts', ['a.ts']]]);
+    expect(findCycles(direct)).not.toEqual([]);
+    expect(findCycles(indirect)).not.toEqual([]);
+    expect(findCycles(throughIndex)).not.toEqual([]);
+  });
+
+  it('finds no violations or cycles in the current app/src graph', () => {
+    const violations = imports.filter(isViolation).map(({ source, specifier }) => `${relativeMobile(source)} -> ${specifier}`);
     expect(violations).toEqual([]);
+    expect(findCycles(graphFromImports(imports))).toEqual([]);
   });
 });

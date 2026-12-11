@@ -34,4 +34,12 @@ describe('HomeScreen', () => {
     await act(async () => fireEvent.press(getByText('Reintentar')));
     await waitFor(() => expect(getByText('Recovered')).toBeTruthy());
   });
+
+  it('renders the empty state after a successful empty response', async () => {
+    const repository: HomeRepository = { getActions: () => [], getMetrics: async () => [] };
+    const { getByText } = render(<HomeScreen repository={repository} />);
+
+    await waitFor(() => expect(getByText('Aún no tienes actividad')).toBeTruthy());
+    expect(getByText('Cuando tengas actividad, aparecerá aquí.')).toBeTruthy();
+  });
 });

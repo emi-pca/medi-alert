@@ -58,6 +58,11 @@ export function HomeScreen({ repository }: { repository: HomeRepository }) {
               tone="error"
               primary={{ label: "Reintentar", onPress: refresh }}
             />
+          ) : status === "success" && metrics.length === 0 ? (
+            <StateView
+              title="Aún no tienes actividad"
+              description="Cuando tengas actividad, aparecerá aquí."
+            />
           ) : (
             metrics.map((metric) => (
               <MetricCard key={metric.id} metric={metric} />

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { HomeActionView } from '../presentation/models/HomeViewModels';
+import type { HomeActionModel } from './models/HomeModels';
 import type { HomeRepository } from './ports/HomeRepository';
 import type { HomeLoadError, HomeLoadState } from './state/HomeLoadState';
 
 export function useHome(repository: HomeRepository) {
   const [state, setState] = useState<HomeLoadState>({ status: 'loading', metrics: [] });
-  const actions = useMemo<HomeActionView[]>(() => repository.getActions(), [repository]);
+  const actions = useMemo<HomeActionModel[]>(() => repository.getActions(), [repository]);
   const requestId = useRef(0);
   const mounted = useRef(true);
 

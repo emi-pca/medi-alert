@@ -1,6 +1,6 @@
-import type { HomeActionView, HomeMetricView } from '../../presentation/models/HomeViewModels';
+import type { HomeActionModel, HomeMetricModel } from '../models/HomeModels';
 
 export interface HomeRepository {
-  getMetrics(): Promise<HomeMetricView[]>;
-  getActions(): HomeActionView[];
+  getMetrics(): Promise<HomeMetricModel[]>;
+  getActions(): HomeActionModel[];
 }
