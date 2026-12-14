@@ -3,7 +3,7 @@
 **Status:** Accepted  
 **Date:** 2026-12-14  
 **Jira:** [MAB-18](https://pca-team-wj19bnar.atlassian.net/browse/MAB-18)  
-**Pull request:** #TBD  
+**Pull request:** [#8](https://github.com/emi-pca/medi-alert/pull/8)
 **Supersedes:** None  
 **Superseded by:** None
 
