@@ -47,6 +47,21 @@ used by the authentication integrations. Copy it to
 `apps/backend/env/.env.development` and replace the values locally only. Do not
 commit secrets or production credentials.
 
+### Environments
+
+The selected environment determines which file NestJS loads from `env/`:
+
+- `development` → `.env.development` for local development.
+- `test` → `.env.test` for automated tests and isolated test services.
+- `demo` → `.env.demo` for a non-production demonstration environment.
+- `production` → `.env.production` for a separately managed deployment.
+
+Each environment must provide the variables listed in `.env.example`. Keep
+these files local or managed by the deployment platform; only placeholders
+belong in the repository. Configuration is validated before the application
+container starts, and validation errors identify the variable and expected
+format without printing its value.
+
 ## Instalación
 
 Desde la raíz del monorepo:

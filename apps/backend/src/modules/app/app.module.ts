@@ -9,15 +9,17 @@ import { AppService } from './app.service';
 import * as path from 'path';
 import { AnalyticsModule } from '@modules/analytics';
 import { DatabaseExceptionFilter } from '@integrations/database';
+import { validateConfiguration } from '../../config/configuration';
 
 @Module({
   imports: [
-    AnalyticsModule,
-    AuthenticationModule,
     ConfigModule.forRoot({
       envFilePath: `env/.env.${process.env.NODE_ENV ?? 'development'}`,
       isGlobal: true,
+      validate: validateConfiguration,
     }),
+    AnalyticsModule,
+    AuthenticationModule,
     I18nModule.forRoot({
       fallbackLanguage: 'en',
       loader: I18nJsonLoader,
