@@ -1,4 +1,4 @@
-// Copyright (c) 2026, Emily Machuca
+// Copyright (c) 2026, MediAlert
 
 /**
  * Parameters required to create a new user record in the application domain.

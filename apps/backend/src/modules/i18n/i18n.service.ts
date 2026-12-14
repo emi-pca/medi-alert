@@ -1,4 +1,4 @@
-// Copyright (c) 2026, Emily Machuca
+// Copyright (c) 2026, MediAlert
 
 import { Injectable } from '@nestjs/common';
 import { I18nService as i18n } from 'nestjs-i18n';

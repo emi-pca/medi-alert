@@ -1,4 +1,4 @@
-// Copyright (c) 2026, Emily Machuca
+// Copyright (c) 2026, MediAlert
 
 import { AppModule } from './modules/app/app.module';
 import { NestFactory } from '@nestjs/core';

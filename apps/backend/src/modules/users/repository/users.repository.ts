@@ -1,4 +1,4 @@
-// Copyright (c) 2026, Emily Machuca
+// Copyright (c) 2026, MediAlert
 
 import { Database, User } from '@integrations/database';
 import { Injectable } from '@nestjs/common';

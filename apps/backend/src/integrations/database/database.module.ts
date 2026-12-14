@@ -1,4 +1,4 @@
-// Copyright (c) 2026, Emily Machuca
+// Copyright (c) 2026, MediAlert
 
 import { Global, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';

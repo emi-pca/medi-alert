@@ -1,4 +1,4 @@
-// Copyright (c) 2026, Emily Machuca
+// Copyright (c) 2026, MediAlert
 
 import { Global, Module } from '@nestjs/common';
 import { I18nService } from './i18n.service';

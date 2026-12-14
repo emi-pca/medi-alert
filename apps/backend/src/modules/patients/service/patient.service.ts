@@ -1,4 +1,4 @@
-// Copyright (c) 2026, Emily Machuca
+// Copyright (c) 2026, MediAlert
 
 import { RoleType, UserStatus, type Patient } from '@integrations/database';
 import { I18nService } from '@modules/i18n/i18n.service';

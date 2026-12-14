@@ -1,4 +1,4 @@
-// Copyright (c) 2026, Emily Machuca
+// Copyright (c) 2026, MediAlert
 
 import { AuthModule } from '@integrations/auth/auth.module';
 import { DatabaseModule } from '@integrations/database';

@@ -1,4 +1,4 @@
-// Copyright (c) 2026, Emily Machuca
+// Copyright (c) 2026, MediAlert
 
 import { RoleSeeder } from './role/role.seeder';
 import { InsuranceProviderSeeder } from './insurance-provider/insurance-provider.seeder';

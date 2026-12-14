@@ -1,6 +1,6 @@
-// Copyright (c) 2026, Emily Machuca
+// Copyright (c) 2026, MediAlert
 
-import { IsEmail, IsDefined } from 'class-validator';
+import { IsEmail, IsDefined, IsNotEmpty, IsString, Matches } from 'class-validator';
 
 /**
  * Data Transfer Object representing credentials supplied for
@@ -24,6 +24,7 @@ export class EmailAndPasswordCredentialDto {
    * before further processing.
    */
   @IsDefined({ message: 'Email address is required.' })
+  @IsString({ message: 'Email address must be a string.' })
   @IsEmail(
     {},
     {
@@ -36,5 +37,8 @@ export class EmailAndPasswordCredentialDto {
    * The plaintext password provided by the user.
    */
   @IsDefined({ message: 'Password is required.' })
+  @IsString({ message: 'Password must be a string.' })
+  @IsNotEmpty({ message: 'Password cannot be empty.' })
+  @Matches(/\S/, { message: 'Password cannot contain only whitespace.' })
   password: string;
 }

@@ -1,7 +1,15 @@
-// Copyright (c) 2026, Emily Machuca
+// Copyright (c) 2026, MediAlert
 
 import { RoleType } from '@prisma/client';
-import { IsDefined, IsEmail, IsEnum, IsPhoneNumber, Matches } from 'class-validator';
+import {
+  IsDefined,
+  IsEmail,
+  IsEnum,
+  IsNotEmpty,
+  IsPhoneNumber,
+  IsString,
+  Matches,
+} from 'class-validator';
 
 /**
  * Data Transfer Object representing the parameters required to
@@ -35,6 +43,7 @@ export class SignupParametersDto {
    * normalized (e.g. lowercased and trimmed) before further processing.
    */
   @IsDefined({ message: 'Email address is required.' })
+  @IsString({ message: 'Email address must be a string.' })
   @IsEmail(
     {},
     {
@@ -51,6 +60,11 @@ export class SignupParametersDto {
    * after successful sign-up.
    */
   @IsDefined({ message: 'The first name is required.' })
+  @IsString({ message: 'The first name must be a string.' })
+  @IsNotEmpty({ message: 'The first name cannot be empty.' })
+  @Matches(/^[\p{L}\p{M}]+(?:[ .'-][\p{L}\p{M}]+)*$/u, {
+    message: 'The first name contains invalid characters.',
+  })
   firstName: string;
 
   /**
@@ -61,6 +75,11 @@ export class SignupParametersDto {
    * after successful sign-up.
    */
   @IsDefined({ message: 'The last name is required.' })
+  @IsString({ message: 'The last name must be a string.' })
+  @IsNotEmpty({ message: 'The last name cannot be empty.' })
+  @Matches(/^[\p{L}\p{M}]+(?:[ .'-][\p{L}\p{M}]+)*$/u, {
+    message: 'The last name contains invalid characters.',
+  })
   lastName: string;
 
   /**
@@ -77,6 +96,8 @@ export class SignupParametersDto {
    * persisted, or returned in any response.
    */
   @IsDefined({ message: 'The password is required.' })
+  @IsString({ message: 'Password must be a string.' })
+  @IsNotEmpty({ message: 'Password cannot be empty.' })
   @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[$@!%*#+=()^?&])[A-Za-z\d$@!%*#+=()^?&]{8,}$/, {
     message:
       'Password must be at least 8 characters long and include uppercase, lowercase, number, and special character.',
@@ -91,6 +112,8 @@ export class SignupParametersDto {
    * authentication flows.
    */
   @IsDefined({ message: 'The phone number is required.' })
+  @IsString({ message: 'Phone number must be a string.' })
+  @IsNotEmpty({ message: 'Phone number cannot be empty.' })
   @IsPhoneNumber(undefined, { message: 'Please enter a valid phone number.' })
   phone: string;
 }

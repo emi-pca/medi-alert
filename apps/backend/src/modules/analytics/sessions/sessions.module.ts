@@ -1,4 +1,4 @@
-// Copyright (c) 2026, Emily Machuca
+// Copyright (c) 2026, MediAlert
 
 import { DatabaseModule } from '@integrations/database';
 import { I18nModule } from '@modules/i18n';

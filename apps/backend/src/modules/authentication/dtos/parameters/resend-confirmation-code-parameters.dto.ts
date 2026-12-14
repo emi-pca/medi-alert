@@ -1,6 +1,6 @@
-// Copyright (c) 2026, Emily Machuca
+// Copyright (c) 2026, MediAlert
 
-import { IsEmail, IsDefined } from 'class-validator';
+import { IsEmail, IsDefined, IsString } from 'class-validator';
 
 /**
  * Data Transfer Object representing the parameters required to
@@ -14,6 +14,7 @@ export class ResendConfirmationCodeParametersDto {
    * normalized (e.g. lowercased and trimmed) before further processing.
    */
   @IsDefined({ message: 'Email address is required.' })
+  @IsString({ message: 'Email address must be a string.' })
   @IsEmail(
     {},
     {

@@ -1,6 +1,6 @@
-// Copyright (c) 2026, Emily Machuca
+// Copyright (c) 2026, MediAlert
 
-import { IsEmail, IsDefined } from 'class-validator';
+import { IsEmail, IsDefined, IsNotEmpty, IsString, Matches } from 'class-validator';
 
 export class ConfirmSignUpParametersDto {
   /**
@@ -11,6 +11,9 @@ export class ConfirmSignUpParametersDto {
    * typically time-bound and single-use.
    */
   @IsDefined({ message: 'Confirmation code is required.' })
+  @IsString({ message: 'Confirmation code must be a string.' })
+  @IsNotEmpty({ message: 'Confirmation code cannot be empty.' })
+  @Matches(/\S/, { message: 'Confirmation code cannot contain only whitespace.' })
   confirmationCode: string;
 
   /**
@@ -20,6 +23,7 @@ export class ConfirmSignUpParametersDto {
    * normalized (e.g. lowercased and trimmed) before further processing.
    */
   @IsDefined({ message: 'Email address is required.' })
+  @IsString({ message: 'Email address must be a string.' })
   @IsEmail(
     {},
     {

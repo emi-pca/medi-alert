@@ -1,6 +1,6 @@
-// Copyright (c) 2026, Emily Machuca
+// Copyright (c) 2026, MediAlert
 
-import { IsDefined } from 'class-validator';
+import { IsDefined, IsNotEmpty, IsString, Matches } from 'class-validator';
 
 /**
  * Data Transfer Object representing the parameters required to
@@ -21,6 +21,9 @@ export class RefreshTokenParametersDto {
    * to refresh the session with Cognito.
    */
   @IsDefined({ message: 'ID token is required.' })
+  @IsString({ message: 'ID token must be a string.' })
+  @IsNotEmpty({ message: 'ID token cannot be empty.' })
+  @Matches(/\S/, { message: 'ID token cannot contain only whitespace.' })
   idToken: string;
 
   /**
@@ -30,5 +33,8 @@ export class RefreshTokenParametersDto {
    * typically time-bound and revocable.
    */
   @IsDefined({ message: 'Refresh token is required.' })
+  @IsString({ message: 'Refresh token must be a string.' })
+  @IsNotEmpty({ message: 'Refresh token cannot be empty.' })
+  @Matches(/\S/, { message: 'Refresh token cannot contain only whitespace.' })
   refreshToken: string;
 }
