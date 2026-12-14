@@ -4,8 +4,8 @@ Monorepo npm para MediAlert, con una aplicación móvil Expo/React Native y una 
 
 ## Requisitos
 
-- Node.js 22.13+ (use `.nvmrc`)
-- npm 10+
+- Node.js 22.13+ and less than 23
+- npm 10 or 11
 - PostgreSQL local para ejecutar el backend
 
 ## Instalación
@@ -25,7 +25,7 @@ npm run dev:mobile   # Expo en apps/mobile
 npm run dev:backend  # NestJS con watch en apps/backend
 ```
 
-Configura primero los ejemplos:
+Configure the examples first; do not add real credentials to the repository:
 
 - `cp apps/mobile/.env.example apps/mobile/.env.local`
 - `cp apps/backend/env/.env.example apps/backend/env/.env.development`
@@ -45,7 +45,21 @@ npm run build
 npm test
 ```
 
-`npm test` ejecuta las suites iniciales de backend y mobile. No ejecutes `db:setup` como parte de la instalación o validación: es destructivo para la base local.
+These commands run from the repository root and use the workspace scripts:
+
+- `npm run lint`: Backend and Mobile lint; currently completes without errors, with two Backend line-length warnings.
+- `npm run typecheck`: typechecks the applications; currently passes.
+- `npm run build`: builds the Backend; currently passes.
+- `npm test`: runs the Backend and Mobile suites; currently passes.
+
+`npm run test:backend`, `npm run test:mobile`, `npm run test:coverage`, and
+`npm run prisma:generate` are also available. `npm run test:e2e` is declared
+for the Backend but requires an e2e configuration that does not yet exist in
+the repository.
+
+Do not run `npm run db:setup` as part of installation or validation: it removes
+local migrations and resets the database. Migrations are historical artifacts
+and must be preserved.
 
 ## Estructura
 
@@ -56,6 +70,10 @@ apps/
 docs/       documentación consolidada
 ```
 
-Consulta [`docs/README.md`](docs/README.md) y [`AGENTS.md`](AGENTS.md) para las reglas arquitectónicas. La referencia visual oficial es [Magic Patterns - Pantallas](https://www.magicpatterns.com/c/3dddenub7c1rpreabml4zq/preview?hideToolbar=true&path=%2Fpantallas).
+See [`docs/README.md`](docs/README.md), [`AGENTS.md`](AGENTS.md), and
+[`CONTRIBUTING.md`](CONTRIBUTING.md) for repository documentation and rules.
+Backend-specific conventions are in
+[`docs/backend/development-standards.md`](docs/backend/development-standards.md).
+La referencia visual oficial es [Magic Patterns - Pantallas](https://www.magicpatterns.com/c/3dddenub7c1rpreabml4zq/preview?hideToolbar=true&path=%2Fpantallas).
 
 El Design System vive en `apps/mobile/src/design-system`. Su catálogo interno se encuentra en `src/design-system/catalog` y debe montarse únicamente desde un harness de desarrollo. La documentación técnica está en [`docs/design/`](docs/design/).

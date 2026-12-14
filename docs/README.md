@@ -4,6 +4,7 @@ Documentation is centralized here and grouped by ownership:
 
 - [`architecture.md`](architecture.md): monorepo boundaries and dependency rules.
 - [`backend/README.md`](backend/README.md): backend setup, Prisma workflow, and API application notes.
+- [`backend/development-standards.md`](backend/development-standards.md): conventions for new and changed Backend code.
 - [`mobile-home/`](mobile-home/): existing mobile architecture, requirements, design inventory, API inventory, roadmap, and testing notes.
 - [`backend/reference/`](backend/reference/): existing project reference material and diagrams.
 

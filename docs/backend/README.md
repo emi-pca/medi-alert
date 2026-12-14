@@ -1,11 +1,11 @@
-# Medi Alert API
+# MediAlert API
 
 API backend construida con NestJS para la gestión de usuarios, autenticación, emergencias, personal paramédico y operación de ambulancias.
 
 ## Requisitos
 
-- Node.js 22.13+
-- npm 10+
+- Node.js 22.13+ and less than 23
+- npm 10 or 11
 - PostgreSQL 14+
 
 ## Stack
@@ -42,6 +42,11 @@ Variable mínima requerida:
 DATABASE_URL="postgresql://usuario:password@localhost:5432/tu_base_de_datos"
 ```
 
+The `apps/backend/env/.env.example` file also includes the Cognito placeholders
+used by the authentication integrations. Copy it to
+`apps/backend/env/.env.development` and replace the values locally only. Do not
+commit secrets or production credentials.
+
 ## Instalación
 
 Desde la raíz del monorepo:
@@ -70,13 +75,16 @@ npm run prisma:generate
 npx prisma migrate dev --name init --config apps/backend/src/integrations/database/prisma.config.ts
 ```
 
-### 3) Reset + migración + seed completo (destructivo; no forma parte de la validación)
+### 3) `db:setup` (destructive; do not run during installation or validation)
 
 ```bash
 npm run db:setup --workspace apps/backend
 ```
 
-`db:setup` elimina migraciones locales, resetea la base de datos, crea migración inicial y ejecuta seeders.
+`db:setup` removes local migrations, resets the database, creates an initial
+migration, and runs seeders. Do not use it as routine setup: preserve existing
+migrations and run Prisma steps explicitly when a development task requires
+them.
 
 ## Seeders
 
@@ -86,27 +94,36 @@ Seeders registrados en `src/integrations/database/seeders/seeder.migration.ts`:
 - EPS (`InsuranceProvider`)
 - Empresas prestadoras (`Company`)
 
-Ejecución directa de seeders:
+Run seeders directly from `apps/backend`:
 
 ```bash
+cd apps/backend
 ts-node -r tsconfig-paths/register src/integrations/database/seeders/seed.ts
 ```
 
 ## Scripts disponibles
 
 ```bash
-npm run build         # Compila la aplicación
-npm run start         # Ejecuta en modo estándar
-npm run start:dev     # Ejecuta con watch
-npm run start:debug   # Ejecuta con debug + watch
-npm run start:prod    # Ejecuta build de producción
-npm run lint          # Ejecuta ESLint sin modificar archivos
-npm run test          # Tests unitarios
-npm run test:watch    # Tests en watch
-npm run test:cov      # Coverage
-npm run test:e2e      # Tests e2e
-npm run db:setup      # Reset + migración + seed
+npm run build          # Build the application
+npm run typecheck      # Typecheck without emitting files
+npm run lint           # ESLint without modifying files
+npm run test           # Unit tests
+npm run test:watch     # Watch mode
+npm run test:cov       # Coverage
+npm run test:e2e       # Declared; e2e configuration pending
+npm run start          # Standard mode
+npm run start:dev      # Watch mode
+npm run start:debug    # Debug + watch mode
+npm run start:prod     # Run the production build
+npm run db:setup       # DESTRUCTIVE: reset + migration + seed
+npm run prisma:generate # Generate the Prisma client
 ```
+
+From the repository root, the recommended equivalents are `npm run lint`,
+`npm run typecheck`, `npm run build`, `npm run test:backend`, and
+`npm run test:coverage`. In the latest validation, lint completed without
+errors (with two pre-existing line-length warnings), typecheck and build
+passed, and the unit suite passed.
 
 ## Flujo recomendado de desarrollo
 
@@ -115,8 +132,14 @@ npm run db:setup      # Reset + migración + seed
 3. Ejecutar `npm run prisma:generate` si el cliente no está generado.
 4. Ejecutar `npm run dev:backend`.
 
+For a complete contribution, follow [`CONTRIBUTING.md`](../../CONTRIBUTING.md)
+and apply the normative rules in
+[`development-standards.md`](development-standards.md). El README raíz
+The root README describes monorepo validation.
+
 ## Notas
 
 - Si cambias `schema.prisma`, vuelve a generar cliente Prisma.
 - Si aparecen errores de tipos en `@prisma/client`, ejecuta de nuevo `prisma generate`.
-- `db:setup` es destructivo para la base local.
+- `db:setup` is destructive to the local database and must not be part of
+  validation.
