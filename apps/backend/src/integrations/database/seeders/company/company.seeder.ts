@@ -1,4 +1,4 @@
-// Copyright (c) 2026, Emily Machuca
+// Copyright (c) 2026, MediAlert
 
 import { Database } from '../../database';
 import { BaseSeeder } from '../base.seeder';

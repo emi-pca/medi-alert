@@ -1,4 +1,4 @@
-// Copyright (c) 2026, Emily Machuca
+// Copyright (c) 2026, MediAlert
 
 import { Controller, Get } from '@nestjs/common';
 import { KpisService } from '../service/kpis.service';

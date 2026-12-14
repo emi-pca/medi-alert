@@ -1,6 +1,6 @@
-// Copyright (c) 2026, Emily Machuca
+// Copyright (c) 2026, MediAlert
 
-import { IsDefined, IsString } from 'class-validator';
+import { IsDefined, IsNotEmpty, IsString, Matches } from 'class-validator';
 
 /**
  * Data Transfer Object representing the parameters required to
@@ -12,5 +12,7 @@ export class IsPhoneRegisteredDto {
    */
   @IsDefined({ message: 'Phone number is required.' })
   @IsString({ message: 'Phone must be a string.' })
+  @IsNotEmpty({ message: 'Phone number cannot be empty.' })
+  @Matches(/\S/, { message: 'Phone number cannot contain only whitespace.' })
   phone: string;
 }

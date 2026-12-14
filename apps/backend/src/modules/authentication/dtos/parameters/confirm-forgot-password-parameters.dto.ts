@@ -1,6 +1,6 @@
-// Copyright (c) 2026, Emily Machuca
+// Copyright (c) 2026, MediAlert
 
-import { IsEmail, IsDefined, Matches } from 'class-validator';
+import { IsEmail, IsDefined, IsNotEmpty, IsString, Matches } from 'class-validator';
 
 /**
  * Data Transfer Object representing the parameters required to
@@ -24,6 +24,9 @@ export class ConfirmForgotPasswordParametersDto {
    * typically time-bound and single-use.
    */
   @IsDefined({ message: 'Confirmation code is required.' })
+  @IsString({ message: 'Confirmation code must be a string.' })
+  @IsNotEmpty({ message: 'Confirmation code cannot be empty.' })
+  @Matches(/\S/, { message: 'Confirmation code cannot contain only whitespace.' })
   confirmationCode: string;
 
   /**
@@ -33,6 +36,7 @@ export class ConfirmForgotPasswordParametersDto {
    * normalized (e.g. lowercased and trimmed) before further processing.
    */
   @IsDefined({ message: 'Email address is required.' })
+  @IsString({ message: 'Email address must be a string.' })
   @IsEmail(
     {},
     {
@@ -52,6 +56,8 @@ export class ConfirmForgotPasswordParametersDto {
    * - contains at least one special character.
    */
   @IsDefined({ message: 'The password is required.' })
+  @IsString({ message: 'Password must be a string.' })
+  @IsNotEmpty({ message: 'Password cannot be empty.' })
   @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[$@!%*#+=()^?&])[A-Za-z\d$@!%*#+=()^?&]{8,}$/, {
     message:
       'Password must be at least 8 characters long and include uppercase, lowercase, number, and special character.',

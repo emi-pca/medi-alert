@@ -1,4 +1,4 @@
-// Copyright (c) 2026, Emily Machuca
+// Copyright (c) 2026, MediAlert
 
 import { IsDefined, IsEnum } from 'class-validator';
 import { UserStatus } from '@integrations/database';

@@ -1,4 +1,4 @@
-// Copyright (c) 2026, Emily Machuca
+// Copyright (c) 2026, MediAlert
 
 import { Body, Controller, Get, HttpCode, Patch, Put, Req, UseGuards } from '@nestjs/common';
 import type { User } from '@integrations/database';

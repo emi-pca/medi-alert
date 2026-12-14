@@ -1,4 +1,4 @@
-// Copyright (c) 2026, Emily Machuca
+// Copyright (c) 2026, MediAlert
 
 /** Environments supported by the Backend configuration loader. */
 export type AppEnvironment = 'development' | 'test' | 'demo' | 'production';

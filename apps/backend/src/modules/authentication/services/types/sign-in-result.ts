@@ -1,4 +1,4 @@
-// Copyright (c) 2026, Emily Machuca
+// Copyright (c) 2026, MediAlert
 
 import { AuthToken } from 'src/integrations/auth/authenticatable';
 import { User } from '@integrations/database';

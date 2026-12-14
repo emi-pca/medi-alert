@@ -1,4 +1,4 @@
-// Copyright (c) 2026, Emily Machuca
+// Copyright (c) 2026, MediAlert
 
 import { APP_FILTER } from '@nestjs/core';
 import type { Server } from 'node:http';

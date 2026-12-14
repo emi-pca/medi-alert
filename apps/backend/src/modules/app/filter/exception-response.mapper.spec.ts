@@ -1,4 +1,4 @@
-// Copyright (c) 2026, Emily Machuca
+// Copyright (c) 2026, MediAlert
 
 import { Prisma } from '@prisma/client';
 import { I18nService } from '@modules/i18n/i18n.service';
