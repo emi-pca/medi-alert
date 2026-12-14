@@ -1,0 +1,137 @@
+// Copyright (c) 2026, Emily Machuca
+
+import { Prisma } from '@prisma/client';
+import { I18nService } from '@modules/i18n/i18n.service';
+import { BadRequestException, HttpStatus } from '@nestjs/common';
+import { DatabaseEntityConflictError } from '@integrations/database';
+import { UserNotFoundError } from '@modules/users/service/error/user.error';
+import { ExceptionResponseMapper } from './exception-response.mapper';
+
+/** Provides deterministic localized messages for mapper unit tests. */
+function createI18nStub(): I18nService {
+  return {
+    authentication: {
+      confirmSignUpFailed: () => 'confirmation failed',
+      newPasswordRequired: () => 'new password required',
+      accountNotConfirmed: () => 'account not confirmed',
+      inactiveUser: () => 'inactive user',
+      verifyYourAccount: () => 'verify your account',
+      phoneNumberAlreadyRegistered: () => 'phone already registered',
+      invalidCredentials: () => 'invalid credentials',
+      userAlreadyExists: () => 'user already exists',
+      userNotFound: () => 'user not found',
+      signupFailed: () => 'signup failed',
+    },
+    common: {
+      requestCouldNotBeProcessed: () => 'request could not be processed',
+      serviceUnavailable: () => 'service unavailable',
+    },
+    user: {
+      userNotFound: () => 'user not found',
+      userStatusUnchanged: () => 'user status unchanged',
+      phoneRegistered: () => 'phone registered',
+      phoneNotRegistered: () => 'phone not registered',
+    },
+    workspaces: {
+      roleNotFound: () => 'role not found',
+      workspaceName: (name: string) => `${name}'s Workspace`,
+    },
+  } as unknown as I18nService;
+}
+
+describe('ExceptionResponseMapper', () => {
+  const mapper = new ExceptionResponseMapper(createI18nStub());
+
+  it('normalizes an HTTP exception with multiple messages', () => {
+    const mapping = mapper.map(new BadRequestException(['first message', 'second message']));
+
+    expect(mapping).toEqual({
+      response: {
+        statusCode: HttpStatus.BAD_REQUEST,
+        error: 'Bad Request',
+        messages: ['first message', 'second message'],
+      },
+      shouldLog: false,
+    });
+  });
+
+  it('preserves the framework error label for string HTTP bodies', () => {
+    const mapping = mapper.map(new BadRequestException('invalid request'));
+
+    expect(mapping.response).toEqual({
+      statusCode: HttpStatus.BAD_REQUEST,
+      error: 'Bad Request',
+      messages: ['invalid request'],
+    });
+  });
+
+  it('maps known domain errors to controlled public messages', () => {
+    const mapping = mapper.map(new UserNotFoundError());
+
+    expect(mapping).toEqual({
+      response: {
+        statusCode: HttpStatus.NOT_FOUND,
+        error: 'Not Found',
+        messages: ['user not found'],
+      },
+      shouldLog: false,
+    });
+  });
+
+  it('maps persistence conflicts without exposing their cause', () => {
+    const mapping = mapper.map(
+      new DatabaseEntityConflictError('internal unique constraint details', new Error('secret')),
+    );
+
+    expect(mapping.response).toEqual({
+      statusCode: HttpStatus.CONFLICT,
+      error: 'Conflict',
+      messages: ['A record with the same unique identifier already exists.'],
+    });
+    expect(JSON.stringify(mapping.response)).not.toContain('secret');
+  });
+
+  it('maps Prisma conflicts in infrastructure before HTTP normalization', () => {
+    const prismaError = new Prisma.PrismaClientKnownRequestError('sensitive prisma details', {
+      code: 'P2002',
+      clientVersion: '7.2.0',
+    });
+    const mapping = mapper.map(prismaError);
+
+    expect(mapping.response.statusCode).toBe(HttpStatus.CONFLICT);
+    expect(JSON.stringify(mapping.response)).not.toContain('sensitive prisma details');
+  });
+
+  it('maps unknown Prisma failures to a safe internal response', () => {
+    const prismaError = new Prisma.PrismaClientKnownRequestError('sensitive prisma details', {
+      code: 'P9999',
+      clientVersion: '7.2.0',
+    });
+    const mapping = mapper.map(prismaError);
+
+    expect(mapping.response.statusCode).toBe(HttpStatus.INTERNAL_SERVER_ERROR);
+    expect(mapping.shouldLog).toBe(true);
+    expect(JSON.stringify(mapping.response)).not.toContain('sensitive prisma details');
+  });
+
+  it('uses a safe logged fallback for unexpected Error values', () => {
+    const mapping = mapper.map(new Error('password=should-not-leak'));
+
+    expect(mapping).toEqual({
+      response: {
+        statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
+        error: 'Internal Server Error',
+        messages: ['The service is temporarily unavailable.'],
+      },
+      shouldLog: true,
+    });
+    expect(JSON.stringify(mapping.response)).not.toContain('password');
+  });
+
+  it('handles thrown non-Error values with the same safe fallback', () => {
+    const mapping = mapper.map('connectionString=should-not-leak');
+
+    expect(mapping.response.statusCode).toBe(HttpStatus.INTERNAL_SERVER_ERROR);
+    expect(JSON.stringify(mapping.response)).not.toContain('connectionString');
+  });
+});
