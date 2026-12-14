@@ -21,14 +21,14 @@ export class PatientService {
   // MARK: - Constructor
 
   /**
-   * Creates a new {@link UserService}.
+   * Creates a new {@link PatientService}.
    *
-   * @param patientRepository - Repository responsible for patient persistence
-   * and role or insurance-provider lookups.
    * @param i18nService - The i18n service used to resolve localized messages
    * for user-facing responses (e.g. workspace names, error messages).
    * @param userRepository - The repository responsible for user persistence
    * and lookup operations.
+   * @param patientRepository - Repository responsible for patient persistence
+   * and role or insurance-provider lookups.
    */
   constructor(
     private readonly i18nService: I18nService,
@@ -47,6 +47,14 @@ export class PatientService {
    * - User status must be ACTIVE
    * - User must not have a patient profile yet
    * - insuranceProviderId, when provided, must exist
+   *
+   * Persistence is delegated to {@link PatientRepository}; this service owns
+   * the ordering of business validations and the application errors exposed by
+   * the use case.
+   *
+   * @param userId - The existing user that will own the patient profile.
+   * @param parameters - Optional clinical and insurance information.
+   * @returns The newly created patient profile.
    */
   async create(userId: string, parameters: CreatePatientParametersDto): Promise<Patient> {
     const user = await this.userRepository.findById(userId);
