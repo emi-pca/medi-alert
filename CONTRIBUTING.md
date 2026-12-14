@@ -63,19 +63,103 @@ The pull request title follows the same Conventional Commits format and must not
 
 ## Branch Naming
 
-Name branches with the Conventional Commit type and the Jira key only:
+Create a short-lived branch from the latest `main`. Include only the change type
+and Jira key:
 
 ```text
 <type>/<TICKET>
 ```
 
-For MAB-4, use:
+For MAB-15, use:
 
 ```text
-docs/MAB-4
+feat/MAB-15
 ```
 
-Do not include the commit scope or subject in the branch name. The scope and subject belong in the commit or pull request title.
+Use the same type vocabulary as commits. The standard branch prefixes are
+`feat`, `fix`, and `chore`:
+
+```text
+feat/MAB-123
+fix/MAB-124
+chore/MAB-125
+```
+
+Keep branches focused and short-lived. Do not commit directly to `main`, and do
+not include the commit scope in the branch name. The scope and subject belong in
+the commit or pull request title.
+
+## Pull Request Workflow
+
+Use this flow for every change:
+
+1. Create a branch from the latest `main` using the naming convention above.
+2. Keep commits focused and use the Conventional Commits format.
+3. Push the branch and open a pull request against `main`.
+4. Open the pull request with a non-empty description and complete the pull
+   request template, including the Jira work item, scope, tests, and evidence.
+5. Request cross-review from at least one teammate. For shared repository rules,
+   coordinate with the Frontend owner and Marcos when applicable.
+6. Address review comments and wait for all required checks to pass.
+7. Merge only after approval and green checks, using **Squash and merge**.
+8. Delete the remote branch after merging.
+
+### Pull Request Template
+
+The repository uses [`.github/pull_request_template.md`](.github/pull_request_template.md).
+Every pull request must include:
+
+- The Jira ticket reference under `Work Items`, for example `MAB-15` or a link
+  to the ticket.
+- A concise description of what changed and why, including any out-of-scope
+  work.
+- Validation commands and their results.
+- Screenshots, logs, or other evidence when the change affects behavior or UI.
+- Any known limitations, follow-up work, or deployment considerations.
+
+## Main Protection and Required Checks
+
+`main` must be the protected integration branch. Repository administrators must
+configure the corresponding GitHub branch protection rule with these settings:
+
+- Require a pull request; direct pushes are not allowed.
+- Require at least one approving reviewer who is not the author.
+- Dismiss stale approvals when new commits are pushed.
+- Require conversation resolution before merging.
+- Require the repository validation checks to pass:
+  - `npm run lint`
+  - `npm run typecheck`
+  - `npm run build`
+  - `npm test`
+- Require branches to be up to date before merging when the GitHub checks are
+  configured for this repository.
+- Allow only **Squash and merge** for pull requests.
+
+These repository settings require GitHub administrator or maintainer access and
+cannot be enforced by a contributor through this document alone. If a setting
+is unavailable, record the restriction in the pull request and ask a repository
+administrator to apply it.
+
+The documented commands use the root npm workspace scripts and must be run with
+the Node.js and npm versions declared in the root `package.json`.
+
+Until GitHub Actions exposes these commands as status checks, they are local
+validation requirements rather than selectable required checks in branch
+protection. The CI workflow and its status-check names are tracked separately
+from this documentation.
+
+## Complete Jira-to-PR Example
+
+For MAB-15, the complete traceable flow is:
+
+```text
+Jira MAB-15
+  -> feat/MAB-15
+  -> docs(repo): define branch and review strategy
+  -> Pull request to main
+  -> required checks + cross-review
+  -> squash merge to main
+```
 
 ## Examples
 
