@@ -1,6 +1,6 @@
 // Copyright (c) 2026, Emily Machuca
 
-import { Database, User, UserStatus } from '@integrations/database';
+import { User, UserStatus } from '@integrations/database';
 import { I18nService } from '@modules/i18n/i18n.service';
 import { Injectable } from '@nestjs/common';
 import { UsersRepository } from '../repository/users.repository';
@@ -14,15 +14,12 @@ export class UserService {
   /**
    * Creates a new {@link UserService}.
    *
-   * @param database - The database client used to run transactions. Injected at
-   * runtime to support inversion of control and enable testability.
    * @param i18nService - The i18n service used to resolve localized messages
    * for user-facing responses (e.g. workspace names, error messages).
    * @param userRepository - The repository responsible for user persistence
    * and lookup operations.
    */
   constructor(
-    private readonly database: Database,
     private readonly i18nService: I18nService,
     private readonly userRepository: UsersRepository,
   ) {}

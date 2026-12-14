@@ -6,6 +6,7 @@ Documentation is centralized here and grouped by ownership:
 - [`backend/README.md`](backend/README.md): backend setup, Prisma workflow, and API application notes.
 - [`backend/development-standards.md`](backend/development-standards.md): conventions for new and changed Backend code.
 - [`backend/architecture/decisions/`](backend/architecture/decisions/): versioned Backend Architecture Decision Records (ADRs).
+- [`backend/architecture/dependency-boundaries.md`](backend/architecture/dependency-boundaries.md): current module inventory and dependency rules.
 - [`mobile-home/`](mobile-home/): existing mobile architecture, requirements, design inventory, API inventory, roadmap, and testing notes.
 - [`backend/reference/`](backend/reference/): existing project reference material and diagrams.
 
