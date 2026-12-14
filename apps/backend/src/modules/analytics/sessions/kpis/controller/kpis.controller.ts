@@ -1,12 +1,10 @@
 // Copyright (c) 2026, Emily Machuca
 
-import { Controller, Get, UseFilters } from '@nestjs/common';
-import { SessionExceptionFilter } from '@modules/analytics/sessions/filter/exception.filter';
+import { Controller, Get } from '@nestjs/common';
 import { KpisService } from '../service/kpis.service';
 import { KpiResponseDto } from '../dtos/responses';
 
 @Controller('kpis')
-@UseFilters(SessionExceptionFilter)
 export class KPisController {
   // MARK: - Constructor
 

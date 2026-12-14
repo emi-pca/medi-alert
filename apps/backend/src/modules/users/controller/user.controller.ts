@@ -1,19 +1,8 @@
 // Copyright (c) 2026, Emily Machuca
 
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  Patch,
-  Put,
-  Req,
-  UseFilters,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Patch, Put, Req, UseGuards } from '@nestjs/common';
 import type { User } from '@integrations/database';
 import type { Request } from 'express';
-import { UserExceptionFilter } from '../filter/exception.filter';
 import { UserService } from '../service/user.service';
 import { AuthenticatorGuard } from '../guards/authenticator.guard';
 import {
@@ -33,7 +22,6 @@ type AuthenticatedRequest = Request & { user: User };
  * {@link UserService}.
  */
 @Controller()
-@UseFilters(UserExceptionFilter)
 export class UserController {
   // MARK: - Constructor
 

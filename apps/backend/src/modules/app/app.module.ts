@@ -8,8 +8,9 @@ import { ConfigModule } from '@nestjs/config';
 import { AppService } from './app.service';
 import * as path from 'path';
 import { AnalyticsModule } from '@modules/analytics';
-import { DatabaseExceptionFilter } from '@integrations/database';
 import { validateConfiguration } from '../../config/configuration';
+import { AppExceptionFilter } from './filter/exception.filter';
+import { ExceptionResponseMapper } from './filter/exception-response.mapper';
 
 @Module({
   imports: [
@@ -36,9 +37,10 @@ import { validateConfiguration } from '../../config/configuration';
   ],
   providers: [
     AppService,
+    ExceptionResponseMapper,
     {
       provide: APP_FILTER,
-      useClass: DatabaseExceptionFilter,
+      useClass: AppExceptionFilter,
     },
   ],
 })

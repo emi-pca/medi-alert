@@ -1,7 +1,6 @@
 // Copyright (c) 2026, Emily Machuca
 
-import { Body, Controller, HttpCode, Post, Req, UseFilters } from '@nestjs/common';
-import { AuthenticationExceptionFilter } from '../filter/exception.filter';
+import { Body, Controller, HttpCode, Post, Req } from '@nestjs/common';
 import { AuthenticationService } from '../services/authentication.service';
 import {
   ConfirmForgotPasswordParametersDto,
@@ -26,7 +25,6 @@ import {
  * {@link AuthenticationService}.
  */
 @Controller()
-@UseFilters(AuthenticationExceptionFilter)
 export class AuthenticationController {
   // MARK: - Constructor
 

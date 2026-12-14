@@ -1,7 +1,8 @@
 // Copyright (c) 2026, Emily Machuca
 
-import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus } from '@nestjs/common';
+import { ArgumentsHost, Catch, ExceptionFilter, Injectable, Logger } from '@nestjs/common';
 import type { Response } from 'express';
+import { ExceptionResponseMapper } from './exception-response.mapper';
 
 /**
  * Standard API error response structure.
@@ -14,107 +15,40 @@ import type { Response } from 'express';
  * - avoid leaking internal implementation details,
  * - support predictable error rendering across consumers.
  */
-type HttpErrorResponse = {
-  /**
-   * A short, machine-readable error identifier.
-   *
-   * This value can be used by clients to distinguish error categories
-   * or map errors to localized messages.
-   *
-   * This field is optional to allow flexibility when only
-   * human-readable messages are returned.
-   */
-  error?: string;
-
-  /**
-   * One or more human-readable error messages describing the failure.
-   *
-   * These messages are safe to expose to clients and should not
-   * contain sensitive or internal details.
-   */
-  messages: string[];
-
-  /**
-   * The HTTP status code associated with the error response.
-   */
-  statusCode: number;
-};
-
-/**
- * Global application exception filter.
- *
- * This filter intercepts all uncaught exceptions thrown during HTTP
- * request handling and transforms them into a normalized
- * {@link ErrorResponse} structure.
- *
- * Responsibilities:
- * - convert framework and application exceptions into a consistent
- *   API error format,
- * - prevent leakage of internal error details,
- * - provide safe, user-facing error messages,
- * - ensure predictable HTTP responses across the application.
- *
- * This filter is intended to be registered globally and acts as the
- * final error-handling boundary before responses are sent to clients.
- */
 @Catch()
+@Injectable()
 export class AppExceptionFilter implements ExceptionFilter {
-  // MARK: - ExceptionFilter
+  private readonly logger = new Logger(AppExceptionFilter.name);
 
-  catch(exception: unknown, host: ArgumentsHost) {
-    const httpArgumentHost = host.switchToHttp();
-    const response = httpArgumentHost.getResponse<Response>();
+  /**
+   * @param responseMapper - Classifier and public response mapper.
+   */
+  constructor(private readonly responseMapper: ExceptionResponseMapper) {}
 
-    // TODO: I10N
-    let errorResponse: HttpErrorResponse;
+  /**
+   * Handles one exception at the final HTTP boundary.
+   *
+   * @param exception - The value propagated by a controller, pipe, guard, or
+   * integration.
+   * @param host - NestJS request context used to obtain the HTTP response.
+   * @returns The response object after the normalized body is written.
+   */
+  catch(exception: unknown, host: ArgumentsHost): Response {
+    const response = host.switchToHttp().getResponse<Response>();
+    const mapping = this.responseMapper.map(exception);
 
-    if (exception instanceof HttpException) {
-      const body = exception.getResponse();
+    if (mapping.shouldLog) this.logUnexpectedException(exception);
 
-      errorResponse = {
-        statusCode: exception.getStatus(),
-        error: this.extractError(body),
-        messages: this.normalizeBodyMessages(body),
-      };
-    } else {
-      errorResponse = {
-        statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
-        error: 'InternalServerError',
-        messages: ['The service is temporarily unavailable.'],
-      };
-    }
-
-    return response.status(errorResponse.statusCode).json(errorResponse);
+    return response.status(mapping.response.statusCode).json(mapping.response);
   }
 
-  // MARK: - Private methods
+  /**
+   * Logs only the exception category. Exception objects, messages, causes, and
+   * stacks are intentionally excluded from logs.
+   */
+  private logUnexpectedException(exception: unknown): void {
+    const exceptionType = exception instanceof Error ? exception.name : typeof exception;
 
-  private normalizeBodyMessages(body: unknown): string[] {
-    if (typeof body === 'string') {
-      return [body].map((message) => message.replace(/^[a-zA-Z0-9_.]+\./, ''));
-    }
-
-    if (typeof body === 'object' && body !== null) {
-      const message = this.extractMessage(body);
-
-      const messages = Array.isArray(message) ? message : [String(message)];
-
-      return messages.map((item) => String(item).replace(/^[a-zA-Z0-9_.]+\./, ''));
-    }
-
-    return ['The service is temporarily unavailable.'];
-  }
-
-  private extractError(body: unknown): string | undefined {
-    if (typeof body === 'object' && body !== null && 'error' in body) {
-      const error = body.error;
-      return typeof error === 'string' ? error : undefined;
-    }
-
-    return undefined;
-  }
-
-  private extractMessage(body: object): unknown {
-    return 'message' in body ? body.message : '';
+    this.logger.error(`Unhandled exception category: ${exceptionType}`);
   }
 }
