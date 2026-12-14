@@ -1,10 +1,13 @@
 // Copyright (c) 2026, Emily Machuca
 
-import { Database, RoleType, UserStatus } from '@integrations/database';
-import { Patient } from '@prisma/client';
+import { RoleType, UserStatus, type Patient } from '@integrations/database';
 import { I18nService } from '@modules/i18n/i18n.service';
 import { UsersRepository } from '@modules/users';
 import { Injectable } from '@nestjs/common';
+import {
+  PatientRepository,
+  type CreatePatientParametersDto,
+} from '../repository/patient.repository';
 import {
   InsuranceProviderNotFoundError,
   PatientAlreadyExistsError,
@@ -13,12 +16,6 @@ import {
   PatientUserStatusInvalidError,
 } from './error/patient.error';
 
-export type CreatePatientParametersDto = {
-  clinicalHistory?: string;
-  allergies?: string;
-  insuranceProviderId?: string;
-};
-
 @Injectable()
 export class PatientService {
   // MARK: - Constructor
@@ -26,17 +23,17 @@ export class PatientService {
   /**
    * Creates a new {@link UserService}.
    *
-   * @param database - The database client used to run transactions. Injected at
-   * runtime to support inversion of control and enable testability.
+   * @param patientRepository - Repository responsible for patient persistence
+   * and role or insurance-provider lookups.
    * @param i18nService - The i18n service used to resolve localized messages
    * for user-facing responses (e.g. workspace names, error messages).
    * @param userRepository - The repository responsible for user persistence
    * and lookup operations.
    */
   constructor(
-    private readonly database: Database,
     private readonly i18nService: I18nService,
     private readonly userRepository: UsersRepository,
+    private readonly patientRepository: PatientRepository,
   ) {}
 
   // MARK: - Instance methods
@@ -56,12 +53,9 @@ export class PatientService {
 
     if (!user) throw new PatientUserNotFoundError();
 
-    const role = await this.database.role.findUnique({
-      where: { id: user.roleId },
-      select: { type: true },
-    });
+    const roleType = await this.patientRepository.findRoleType(user.roleId);
 
-    if (!role || role.type !== RoleType.PATIENT) {
+    if (roleType !== RoleType.PATIENT) {
       throw new PatientUserRoleMismatchError();
     }
 
@@ -69,29 +63,18 @@ export class PatientService {
       throw new PatientUserStatusInvalidError();
     }
 
-    const existingPatient = await this.database.patient.findUnique({
-      where: { userId },
-      select: { id: true },
-    });
+    const existingPatient = await this.patientRepository.findByUserId(userId);
 
     if (existingPatient) throw new PatientAlreadyExistsError();
 
     if (parameters.insuranceProviderId) {
-      const insuranceProvider = await this.database.insuranceProvider.findUnique({
-        where: { id: parameters.insuranceProviderId },
-        select: { id: true },
-      });
+      const insuranceProviderExists = await this.patientRepository.insuranceProviderExists(
+        parameters.insuranceProviderId,
+      );
 
-      if (!insuranceProvider) throw new InsuranceProviderNotFoundError();
+      if (!insuranceProviderExists) throw new InsuranceProviderNotFoundError();
     }
 
-    return this.database.patient.create({
-      data: {
-        userId,
-        clinicalHistory: parameters.clinicalHistory,
-        allergies: parameters.allergies,
-        insuranceProviderId: parameters.insuranceProviderId,
-      },
-    });
+    return this.patientRepository.create(userId, parameters);
   }
 }
