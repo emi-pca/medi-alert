@@ -1,5 +1,9 @@
 # Contributing to MediAlert
 
+The general monorepo rules are in [`AGENTS.md`](AGENTS.md). For new or changed
+Backend code, also apply the normative conventions in
+[`docs/backend/development-standards.md`](docs/backend/development-standards.md).
+
 ## Conventional Commits
 
 Every commit and pull request title must use this format:
@@ -183,3 +187,12 @@ feat(backend): things
 ```
 
 The first two examples put the ticket in the title or scope. The last two do not follow the required format or provide a meaningful subject.
+
+## Definition of Done
+
+A contribution is done when the ticket scope is implemented, affected
+documentation and links are consistent, no secrets are included, migrations
+are preserved, and relevant validation passes. The pull request must record
+the commands run, warnings or environment blockers, and any out-of-scope work.
+Merging requires approval, green checks, and **Squash and merge**, as described
+above.
