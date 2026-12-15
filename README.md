@@ -52,7 +52,9 @@ These commands run from the repository root and use the workspace scripts:
 - `npm run build`: builds the Backend; currently passes.
 - `npm test`: runs the Backend and Mobile suites; currently passes.
 
-`npm run test:backend`, `npm run test:mobile`, `npm run test:coverage`, and
+`npm run test:backend`, `npm run test:mobile`, `npm run test:coverage`
+(Backend), `npm run test:design-system:coverage` and `npm run test:logic:coverage`
+(Mobile, see [`apps/mobile/README.md`](apps/mobile/README.md)), and
 `npm run prisma:generate` are also available. `npm run test:e2e` is declared
 for the Backend but requires an e2e configuration that does not yet exist in
 the repository.

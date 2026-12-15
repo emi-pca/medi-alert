@@ -19,6 +19,7 @@
     "test:backend": "npm run test --workspace apps/backend",
     "test:mobile": "npm run test --workspace apps/mobile",
     "test:design-system:coverage": "npm run test:design-system:coverage --workspace apps/mobile",
+    "test:logic:coverage": "npm run test:logic:coverage --workspace apps/mobile",
     "test:watch": "npm run test:watch --workspace apps/backend",
     "test:coverage": "npm run test:cov --workspace apps/backend",
     "test:e2e": "npm run test:e2e --workspace apps/backend",

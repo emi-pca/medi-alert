@@ -14,4 +14,4 @@ Defaults follow the reference: 2 px stroke, `sizing.iconMedium` (20) for inline 
 
 ## Tests
 
-Jest maps `lucide-react-native` to its CommonJS build in `apps/mobile/package.json` (`moduleNameMapper`), because the package's React Native entry is an ES module that Jest does not transform. Tests render the real glyphs; no icon mock is needed.
+Jest maps `lucide-react-native` to its CommonJS build in `apps/mobile/jest.config.js` (`moduleNameMapper`), because the package's React Native entry is an ES module that Jest does not transform. Tests render the real glyphs; no icon mock is needed.
