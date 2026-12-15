@@ -20,6 +20,8 @@ export { TabBar } from './components/TabBar';
 export type { TabBarItem, TabBarProps } from './components/TabBar';
 export { TextField } from './components/TextField';
 export type { TextFieldProps } from './components/TextField';
+export { Toast } from './components/Toast';
+export type { ToastProps, ToastTone } from './components/Toast';
 export { TopBar } from './components/TopBar';
 export type { TopBarProps } from './components/TopBar';
 export type { SwitchProps } from './components/Switch';

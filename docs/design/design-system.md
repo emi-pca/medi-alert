@@ -14,7 +14,7 @@ The public import surface is `src/design-system/index.ts`. Features consume the 
 4. `layouts/`: safe-area, scroll, and keyboard patterns.
 5. `catalog/`: development-only inspection using production components.
 
-`StatusBadge` is owned by `apps/mobile/src/features/emergencies/components/StatusBadge.tsx`; it is not exported by the neutral Design System. Toast and BottomSheet are pending; the [Design System audit](magic-patterns-audit.md) lists them with the other components to create or adjust.
+`StatusBadge` is owned by `apps/mobile/src/features/emergencies/components/StatusBadge.tsx`; it is not exported by the neutral Design System. BottomSheet is pending; the [Design System audit](magic-patterns-audit.md) lists them with the other components to create or adjust.
 
 ## Dependency rules
 
