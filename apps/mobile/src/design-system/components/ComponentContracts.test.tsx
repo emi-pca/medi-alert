@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
-import { Text as NativeText } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { colors, layout } from '../theme';
 import { AppText } from './AppText';
 import { Avatar } from './Avatar';
 import { Badge } from './Badge';
@@ -18,20 +19,15 @@ import { StateView } from './StateView';
 import { Surface } from './Surface';
 import { KeyboardForm, ScreenContainer, ScreenScroll } from '../layouts/Screen';
 
-const mockReact = React;
-const mockNativeText = NativeText;
-type MockIconProps = React.ComponentProps<typeof NativeText> & { name: string };
-
-jest.mock('@expo/vector-icons', () => {
-  return { Ionicons: (props: MockIconProps) => mockReact.createElement(mockNativeText, props, props.name) };
-});
-
 describe('Design System component contracts', () => {
   it('renders decorative and meaningful icons with their accessibility contract', () => {
     const { getByTestId } = render(<><Icon name="add" testID="decorative" /><Icon name="medical" accessibilityLabel="Emergency" testID="meaningful" /></>);
     expect(getByTestId('meaningful').props.accessible).toBe(true);
     expect(getByTestId('meaningful').props.accessibilityLabel).toBe('Emergency');
-    expect(getByTestId('decorative').props.accessible).toBe(false);
+    expect(getByTestId('meaningful').props['aria-hidden']).toBe(false);
+    expect(getByTestId('meaningful').props.accessibilityRole).toBe('image');
+    expect(getByTestId('decorative', { includeHiddenElements: true }).props.accessible).toBeUndefined();
+    expect(getByTestId('decorative', { includeHiddenElements: true }).props['aria-hidden']).toBe(true);
   });
 
   it('covers avatar sizes and list row composition branches', () => {
@@ -87,7 +83,7 @@ describe('Design System component contracts', () => {
     const { getByLabelText, getByText } = render(<>
       <Avatar initials="MA" />
       <Badge label="Brand" tone="brand" /><Badge label="SOS" tone="sos" /><Badge label="Warn" tone="warn" /><Badge label="OK" tone="ok" /><Badge label="Ink" />
-      <IconButton accessibilityLabel="Close" onPress={onPress}><Icon name="close" /></IconButton>
+      <IconButton icon="close" accessibilityLabel="Close" onPress={onPress} />
       <Surface><AppText>Surface content</AppText></Surface>
       <StateView title="Error" description="Try again" tone="error" primary={{ label: 'Retry', onPress }} secondary={{ label: 'Cancel', onPress }} />
       <StateView title="Success" tone="success" primary={{ label: 'Continue', onPress }} />
@@ -103,6 +99,23 @@ describe('Design System component contracts', () => {
   it('provides reusable screen layout boundaries', () => {
     const { getByText } = render(<ScreenContainer><ScreenScroll contentContainerStyle={{ padding: 4 }}><KeyboardForm><AppText>Form</AppText></KeyboardForm></ScreenScroll></ScreenContainer>);
     expect(getByText('Form')).toBeTruthy();
+  });
+
+  it('applies the 20 px screen margin from the layout token', () => {
+    const { getByTestId } = render(<ScreenScroll testID="scroll"><AppText>Content</AppText></ScreenScroll>);
+    const content = StyleSheet.flatten(getByTestId('scroll').props.contentContainerStyle);
+
+    expect(content.padding).toBe(layout.screenPadding);
+    expect(layout.screenPadding).toBe(20);
+  });
+
+  it('keeps the segmented control flat, without elevation', () => {
+    const { getByRole } = render(<SegmentedControl options={['One', 'Two']} value="One" />);
+    const active = StyleSheet.flatten(getByRole('tab', { name: 'One' }).props.style);
+
+    expect(active.backgroundColor).toBe(colors.surface);
+    expect(active.shadowOpacity).toBeUndefined();
+    expect(active.elevation).toBeUndefined();
   });
 
   it('avoids announcing decorative skeletons and supports an explicit loading label', () => {

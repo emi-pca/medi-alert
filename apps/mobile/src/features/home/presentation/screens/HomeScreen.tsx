@@ -30,9 +30,7 @@ export function HomeScreen({ repository }: { repository: HomeRepository }) {
             </AppText>
             <AppText variant="title">Tu resumen</AppText>
           </View>
-          <IconButton accessibilityLabel="Abrir notificaciones">
-            <Icon name="notifications" size={21} />
-          </IconButton>
+          <IconButton icon="notifications" accessibilityLabel="Abrir notificaciones" />
         </View>
         <Surface style={styles.hero}>
           <View style={styles.heroText}>

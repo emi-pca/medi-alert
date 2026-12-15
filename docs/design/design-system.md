@@ -18,6 +18,6 @@ The public import surface is `src/design-system/index.ts`. Features consume the 
 
 ## Dependency rules
 
-- Allowed: React, React Native, Expo primitives, Expo-compatible typography/runtime packages (`@expo-google-fonts/inter`, `expo-font`, `expo-splash-screen`), `react-native-safe-area-context`, and local Design System modules.
+- Allowed: React, React Native, Expo primitives, Expo-compatible typography/runtime packages (`@expo-google-fonts/inter`, `expo-font`, `expo-splash-screen`), `react-native-safe-area-context`, the icon runtime (`lucide-react-native` over `react-native-svg`, used only inside `Icon`), and local Design System modules.
 - Forbidden: backend imports, Prisma types, API clients, feature services, authentication state, and business workflows.
 - New dependencies require an Expo compatibility check and a concrete capability gap.

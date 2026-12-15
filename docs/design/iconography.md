@@ -1,7 +1,17 @@
 # Iconography
 
-The current Expo-compatible icon provider is `@expo/vector-icons` with Ionicons. It is wrapped by the typed `Icon` component and the semantic `iconNames` registry.
+The icon provider is [Lucide](https://lucide.dev) through `lucide-react-native`, rendered with `react-native-svg`. It matches the official Magic Patterns reference, as confirmed by the [Design System audit](magic-patterns-audit.md#iconography). Both packages are installed with `npx expo install` so their versions follow the Expo SDK.
 
-Consumers use names such as `medical`, `notifications`, `chevronForward`, and `shield`; they do not select arbitrary glyph strings in new Design System code. Accessibility labels are supplied for meaningful standalone icons. Decorative icons omit the label.
+The provider is wrapped by the typed `Icon` component and the semantic `iconNames` registry in `src/design-system/components/Icon.tsx`. Consumers use names by meaning, such as `medical`, `notifications`, `ambulance`, `location`, or `wifiOff`; they never import Lucide glyphs directly. The registry covers the icons used by the reference screens. To add one, map a new semantic name to the Lucide glyph in the registry; do not add a second icon runtime.
 
-Ionicons is an implementation provider, not a claim of visual fidelity to the prototype. The [Design System audit](magic-patterns-audit.md#iconography) confirmed that the official reference uses Lucide; the migration of `Icon` and its registry is tracked separately. Do not add a second icon runtime alongside the replacement.
+Defaults follow the reference: 2 px stroke, `sizing.iconMedium` (20) for inline icons, and `sizing.iconLarge` (24) inside `IconButton`.
+
+## Accessibility
+
+- Icons without `accessibilityLabel` are decorative: they are hidden from screen readers.
+- Meaningful standalone icons receive an `accessibilityLabel`; `Icon` then exposes them with the `image` role. Lucide hides every glyph by default, so `Icon` overrides that explicitly.
+- Interactive icons use `IconButton`, whose label describes the action and whose glyph stays decorative.
+
+## Tests
+
+Jest maps `lucide-react-native` to its CommonJS build in `apps/mobile/package.json` (`moduleNameMapper`), because the package's React Native entry is an ES module that Jest does not transform. Tests render the real glyphs; no icon mock is needed.
