@@ -1,20 +1,54 @@
 # Component inventory
 
+Status against the Magic Patterns catalog, from the
+[Design System audit](magic-patterns-audit.md). **Match** means the component
+already follows the reference; **Adjust** and **Create** name the ticket that
+changes it.
+
 ## Foundations
 
-- `AppText`: semantic typography.
-- `Icon`: typed semantic icon registry.
-- `Surface`: bordered content surface.
-- `LoadingSkeleton`: loading placeholder.
-- `ScreenContainer`, `ScreenScroll`, `KeyboardForm`: reusable layout boundaries.
+| Component | Status | Ticket |
+| --- | --- | --- |
+| `AppText` (semantic typography) | Match | — |
+| `Icon` (typed semantic icon registry) | Adjust: move from Ionicons to Lucide and extend the registry | MAF-59 |
+| `Surface` (bordered content surface) | Match | — |
+| `LoadingSkeleton` (loading placeholder) | Match | — |
+| `ScreenContainer`, `ScreenScroll`, `KeyboardForm` (layouts) | Adjust: screen margin from 16 to 20 | MAF-59 |
 
 ## Controls and feedback
 
-- `Button`, `IconButton`, `TextField`, `Switch`, `SegmentedControl`, `SelectTile`.
-- `Badge`, `Avatar`, `StateView`.
+| Component | Status | Ticket |
+| --- | --- | --- |
+| `Button` | Match | — |
+| `IconButton` | Adjust: add `plain`, `soft`, `surface`, and `brand` variants | MAF-59 |
+| `TextField` | Match | — |
+| `Switch` | Match | — |
+| `SegmentedControl` | Adjust: remove the shadow | MAF-59 |
+| `SelectTile` | Match | — |
+| `Badge` | Match | — |
+| `Avatar` | Match | — |
+| `StateView` | Match | — |
+| `Toast` | Create | MAF-13 |
+| `BottomSheet` | Create | MAF-27 |
 
 ## Navigation and composition
 
-- `TopBar`, `TabBar`, `ListRow`.
+| Component | Status | Ticket |
+| --- | --- | --- |
+| `TopBar` | Match | — |
+| `TabBar` | Match | — |
+| `ListRow` | Adjust: add the destructive variant | MAF-18 |
 
-`StatusBadge` is not a neutral primitive: its status vocabulary is tied to emergency lifecycle semantics. It now lives at `apps/mobile/src/features/emergencies/components/StatusBadge.tsx` and is not exported by the Design System. BottomSheet and Toast are not implemented in this phase because no current contract or verified reference was available.
+## Feature-owned components
+
+These follow the reference but carry domain vocabulary, so they live in their
+features and compose Design System primitives. They are not exported by the
+Design System.
+
+| Component | Location | Status | Ticket |
+| --- | --- | --- | --- |
+| `StatusBadge` | `apps/mobile/src/features/emergencies/components/StatusBadge.tsx` | Adjust: label per role | MAF-28, MAF-32 |
+| `EmergencyRow` | Emergencies feature | Create | MAF-27 |
+| `MapView` | Tracking feature | Create | MAF-34 |
+| `PaymentMethodRow` | Payments feature | Create | MAF-55, MAF-56 |
+| `TransactionRow` | Payments feature | Create | MAF-57 |
