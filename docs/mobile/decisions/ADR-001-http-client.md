@@ -3,7 +3,7 @@
 **Status:** Proposed\
 **Date:** 2026-12-15\
 **Jira:** [MAF-10](https://pca-team-wj19bnar.atlassian.net/browse/MAF-10)\
-**Pull request:** #NNN\
+**Pull request:** [#13](https://github.com/emi-pca/medi-alert/pull/13)\
 **Supersedes:** None\
 **Superseded by:** None
 
