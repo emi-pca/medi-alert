@@ -11,3 +11,4 @@
 
 No se introducen Redux, Zustand, TanStack Query, Context global ni múltiples flags globales. Home usa un estado discriminado y conserva las métricas durante refresh; la implementación remota futura sustituirá únicamente el port en la composición.
 
+La propuesta del estado de sesión (`SessionProvider` con estado discriminado) está en [ADR-002](decisions/ADR-002-session-storage.md) (propuesto).
