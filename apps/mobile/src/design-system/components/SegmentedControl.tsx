@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
-import { colors, elevation, radii, sizing } from '../theme';
+import { colors, radii, sizing } from '../theme';
 export function SegmentedControl({
   options,
   value,
@@ -45,7 +45,6 @@ const styles = StyleSheet.create({
   },
   active: {
     backgroundColor: colors.surface,
-    ...elevation.low,
   },
   text: { color: colors.textSecondary },
   activeText: { color: colors.text },

@@ -1,7 +1,7 @@
 import type { PropsWithChildren } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, type ScrollViewProps, type ViewProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, spacing } from '../theme';
+import { colors, layout, spacing } from '../theme';
 
 export function ScreenContainer({ children, style, ...props }: PropsWithChildren<ViewProps>) {
   return <SafeAreaView {...props} style={[styles.safe, style]}>{children}</SafeAreaView>;
@@ -17,6 +17,6 @@ export function KeyboardForm({ children, style, ...props }: PropsWithChildren<Vi
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.lg, paddingBottom: spacing.xxl },
+  content: { padding: layout.screenPadding, paddingBottom: spacing.xxl },
   keyboard: { flex: 1 },
 });

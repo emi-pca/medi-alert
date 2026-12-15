@@ -10,20 +10,20 @@ changes it.
 | Component | Status | Ticket |
 | --- | --- | --- |
 | `AppText` (semantic typography) | Match | — |
-| `Icon` (typed semantic icon registry) | Adjust: move from Ionicons to Lucide and extend the registry | MAF-59 |
+| `Icon` (typed semantic icon registry) | Match: Lucide, with the reference icons in the registry | MAF-59 |
 | `Surface` (bordered content surface) | Match | — |
 | `LoadingSkeleton` (loading placeholder) | Match | — |
-| `ScreenContainer`, `ScreenScroll`, `KeyboardForm` (layouts) | Adjust: screen margin from 16 to 20 | MAF-59 |
+| `ScreenContainer`, `ScreenScroll`, `KeyboardForm` (layouts) | Match: 20 px screen margin (`layout.screenPadding`) | MAF-59 |
 
 ## Controls and feedback
 
 | Component | Status | Ticket |
 | --- | --- | --- |
 | `Button` | Match | — |
-| `IconButton` | Adjust: add `plain`, `soft`, `surface`, and `brand` variants | MAF-59 |
+| `IconButton` | Match: `plain`, `soft`, `surface`, and `brand` variants | MAF-59 |
 | `TextField` | Match | — |
 | `Switch` | Match | — |
-| `SegmentedControl` | Adjust: remove the shadow | MAF-59 |
+| `SegmentedControl` | Match: flat, without elevation | MAF-59 |
 | `SelectTile` | Match | — |
 | `Badge` | Match | — |
 | `Avatar` | Match | — |

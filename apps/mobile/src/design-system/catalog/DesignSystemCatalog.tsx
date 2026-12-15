@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { AppText, Avatar, Badge, Button, Icon, LoadingSkeleton, SegmentedControl, SelectTile, StateView, Surface, Switch, TabBar, TextField, TopBar } from '..';
+import { AppText, Avatar, Badge, Button, Icon, IconButton, LoadingSkeleton, SegmentedControl, SelectTile, StateView, Surface, Switch, TabBar, TextField, TopBar } from '..';
 import { CatalogSection } from './CatalogSection';
 import { borderWidths, elevation, opacity, primitiveColors, radii, semanticColors, spacing, typography } from '../tokens';
 import { KeyboardForm, ScreenContainer, ScreenScroll } from '../layouts/Screen';
@@ -22,6 +22,7 @@ export function DesignSystemCatalog() {
       <CatalogSection title="Fundamentos"><AppText tone="textMuted">Spacing: {Object.values(spacing).join(' · ')}</AppText><AppText tone="textMuted">Radii: {Object.values(radii).join(' · ')}</AppText><AppText tone="textMuted">Bordes: {Object.values(borderWidths).join(' · ')}</AppText><AppText tone="textMuted">Opacidad: {Object.values(opacity).join(' · ')}</AppText><View style={[styles.elevationSample, elevation.low]} /></CatalogSection>
       <CatalogSection title="Iconografía"><View style={styles.iconRow}>{(Object.keys(iconNames) as (keyof typeof iconNames)[]).map((name) => <Icon key={name} name={name} accessibilityLabel={name} size={24} />)}</View></CatalogSection>
       <CatalogSection title="Buttons"><Surface>{(['primary', 'sos', 'success', 'secondary', 'outline', 'ghost', 'danger'] as const).map((variant) => <View key={variant} style={styles.buttonGroup}><AppText variant="caption">{variant}</AppText><View style={styles.row}><Button label="Small" variant={variant} size="sm" /><Button label="Medium" variant={variant} size="md" /><Button label="Large" variant={variant} size="lg" /></View></View>)}<Button label="Disabled" disabled fullWidth /><Button label="Loading" loading fullWidth /></Surface></CatalogSection>
+      <CatalogSection title="IconButton"><View style={styles.row}>{(['plain', 'soft', 'surface', 'brand'] as const).map((variant) => <IconButton key={variant} icon="call" variant={variant} accessibilityLabel={`Llamar (${variant})`} />)}<IconButton icon="call" disabled accessibilityLabel="Llamar (deshabilitado)" /></View></CatalogSection>
       <CatalogSection title="Controls"><Surface><View style={styles.row}><Badge label="Activo" tone="ok" /><Badge label="Atención" tone="warn" /><Avatar initials="MA" /></View><Switch checked={checked} accessibilityLabel="Activar notificaciones" onChange={setChecked} /><SegmentedControl options={['Una', 'Dos']} value={segment} onChange={setSegment} /><SelectTile label="Opción seleccionable" selected={selected} onPress={() => setSelected((current) => !current)} /><TextField label="Campo" value={value} onChangeText={setValue} placeholder="Escribe aquí" hint="Texto de ayuda" /><TextField label="Campo con error" value={value} onChangeText={setValue} error="Este valor requiere atención" /><LoadingSkeleton width="60%" /></Surface></CatalogSection>
       <CatalogSection title="Navigation"><TabBar items={[{ id: 'home', label: 'Inicio', icon: 'home' }, { id: 'profile', label: 'Perfil', icon: 'person' }]} selectedId={tab} onSelect={setTab} /></CatalogSection>
       <CatalogSection title="TopBar"><TopBar title="Título largo de ejemplo" onBack={() => undefined} backAccessibilityLabel="Volver" right={<Icon name="menu" accessibilityLabel="Más opciones" />} /><TopBar title="Título grande" large /></CatalogSection>
@@ -32,11 +33,11 @@ export function DesignSystemCatalog() {
 }
 
 const styles = StyleSheet.create({
-  content: { gap: spacing.xxl, padding: spacing.lg },
+  content: { gap: spacing.xxl },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   swatch: { width: 28, height: 28, borderRadius: radii.sm },
   semanticSwatch: { width: 48, height: 28, borderRadius: radii.sm, borderWidth: 1, borderColor: semanticColors.border },
-  iconRow: { flexDirection: 'row', gap: spacing.lg },
+  iconRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   buttonGroup: { gap: spacing.xs },
   elevationSample: { height: 48, backgroundColor: semanticColors.surface, borderRadius: radii.md },
