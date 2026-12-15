@@ -18,6 +18,9 @@ describe('accessible semantic color contracts', () => {
     ['secondary text', semanticColors.textSecondary, semanticColors.surface],
     ['placeholder text', semanticColors.placeholder, semanticColors.surface],
     ['inactive tab text', semanticColors.tabInactive, semanticColors.surface],
+    ['text on inverse surfaces', semanticColors.textOnInverse, semanticColors.inverseSurface],
+    ['secondary text on inverse surfaces', semanticColors.textOnInverseMuted, semanticColors.inverseSurface],
+    ['actions on inverse surfaces', semanticColors.actionOnInverse, semanticColors.inverseSurface],
   ])('keeps %s at WCAG AA contrast', (_name, foreground, background) => {
     expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(4.5);
   });

@@ -80,6 +80,7 @@ import {
   type LucideIcon,
   type LucideProps,
 } from 'lucide-react-native';
+import { Platform } from 'react-native';
 import { colors, sizing } from '../theme';
 
 /**
@@ -189,8 +190,9 @@ export function Icon({ name, size = sizing.iconMedium, color = colors.text, stro
       size={size}
       color={color}
       strokeWidth={strokeWidth}
-      // Decorative glyphs omit `accessible`: on web, react-native-svg would forward `false` to the DOM.
-      accessible={meaningful || undefined}
+      // react-native-svg forwards `accessible` to the DOM on the web, where React rejects it; the web relies on `aria-*` instead.
+      accessible={meaningful && Platform.OS !== 'web' ? true : undefined}
+      aria-label={meaningful ? accessibilityLabel : undefined}
       accessibilityLabel={accessibilityLabel}
       accessibilityRole={meaningful ? 'image' : undefined}
       // Lucide hides every glyph unless it detects its own a11y props; labelled icons must stay exposed.

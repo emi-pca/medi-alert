@@ -28,7 +28,7 @@ changes it.
 | `Badge` | Match | — |
 | `Avatar` | Match | — |
 | `StateView` | Match | — |
-| `Toast` | Create | MAF-13 |
+| `Toast` | Match: `info`, `success`, `warning`, and `error` tones | MAF-13 |
 | `BottomSheet` | Create | MAF-27 |
 
 ## Navigation and composition

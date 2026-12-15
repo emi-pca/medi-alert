@@ -16,6 +16,8 @@ export const semanticColors = {
   emergency: primitiveColors.sos[500], emergencyPressed: primitiveColors.sos[600], success: primitiveColors.success[600],
   warning: primitiveColors.warning[600], error: primitiveColors.sos[500], disabled: primitiveColors.ink[300],
   disabledSurface: primitiveColors.ink[100], overlay: 'rgba(11, 27, 43, 0.48)',
+  /** Dark floating surfaces (Toast): ink-900 with white text, white at 75% for secondary text, and brand-300 actions. */
+  inverseSurface: primitiveColors.ink[900], textOnInverse: primitiveColors.white, textOnInverseMuted: '#C2C6CA', actionOnInverse: primitiveColors.brand[300],
 } as const;
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32, huge: 40 } as const;
@@ -43,6 +45,7 @@ export const typography = {
   badge: { fontSize: 14, lineHeight: 18, fontWeight: '700' as const },
   selectTile: { fontSize: 15, lineHeight: 22, fontWeight: '600' as const },
   segment: { fontSize: 13, lineHeight: 18, fontWeight: '600' as const },
+  toastTitle: { fontSize: 14, lineHeight: 18, fontWeight: '600' as const },
 } as const;
 
 export const componentTypography = {
