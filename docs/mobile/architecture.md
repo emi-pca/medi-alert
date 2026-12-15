@@ -30,3 +30,6 @@ El backend continúa siendo una aplicación independiente; mobile solo podrá in
 
 `app/_layout.tsx` conserva la inicialización de Splash Screen y delega providers a `application/providers/AppProviders.tsx` mediante el entry point `src/application/index.ts`. `application/navigation/RootNavigator.tsx` concentra la configuración global de Expo Router. Los providers no contienen estado de negocio.
 
+## Decisiones y nomenclatura
+
+Las decisiones de arquitectura del frontend están en [`decisions/`](decisions/README.md) y la nomenclatura de archivos y símbolos en [`naming-conventions.md`](naming-conventions.md). Mientras un ADR esté en estado `Proposed`, este documento describe el estado actual del código.
