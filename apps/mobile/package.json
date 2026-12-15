@@ -12,6 +12,7 @@
     "lint": "expo lint",
     "test": "jest",
     "test:design-system:coverage": "jest --runInBand --coverage --coverageDirectory=coverage/design-system",
+    "test:logic:coverage": "jest --config jest.logic.config.js --runInBand --coverage --coverageDirectory=coverage/logic",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -47,31 +48,5 @@
     "jest-expo": "~57.0.6",
     "react-test-renderer": "19.2.3",
     "typescript": "~6.0.3"
-  },
-  "jest": {
-    "preset": "jest-expo",
-    "moduleNameMapper": {
-      "^lucide-react-native$": "<rootDir>/../../node_modules/lucide-react-native/dist/cjs/lucide-react-native.js"
-    },
-    "testMatch": [
-      "<rootDir>/src/**/*.test.ts",
-      "<rootDir>/src/**/*.test.tsx",
-      "<rootDir>/src/**/*.test.js"
-    ],
-    "collectCoverageFrom": [
-      "src/design-system/components/**/*.{ts,tsx}",
-      "src/design-system/layouts/**/*.{ts,tsx}",
-      "src/design-system/typography/**/*.{ts,tsx}",
-      "src/design-system/tokens.ts",
-      "src/design-system/theme.ts"
-    ],
-    "coverageThreshold": {
-      "global": {
-        "statements": 95,
-        "branches": 95,
-        "functions": 95,
-        "lines": 95
-      }
-    }
   }
 }

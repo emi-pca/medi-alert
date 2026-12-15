@@ -50,7 +50,7 @@ folders follow this guide.
 ## Tests
 
 - Jest only runs files under `src/` that end in `.test.ts`, `.test.tsx`, or
-  `.test.js` (`testMatch` in `apps/mobile/package.json`). Route files in `app/`
+  `.test.js` (`testMatch` in `apps/mobile/jest.config.js`). Route files in `app/`
   are thin entry points and are covered through the screens they import.
 - A test sits next to the module it covers, with the same name and the
   `.test.ts` or `.test.tsx` suffix: `useHome.test.ts`, `HomeScreen.test.tsx`,
