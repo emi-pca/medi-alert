@@ -6,6 +6,7 @@ La estrategia actual es explícita y pequeña:
 - implementaciones como `homeStaticRepository` viven en `data`;
 - `useHome(repository)` recibe la dependencia obligatoriamente;
 - `application/composition/mobileDependencies.ts` selecciona la implementación estática en la frontera de composición;
+- `WelcomePreferenceRepository` (feature Onboarding) sigue el mismo patrón: `app/index.tsx` entrega a `WelcomeEntryScreen` la implementación elegida en `mobileDependencies`;
 - las pruebas pueden sustituir el repositorio con un double tipado;
 - Application conoce la composición global, pero no se usa un service locator ni un contenedor externo.
 

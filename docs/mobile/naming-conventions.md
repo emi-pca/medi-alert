@@ -19,9 +19,8 @@ similar existing file.
 - Expo Router routes use kebab-case (`recover-password.tsx`), and route groups
   use parentheses (`(patient)`).
 
-Existing exceptions: `onboarding/screens` and `emergencies/components` have no
-`presentation` folder. They stay as they are; if those features grow, new
-folders follow this guide.
+Existing exception: `emergencies/components` has no `presentation` folder. It
+stays as it is; if that feature grows, new folders follow this guide.
 
 ## Files and symbols
 

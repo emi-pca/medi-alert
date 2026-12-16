@@ -14,15 +14,15 @@ apps/mobile/
 │       ├── authentication/      # presentación de los flujos existentes
 │       ├── creation/            # placeholder de creación existente
 │       ├── home/                # presentation, application y data
-│       ├── onboarding/          # presentación puramente visual
+│       ├── onboarding/          # bienvenida de primer uso: presentation, application y data
 │       └── emergencies/         # componentes domain-facing existentes
 ```
 
-No se añadieron `core`, `shared`, casos de uso, entidades ni contenedores de DI sin consumidores reales. Networking, storage, localization y autenticación real quedan para sus fases correspondientes.
+No se añadieron `core`, `shared`, casos de uso, entidades ni contenedores de DI sin consumidores reales. Networking, localization y autenticación real quedan para sus fases correspondientes. El único almacenamiento local es la preferencia de bienvenida de `onboarding` (AsyncStorage, sin datos personales).
 
 ## Dirección de dependencias
 
-Las rutas dependen de entry points públicos de features. La presentación puede consumir Design System y contratos de su feature. `home/data` implementa el port de `home/application`, mientras `home/application` recibe el repositorio por parámetro. El Design System no depende de Application, Features, backend ni dominio.
+Las rutas dependen de entry points públicos de features. La presentación puede consumir Design System y contratos de su feature. `home/data` implementa el port de `home/application`, mientras `home/application` recibe el repositorio por parámetro; `onboarding` sigue el mismo patrón con `WelcomePreferenceRepository`. El Design System no depende de Application, Features, backend ni dominio.
 
 El backend continúa siendo una aplicación independiente; mobile solo podrá integrarse mediante contratos API futuros.
 
