@@ -3,7 +3,19 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors, Icon } from "@/design-system";
 
-export function WelcomeScreen() {
+type WelcomeDestination = "/login" | "/signup";
+
+export type WelcomeScreenProps = {
+  /** Runs before leaving the welcome, for example to remember that it was seen. */
+  onContinue?: () => Promise<void>;
+};
+
+export function WelcomeScreen({ onContinue }: WelcomeScreenProps) {
+  const goTo = async (destination: WelcomeDestination) => {
+    await onContinue?.();
+    router.push(destination);
+  };
+
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.container}>
@@ -31,7 +43,7 @@ export function WelcomeScreen() {
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.push("/login")}
+            onPress={() => void goTo("/login")}
             style={({ pressed }) => [
               styles.loginButton,
               pressed && styles.pressed,
@@ -42,7 +54,7 @@ export function WelcomeScreen() {
 
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.push("/signup")}
+            onPress={() => void goTo("/signup")}
             style={({ pressed }) => [
               styles.signupButton,
               pressed && styles.pressed,
