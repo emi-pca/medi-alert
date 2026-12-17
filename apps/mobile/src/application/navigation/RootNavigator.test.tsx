@@ -1,0 +1,109 @@
+import { act, renderRouter, screen } from 'expo-router/testing-library';
+import { Text } from 'react-native';
+import type { AuthenticatedUser, SessionManager, SessionState } from '@/features/authentication';
+import { SessionProvider } from '../providers/SessionProvider';
+import { GroupNavigator, RootNavigator } from './RootNavigator';
+
+jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
+
+const signedIn = (role: AuthenticatedUser['role']): SessionState => ({
+  status: 'authenticated',
+  user: { id: 'id-1', firstName: 'Persona', lastName: 'De Prueba', role },
+});
+
+function createManager(initial: SessionState) {
+  let state = initial;
+  const listeners = new Set<() => void>();
+  const manager: SessionManager = {
+    getState: () => state,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    restore: jest.fn(async () => undefined),
+    establish: jest.fn(),
+    getAccessToken: jest.fn(),
+    renew: jest.fn(),
+    acknowledgeExpiry: jest.fn(),
+  };
+  const setState = (next: SessionState) => {
+    state = next;
+    listeners.forEach((listener) => listener());
+  };
+  return { manager, setState };
+}
+
+/** Renders the real root and group navigators over stand-in routes with the same file tree as `app/`. */
+function renderApp(state: SessionState, initialUrl: string) {
+  const session = createManager(state);
+  const router = renderRouter(
+    {
+      _layout: () => (
+        <SessionProvider manager={session.manager}>
+          <RootNavigator />
+        </SessionProvider>
+      ),
+      '(public)/_layout': GroupNavigator,
+      '(public)/index': () => <Text>bienvenida</Text>,
+      '(public)/login': () => <Text>inicio de sesión</Text>,
+      '(patient)/_layout': GroupNavigator,
+      '(patient)/home': () => <Text>inicio del paciente</Text>,
+      '(paramedic)/_layout': GroupNavigator,
+      '(paramedic)/emergencies': () => <Text>inicio del paramédico</Text>,
+    },
+    { initialUrl },
+  );
+  return { ...session, getPathname: router.getPathname };
+}
+
+describe('RootNavigator', () => {
+  it.each([
+    ['patient', '/home', 'inicio del paciente'],
+    ['paramedic', '/emergencies', 'inicio del paramédico'],
+  ] as const)('takes a %s from sign-in to their home', (role, pathname, text) => {
+    const app = renderApp({ status: 'anonymous', expired: false }, '/login');
+    expect(screen.getByText('inicio de sesión')).toBeTruthy();
+
+    act(() => app.setState(signedIn(role)));
+
+    expect(app.getPathname()).toBe(pathname);
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.queryByText('inicio de sesión')).toBeNull();
+  });
+
+  // A guard filters the routes when the navigator renders; the test router keeps
+  // the pathname of the opened link, so these cases check what is on screen.
+  it.each([
+    ['patient', '/emergencies', 'inicio del paciente', 'inicio del paramédico'],
+    ['paramedic', '/home', 'inicio del paramédico', 'inicio del paciente'],
+    ['patient', '/login', 'inicio del paciente', 'inicio de sesión'],
+    ['paramedic', '/', 'inicio del paramédico', 'bienvenida'],
+  ] as const)('shows a %s who opens %s their own home', (role, initialUrl, own, other) => {
+    renderApp(signedIn(role), initialUrl);
+
+    expect(screen.getByText(own)).toBeTruthy();
+    expect(screen.queryByText(other)).toBeNull();
+  });
+
+  it.each(['/home', '/emergencies'])('sends someone without a session who opens %s to the welcome', (initialUrl) => {
+    renderApp({ status: 'anonymous', expired: false }, initialUrl);
+
+    expect(screen.getByText('bienvenida')).toBeTruthy();
+    expect(screen.queryByText(/^inicio del/)).toBeNull();
+  });
+
+  it('keeps private routes closed while the session is restored', () => {
+    renderApp({ status: 'restoring' }, '/home');
+
+    expect(screen.queryByText('inicio del paciente')).toBeNull();
+  });
+
+  it('returns to the public routes when the session ends', () => {
+    const session = renderApp(signedIn('patient'), '/home');
+
+    act(() => session.setState({ status: 'anonymous', expired: false }));
+
+    expect(screen.queryByText('inicio del paciente')).toBeNull();
+    expect(screen.getByText('bienvenida')).toBeTruthy();
+  });
+});

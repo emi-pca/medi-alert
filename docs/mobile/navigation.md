@@ -1,11 +1,26 @@
 # Navegación
 
-Los archivos de `app/` conservan las rutas actuales y ahora son entry points delgados. Las pantallas se importan desde el `index.ts` público de cada feature. `RootNavigator` centraliza las opciones globales del Stack y `AppProviders` centraliza providers técnicos.
+Los archivos de `app/` son entry points delgados. Las pantallas se importan desde el `index.ts` público de cada feature. `RootNavigator` centraliza las opciones globales del Stack y `AppProviders` centraliza providers técnicos.
 
 `SessionGate`, dentro de `RootNavigator`, cubre las rutas con el fondo de la bienvenida mientras se restaura la sesión y muestra «Tu sesión expiró» cuando una renovación es rechazada; su botón lleva a `/login`.
 
-Hasta que MAF-17 agregue los grupos por rol con `Stack.Protected` ([ADR-003](decisions/ADR-003-role-based-routing.md)), la protección es provisional y vive en las entradas de `app/`: con sesión, `/` y `/login` redirigen a `/session` («Sesión activa»); sin sesión, `/session` redirige a `/login`. Las redirecciones reemplazan la entrada del historial, así que volver atrás no muestra el inicio de sesión con la sesión abierta. Las demás URLs se preservan.
+## Grupos por rol
+
+Las rutas siguen [ADR-003](decisions/ADR-003-role-based-routing.md) (aceptado). Los grupos no cambian las URL:
+
+| Grupo | Rutas | Disponible para |
+| --- | --- | --- |
+| `(public)` | `/` (bienvenida), `/login`, `/signup`, `/recover-password`, `/recover-code`, `/new-password`, `/recover-success` | Sin sesión, también mientras se restaura |
+| `(patient)` | `/home` | Sesión de paciente |
+| `(paramedic)` | `/emergencies` | Sesión de paramédico |
+
+`RootNavigator` envuelve cada grupo en `Stack.Protected` y decide con `routeAccess(state)`, una función pura del estado de sesión. Cada grupo tiene un `_layout.tsx` que reexporta `GroupNavigator` desde `@/application`. `/create` queda fuera de los grupos, como pantalla provisional que no está en el diseño.
+
+- Al iniciar sesión, `(public)` deja de existir y el Stack pasa al inicio del rol; el inicio de sesión no redirige por su cuenta y volver atrás no lo muestra.
+- Abrir una ruta de otro grupo (por ejemplo, un enlace a `/emergencies` con sesión de paciente) muestra el inicio que corresponde. Una navegación dentro de la app hacia una ruta no disponible no hace nada.
+- Cuando la sesión termina o vence, el Stack vuelve a `(public)`.
+- En web, la barra de direcciones conserva la URL abierta aunque se muestre otro grupo; en iOS y Android no hay barra de direcciones. `redirectTo`, que fijaría el destino, llega con SDK 58.
+
+Las pestañas de cada rol se agregan cuando existan sus pantallas (Historial, Cuenta y Perfil).
 
 La navegación interna existente sigue usando Expo Router para mantener el comportamiento visual actual. Una futura extracción a callbacks/commands de navegación deberá hacerse cuando se definan deep links y flujos autenticados, sin inventar rutas anticipadamente.
-
-La propuesta de grupos de rutas por rol con `Stack.Protected` está en ADR-003 (propuesto).
