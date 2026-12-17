@@ -28,6 +28,11 @@ export interface SessionManager {
   renew(): Promise<string | undefined>;
   /** Leaves the "session expired" state once the person has seen it. */
   acknowledgeExpiry(): void;
+  /**
+   * Ends the session: asks the server to revoke the tokens, then clears them
+   * from the device even when the revocation fails.
+   */
+  signOut(): Promise<void>;
 }
 
 /**
@@ -168,6 +173,29 @@ export function createSessionManager({ storage, repository, now = Date.now }: Se
 
     acknowledgeExpiry() {
       if (state.status === 'anonymous' && state.expired) setState({ status: 'anonymous', expired: false });
+    },
+
+    async signOut() {
+      generation += 1;
+      const attempt = generation;
+      renewing = undefined;
+      const current = session;
+      if (current) {
+        try {
+          await repository.revoke({ idToken: current.tokens.idToken, refreshToken: current.tokens.refreshToken });
+        } catch {
+          // The local sign-out never depends on the server (ADR-002).
+        }
+      }
+      if (attempt !== generation) return;
+      session = undefined;
+      try {
+        await storage.clear();
+      } catch {
+        // Nothing else can be done; the tokens are no longer used in memory.
+      }
+      if (attempt !== generation) return;
+      setState({ status: 'anonymous', expired: false });
     },
   };
 

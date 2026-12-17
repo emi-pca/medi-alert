@@ -26,7 +26,9 @@ Reintentar repite el último intento con los mismos datos.
 | Motivo | Origen | Efecto |
 | --- | --- | --- |
 | `expired` | `401`, `403` o `400`/`422` | Se borran los tokens y aparece «Tu sesión expiró», que lleva al inicio de sesión |
-| `network`, `server`, `unknown` | Sin conexión, `5xx` u otra falla | La sesión no termina: en una petición se usa el token actual; al abrir la app se conservan los tokens y la persona llega al inicio de sesión | Las pantallas completas de sin conexión y error del servidor son de MAF-20. Las validaciones locales del formulario (campos vacíos o cortos) siguen en la pantalla; las demás pantallas de autenticación todavía no usan el backend.
+| `network`, `server`, `unknown` | Sin conexión, `5xx` u otra falla | La sesión no termina: en una petición se usa el token actual; al abrir la app se conservan los tokens y la persona llega al inicio de sesión |
+
+Al cerrar sesión, una falla de la revocación no se muestra ni detiene nada: los tokens se borran del dispositivo igual (ADR-002). Las pantallas completas de sin conexión y error del servidor son de MAF-20. Las validaciones locales del formulario (campos vacíos o cortos) siguen en la pantalla; las demás pantallas de autenticación todavía no usan el backend.
 
 `useHome` expone un estado discriminado `loading | success | error`, conserva las métricas previas durante un refresh y guarda la causa original dentro de `HomeLoadError` sin usarla como mensaje visible. La futura integración deberá separar errores técnicos, de dominio y desconocidos, con mensajes de presentación independientes y sin exponer causas sensibles.
 

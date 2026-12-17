@@ -1,4 +1,4 @@
-import { act, renderRouter, screen } from 'expo-router/testing-library';
+import { act, renderRouter, screen, testRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 import type { AuthenticatedUser, SessionManager, SessionState } from '@/features/authentication';
 import { SessionProvider } from '../providers/SessionProvider';
@@ -25,11 +25,12 @@ function createManager(initial: SessionState) {
     getAccessToken: jest.fn(),
     renew: jest.fn(),
     acknowledgeExpiry: jest.fn(),
+    signOut: jest.fn(async () => setState({ status: 'anonymous', expired: false })),
   };
-  const setState = (next: SessionState) => {
+  function setState(next: SessionState) {
     state = next;
     listeners.forEach((listener) => listener());
-  };
+  }
   return { manager, setState };
 }
 
@@ -105,5 +106,20 @@ describe('RootNavigator', () => {
 
     expect(screen.queryByText('inicio del paciente')).toBeNull();
     expect(screen.getByText('bienvenida')).toBeTruthy();
+  });
+
+  it.each([
+    ['patient', 'inicio del paciente'],
+    ['paramedic', 'inicio del paramédico'],
+  ] as const)('leaves no private screen to go back to after a %s signs out', async (role, home) => {
+    const app = renderApp({ status: 'anonymous', expired: false }, '/login');
+    act(() => app.setState(signedIn(role)));
+    expect(screen.getByText(home)).toBeTruthy();
+
+    await act(() => app.manager.signOut());
+
+    expect(screen.queryByText(home)).toBeNull();
+    expect(screen.getByText('bienvenida')).toBeTruthy();
+    expect(testRouter.canGoBack()).toBe(false);
   });
 });

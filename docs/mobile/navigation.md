@@ -18,7 +18,7 @@ Las rutas siguen [ADR-003](decisions/ADR-003-role-based-routing.md) (aceptado). 
 
 - Al iniciar sesión, `(public)` deja de existir y el Stack pasa al inicio del rol; el inicio de sesión no redirige por su cuenta y volver atrás no lo muestra.
 - Abrir una ruta de otro grupo (por ejemplo, un enlace a `/emergencies` con sesión de paciente) muestra el inicio que corresponde. Una navegación dentro de la app hacia una ruta no disponible no hace nada.
-- Cuando la sesión termina o vence, el Stack vuelve a `(public)`.
+- Cuando la sesión termina o vence, el Stack vuelve a `(public)`. Al tocar «Cerrar sesión» no queda historial privado: volver atrás no muestra el inicio del rol ni otra pantalla privada.
 - En web, la barra de direcciones conserva la URL abierta aunque se muestre otro grupo; en iOS y Android no hay barra de direcciones. `redirectTo`, que fijaría el destino, llega con SDK 58.
 
 Las pestañas de cada rol se agregan cuando existan sus pantallas (Historial, Cuenta y Perfil).
