@@ -10,4 +10,8 @@ La configuración Expo permanece en `apps/mobile`. Las variables `EXPO_PUBLIC_*`
 - `mobileDependencies.ts` la lee con la expresión literal `process.env.EXPO_PUBLIC_API_URL`, que es la forma en que Expo la incorpora al bundle.
 - Con ella se crea el único cliente HTTP (`src/core/http`). Su primer consumidor será el repositorio HTTP de inicio de sesión (MAF-58); en el sprint 1 el inicio de sesión usa el repositorio simulado.
 
-`src/core` contiene solo capacidades técnicas con consumidor: hoy el cliente HTTP. El almacenamiento seguro de la sesión llegará con MAF-16, según [ADR-002](decisions/ADR-002-session-storage.md) (propuesto).
+`src/core` contiene solo capacidades técnicas con consumidor: el cliente HTTP y el almacenamiento de la sesión (`src/core/session`), según [ADR-002](decisions/ADR-002-session-storage.md) (aceptado). El cliente HTTP recibe el token de acceso del gestor de sesión, que lo renueva antes de vencer, y ante un `401` pide una renovación y reintenta una vez.
+
+## Almacenamiento seguro
+
+`expo-secure-store` (instalado con `npx expo install`) guarda `idToken` y `refreshToken` en el Keychain o el Keystore, accesibles solo con el dispositivo desbloqueado y sin migrar a otro dispositivo. Es un módulo nativo: un cliente de desarrollo propio debe recompilarse para incluirlo; Expo Go ya lo trae. En web se usa almacenamiento en memoria.

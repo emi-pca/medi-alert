@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Modal,
   Pressable,
@@ -21,7 +21,7 @@ import {
   spacing,
   type ToastProps,
 } from "@/design-system";
-import type { AccessRole, DocumentType } from "../../application/models/AuthModels";
+import type { AccessRole, AuthenticatedSession, DocumentType } from "../../application/models/AuthModels";
 import type { SignInFailureReason } from "../../application/models/SignInError";
 import type { AuthRepository } from "../../application/ports/AuthRepository";
 import type { SignInState } from "../../application/state/SignInState";
@@ -53,13 +53,6 @@ const retryableMessages: Partial<Record<SignInFailureReason, { title: string; de
 };
 
 function toastFor(state: SignInState, onRetry: () => void): ToastProps | undefined {
-  if (state.status === "success") {
-    return {
-      tone: "success",
-      title: "Sesión iniciada",
-      description: `Ingresaste como ${roleNames[state.session.user.role]}.`,
-    };
-  }
   if (state.status !== "error") return undefined;
   const message = retryableMessages[state.reason];
   return message && { tone: "error", ...message, action: { label: "Reintentar", onPress: onRetry } };
@@ -67,10 +60,13 @@ function toastFor(state: SignInState, onRetry: () => void): ToastProps | undefin
 
 export type LoginScreenProps = {
   repository: AuthRepository;
+  /** Receives the accepted session; the consumer starts it and navigates. */
+  onSignedIn: (session: AuthenticatedSession) => void;
 };
 
-export default function LoginScreen({ repository }: LoginScreenProps) {
+export default function LoginScreen({ repository, onSignedIn }: LoginScreenProps) {
   const { state, submit, retry, dismissError } = useSignIn(repository);
+  const signedIn = state.status === "success" ? state.session : undefined;
   const insets = useSafeAreaInsets();
   const [role, setRole] = useState("Paciente");
   const [documentType, setDocumentType] = useState<DocumentType>("CC");
@@ -85,6 +81,10 @@ export default function LoginScreen({ repository }: LoginScreenProps) {
   const submitting = state.status === "submitting";
   const failureMessage = state.status === "error" ? inlineMessage(state.reason, accessRole) : "";
   const toast = toastFor(state, () => void retry());
+
+  useEffect(() => {
+    if (signedIn) onSignedIn(signedIn);
+  }, [signedIn, onSignedIn]);
 
   const handleRoleChange = (nextRole: string) => {
     setRole(nextRole);

@@ -6,11 +6,12 @@
 | Temporizador de código | `useState` + `useEffect` | Recover Code |
 | Métricas, loading, error y refresh de Home | hook `useHome` + `HomeLoadState` | feature Home / application |
 | Navegación | Expo Router | Application / rutas |
+| Sesión (`restoring`, `anonymous` con o sin `expired`, `authenticated` con el usuario y su rol) | `createSessionManager` + `SessionProvider` / `useSession` | feature Authentication / application, compartido desde `src/application/providers` |
 | Estado remoto | No implementado | fase de integración |
 | Bienvenida ya vista (`checking`, `show`, `skip`) | hook `useWelcomeGate` + `WelcomePreferenceRepository` | feature Onboarding / application |
-| Estado persistido | Solo la bandera de bienvenida en AsyncStorage (`medialert.onboarding.welcomeSeen = "1"`), sin datos personales | feature Onboarding / data |
-| Estado global | No existe consumidor real | no se crea infraestructura |
+| Estado persistido | La bandera de bienvenida en AsyncStorage (`medialert.onboarding.welcomeSeen = "1"`), sin datos personales; `idToken` y `refreshToken` en SecureStore (`medialert.session.*`), solo en el dispositivo | feature Onboarding / data; `src/core/session` |
+| Estado global | Solo la sesión, con un Context y `useSyncExternalStore` | `src/application/providers` |
 
-No se introducen Redux, Zustand, TanStack Query, Context global ni múltiples flags globales. Home usa un estado discriminado y conserva las métricas durante refresh; la implementación remota futura sustituirá únicamente el port en la composición.
+No se introducen Redux, Zustand ni TanStack Query. Home usa un estado discriminado y conserva las métricas durante refresh; la implementación remota futura sustituirá únicamente el port en la composición.
 
-La propuesta del estado de sesión (`SessionProvider` con estado discriminado) está en [ADR-002](decisions/ADR-002-session-storage.md) (propuesto).
+La sesión sigue [ADR-002](decisions/ADR-002-session-storage.md) (aceptado). `createSessionManager` no depende de React: guarda el token de acceso solo en memoria, renueva con una sola promesa compartida y descarta renovaciones que terminan después de un nuevo inicio de sesión. `SessionProvider` restaura la sesión al montar y expone el estado con `useSession`. En web no existe SecureStore: la sesión vive en memoria y se pierde al recargar.

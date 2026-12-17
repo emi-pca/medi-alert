@@ -37,7 +37,7 @@ async function pressSignIn() {
 describe('LoginScreen', () => {
   it('validates the form locally without calling the repository', async () => {
     const repository = createRepository();
-    render(<LoginScreen repository={repository} />);
+    render(<LoginScreen repository={repository} onSignedIn={jest.fn()} />);
 
     await pressSignIn();
 
@@ -46,22 +46,24 @@ describe('LoginScreen', () => {
     expect(repository.signIn).not.toHaveBeenCalled();
   });
 
-  it('signs in through the repository with the selected role and document', async () => {
+  it('signs in through the repository with the selected role and document, and hands over the session once', async () => {
     const repository = createRepository(account('paramedic'));
-    render(<LoginScreen repository={repository} />);
+    const onSignedIn = jest.fn();
+    render(<LoginScreen repository={repository} onSignedIn={onSignedIn} />);
 
     fireEvent.press(screen.getByRole('tab', { name: 'Paramédico' }));
     fillForm('2000000001');
     await pressSignIn();
 
     expect(repository.signIn).toHaveBeenCalledWith({ role: 'paramedic', documentType: 'CC', documentNumber: '2000000001', password: 'Prueba123' });
-    expect(screen.getByText('Sesión iniciada')).toBeTruthy();
-    expect(screen.getByText('Ingresaste como paramédico.')).toBeTruthy();
+    expect(onSignedIn).toHaveBeenCalledTimes(1);
+    expect(onSignedIn).toHaveBeenCalledWith(account('paramedic'));
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('sends the document type chosen in the picker', async () => {
     const repository = createRepository(account('patient'));
-    render(<LoginScreen repository={repository} />);
+    render(<LoginScreen repository={repository} onSignedIn={jest.fn()} />);
 
     fireEvent.press(screen.getByRole('button', { name: 'Tipo de documento: CC' }));
     fireEvent.press(screen.getByRole('button', { name: 'TI' }));
@@ -72,7 +74,7 @@ describe('LoginScreen', () => {
   });
 
   it('shows one message for wrong credentials and clears it when the form changes', async () => {
-    render(<LoginScreen repository={createRepository(new SignInError('invalidCredentials'))} />);
+    render(<LoginScreen repository={createRepository(new SignInError('invalidCredentials'))} onSignedIn={jest.fn()} />);
 
     fillForm();
     await pressSignIn();
@@ -87,7 +89,7 @@ describe('LoginScreen', () => {
     ['roleMismatch', 'Esta cuenta no es de paciente. Revisa el rol seleccionado.'],
     ['roleNotSupported', 'Esta cuenta no tiene acceso a la app.'],
   ] as const)('explains a %s rejection under the document', async (reason, message) => {
-    render(<LoginScreen repository={createRepository(new SignInError(reason))} />);
+    render(<LoginScreen repository={createRepository(new SignInError(reason))} onSignedIn={jest.fn()} />);
 
     fillForm();
     await pressSignIn();
@@ -101,7 +103,8 @@ describe('LoginScreen', () => {
     ['unknown', 'No pudimos iniciar sesión'],
   ] as const)('shows the %s state and retries with the same data', async (reason, title) => {
     const repository = createRepository(new SignInError(reason), account('patient'));
-    render(<LoginScreen repository={repository} />);
+    const onSignedIn = jest.fn();
+    render(<LoginScreen repository={repository} onSignedIn={onSignedIn} />);
 
     fillForm();
     await pressSignIn();
@@ -113,12 +116,12 @@ describe('LoginScreen', () => {
     expect(repository.signIn).toHaveBeenCalledTimes(2);
     expect((repository.signIn as jest.Mock).mock.calls[1]).toEqual((repository.signIn as jest.Mock).mock.calls[0]);
     expect(screen.queryByText(title)).toBeNull();
-    expect(screen.getByText('Sesión iniciada')).toBeTruthy();
+    expect(onSignedIn).toHaveBeenCalledWith(account('patient'));
   });
 
   it('disables the button while the attempt is in progress', async () => {
     const repository: AuthRepository = { signIn: jest.fn(() => new Promise<SignedInAccount>(() => undefined)) };
-    render(<LoginScreen repository={repository} />);
+    render(<LoginScreen repository={repository} onSignedIn={jest.fn()} />);
 
     fillForm();
     await pressSignIn();
@@ -127,7 +130,7 @@ describe('LoginScreen', () => {
   });
 
   it('changes the subtitle with the role and clears an error when the role changes', async () => {
-    render(<LoginScreen repository={createRepository(new SignInError('invalidCredentials'))} />);
+    render(<LoginScreen repository={createRepository(new SignInError('invalidCredentials'))} onSignedIn={jest.fn()} />);
 
     expect(screen.getByText('Usa el documento registrado en tu EPS.')).toBeTruthy();
     fillForm();
@@ -139,7 +142,7 @@ describe('LoginScreen', () => {
   });
 
   it('keeps every touch target at 44 points or more', () => {
-    render(<LoginScreen repository={createRepository()} />);
+    render(<LoginScreen repository={createRepository()} onSignedIn={jest.fn()} />);
 
     const targets = [
       ...screen.getAllByRole('tab'),
@@ -154,7 +157,7 @@ describe('LoginScreen', () => {
   });
 
   it('toggles the password visibility label', () => {
-    render(<LoginScreen repository={createRepository()} />);
+    render(<LoginScreen repository={createRepository()} onSignedIn={jest.fn()} />);
 
     fireEvent.press(screen.getByRole('button', { name: 'Mostrar contraseña' }));
 

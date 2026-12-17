@@ -1,6 +1,11 @@
 import { Stack } from 'expo-router';
 import { colors } from '@/design-system';
+import { SessionGate } from './SessionGate';
 
 export function RootNavigator() {
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} />;
+  return (
+    <SessionGate>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} />
+    </SessionGate>
+  );
 }

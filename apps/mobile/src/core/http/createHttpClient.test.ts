@@ -9,7 +9,7 @@ function jsonResponse(status: number, body?: unknown) {
 
 type FetchArguments = [input: RequestInfo | URL, init?: RequestInit];
 
-function fetchDouble(implementation: (...args: FetchArguments) => Promise<Response>) {
+function fetchDouble(implementation?: (...args: FetchArguments) => Promise<Response>) {
   return jest.fn<Promise<Response>, FetchArguments>(implementation);
 }
 
@@ -138,7 +138,7 @@ describe('createHttpClient', () => {
     const client = createHttpClient({ baseUrl: BASE_URL, fetch: fetchSpy, timeoutMs: 1_000 });
 
     const pending = captureError(client.get('resource'));
-    jest.advanceTimersByTime(1_000);
+    await jest.advanceTimersByTimeAsync(1_000);
     const error = await pending;
 
     expect(error.kind).toBe('timeout');
@@ -153,9 +153,9 @@ describe('createHttpClient', () => {
     const client = createHttpClient({ baseUrl: BASE_URL, fetch: fetchSpy });
 
     const pending = captureError(client.get('resource'));
-    jest.advanceTimersByTime(DEFAULT_TIMEOUT_MS - 1);
+    await jest.advanceTimersByTimeAsync(DEFAULT_TIMEOUT_MS - 1);
     expect(fetchSpy.mock.calls[0][1]?.signal?.aborted).toBe(false);
-    jest.advanceTimersByTime(1);
+    await jest.advanceTimersByTimeAsync(1);
 
     expect(DEFAULT_TIMEOUT_MS).toBe(15_000);
     expect((await pending).kind).toBe('timeout');
@@ -173,6 +173,53 @@ describe('createHttpClient', () => {
 
     expect(onUnauthorized).toHaveBeenCalledTimes(1);
     expect(onUnauthorized).toHaveBeenCalledWith(error);
+  });
+
+  it('waits for an asynchronous access token', async () => {
+    const fetchSpy = fetchDouble(() => Promise.resolve(jsonResponse(200, {})));
+    const client = createHttpClient({ baseUrl: BASE_URL, fetch: fetchSpy, getAccessToken: async () => 'renewed-ahead-token' });
+
+    await client.get('users/me');
+
+    expect(fetchSpy.mock.calls[0][1]?.headers).toHaveProperty('Authorization', 'Bearer renewed-ahead-token');
+  });
+
+  it('retries once with the token returned after a 401', async () => {
+    const fetchSpy = fetchDouble()
+      .mockResolvedValueOnce(jsonResponse(401, { statusCode: 401, error: 'Unauthorized', messages: [] }))
+      .mockResolvedValueOnce(jsonResponse(200, { id: 'me' }));
+    const onUnauthorized = jest.fn(async () => 'renewed-token');
+    const client = createHttpClient({ baseUrl: BASE_URL, fetch: fetchSpy, getAccessToken: () => 'expired-token', onUnauthorized });
+
+    await expect(client.get('users/me')).resolves.toEqual({ id: 'me' });
+
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+    expect(fetchSpy.mock.calls[1][1]?.headers).toHaveProperty('Authorization', 'Bearer renewed-token');
+  });
+
+  it('does not retry a second time when the renewed token is also rejected', async () => {
+    const fetchSpy = fetchDouble(() => Promise.resolve(jsonResponse(401, { statusCode: 401, error: 'Unauthorized', messages: [] })));
+    const onUnauthorized = jest.fn(async () => 'renewed-token');
+    const client = createHttpClient({ baseUrl: BASE_URL, fetch: fetchSpy, getAccessToken: () => 'expired-token', onUnauthorized });
+
+    const error = await captureError(client.get('users/me'));
+
+    expect(error.kind).toBe('unauthorized');
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps other failures without asking for a renewal', async () => {
+    const onUnauthorized = jest.fn();
+    const client = createHttpClient({
+      baseUrl: BASE_URL,
+      fetch: createFetchDouble(jsonResponse(403, { statusCode: 403, error: 'Forbidden', messages: [] })),
+      getAccessToken: () => 'fictitious-token',
+      onUnauthorized,
+    });
+
+    expect((await captureError(client.get('users/me'))).kind).toBe('forbidden');
+    expect(onUnauthorized).not.toHaveBeenCalled();
   });
 
   it('never puts bodies or tokens in the error message', async () => {

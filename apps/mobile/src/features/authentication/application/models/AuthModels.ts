@@ -21,13 +21,19 @@ export type SessionTokens = {
   accessTokenExpiresAt: string;
 };
 
+/** User as reported by the server, before checking that the role has a mobile experience. */
+export type AccountUser = { id: string; firstName: string; lastName: string; role: AccountRole };
+
+/** User of an accepted session. */
+export type AuthenticatedUser = { id: string; firstName: string; lastName: string; role: AccessRole };
+
 export type SignedInAccount = {
-  user: { id: string; firstName: string; lastName: string; role: AccountRole };
+  user: AccountUser;
   tokens: SessionTokens;
 };
 
 /** Account accepted for the role the person selected. */
 export type AuthenticatedSession = {
-  user: { id: string; firstName: string; lastName: string; role: AccessRole };
+  user: AuthenticatedUser;
   tokens: SessionTokens;
 };

@@ -81,7 +81,7 @@ function isViolation({ source, specifier, resolved }) {
   if (sourcePath.startsWith('src/core/') && (
     targetPath.startsWith('src/features/') || targetPath.startsWith('src/application/') || targetPath.startsWith('src/design-system/')
   )) return true;
-  if (sourcePath.includes('/presentation/') && targetPath.startsWith('src/core/http')) return true;
+  if (sourcePath.includes('/presentation/') && (targetPath.startsWith('src/core/http') || targetPath.startsWith('src/core/session'))) return true;
   if (sourcePath.includes('/domain/') && (
     /^(react|react-native|expo(?:-|$))/.test(specifier)
     || targetPath.startsWith('src/application/')
@@ -157,11 +157,14 @@ describe('mobile architecture boundaries', () => {
     expect(isViolation(fixtureImport('src/features/home/presentation/screens/HomeScreen.tsx', '../../backendish/src/main.ts', path.join(mobileRoot, '../backendish/src/main.ts')))).toBe(false);
   });
 
-  it('keeps core independent and the HTTP client out of presentation', () => {
+  it('keeps core independent and the HTTP client and session storage out of presentation', () => {
     expect(isViolation(fixtureImport('src/core/http/createHttpClient.ts', '@/features/authentication', 'src/features/authentication/index.ts'))).toBe(true);
     expect(isViolation(fixtureImport('src/core/http/createHttpClient.ts', '@/application', 'src/application/index.ts'))).toBe(true);
     expect(isViolation(fixtureImport('src/core/http/createHttpClient.ts', '@/design-system', 'src/design-system/index.ts'))).toBe(true);
     expect(isViolation(fixtureImport('src/features/authentication/presentation/screens/LoginScreen.tsx', '@/core/http', 'src/core/http/index.ts'))).toBe(true);
+    expect(isViolation(fixtureImport('src/features/authentication/presentation/screens/LoginScreen.tsx', '@/core/session', 'src/core/session/index.ts'))).toBe(true);
+    expect(isViolation(fixtureImport('src/core/session/secureSessionStorage.ts', '@/features/authentication', 'src/features/authentication/index.ts'))).toBe(true);
+    expect(isViolation(fixtureImport('src/features/authentication/application/createSessionManager.ts', '@/core/session', 'src/core/session/index.ts'))).toBe(false);
     expect(isViolation(fixtureImport('src/features/authentication/data/authStaticRepository.ts', '@/core/http', 'src/core/http/index.ts'))).toBe(false);
     expect(isViolation(fixtureImport('src/application/composition/mobileDependencies.ts', '@/core/http', 'src/core/http/index.ts'))).toBe(false);
   });

@@ -5,10 +5,13 @@ export const DEFAULT_TIMEOUT_MS = 15_000;
 export type HttpClientOptions = {
   /** Absolute API URL, already validated by the composition root. */
   baseUrl: string;
-  /** Current access token; it is sent as a Bearer header when present. */
-  getAccessToken?: () => string | undefined;
-  /** Called when a request that carried an access token receives a `401`. */
-  onUnauthorized?: (error: HttpError) => void;
+  /** Current access token, renewed ahead of expiry by the session; sent as a Bearer header when present. */
+  getAccessToken?: () => string | undefined | Promise<string | undefined>;
+  /**
+   * Called when a request that carried an access token receives a `401`.
+   * Returning a renewed token retries the request once with it (ADR-002).
+   */
+  onUnauthorized?: (error: HttpError) => void | string | undefined | Promise<string | undefined>;
   timeoutMs?: number;
   /** Replaceable in tests; defaults to the global `fetch`. */
   fetch?: typeof fetch;
@@ -44,7 +47,18 @@ export function createHttpClient({
   const root = baseUrl.replace(/\/+$/, '');
 
   async function request<T>(method: Method, path: string, body: unknown, options: HttpRequestOptions = {}): Promise<T> {
-    const token = options.authenticated === false ? undefined : getAccessToken?.();
+    const token = options.authenticated === false ? undefined : await getAccessToken?.();
+    try {
+      return await send<T>(method, path, body, options, token);
+    } catch (error) {
+      if (!(error instanceof HttpError) || error.kind !== 'unauthorized' || !token || !onUnauthorized) throw error;
+      const renewed = await onUnauthorized(error);
+      if (!renewed) throw error;
+      return send<T>(method, path, body, options, renewed);
+    }
+  }
+
+  async function send<T>(method: Method, path: string, body: unknown, options: HttpRequestOptions, token: string | undefined): Promise<T> {
     const headers: Record<string, string> = { Accept: 'application/json', ...options.headers };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -73,12 +87,10 @@ export function createHttpClient({
     }
 
     if (!response.ok) {
-      const error = new HttpError(httpErrorKindFromStatus(response.status), {
+      throw new HttpError(httpErrorKindFromStatus(response.status), {
         status: response.status,
         messages: contractMessages(text),
       });
-      if (error.kind === 'unauthorized' && token) onUnauthorized?.(error);
-      throw error;
     }
 
     if (text.length === 0) return undefined as T;

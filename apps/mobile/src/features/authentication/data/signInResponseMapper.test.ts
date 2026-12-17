@@ -1,7 +1,8 @@
 import { HttpError, type HttpErrorKind } from '@/core/http';
+import { SessionError } from '../application/models/SessionError';
 import { SignInError } from '../application/models/SignInError';
 import type { RoleTypeDto, SignInResponseDto } from './SignInResponseDto';
-import { mapSignInResponse, toSignInError } from './signInResponseMapper';
+import { mapSignInResponse, mapTokenResponse, toSessionError, toSignInError } from './signInResponseMapper';
 
 const response = (roleType: RoleTypeDto): SignInResponseDto => ({
   user: { id: 'id-1', email: 'persona@example.test', firstName: 'Persona', lastName: 'De Prueba', phone: '+570000000000', roleType },
@@ -51,5 +52,36 @@ describe('signInResponseMapper', () => {
     expect(toSignInError(existing)).toBe(existing);
     expect(toSignInError(other).reason).toBe('unknown');
     expect(toSignInError(other).cause).toBe(other);
+  });
+
+  it('keeps the previous refresh token when a renewal omits it', () => {
+    const renewed = { accessToken: 'a2', expiresIn: '2099-01-01T00:00:00.000Z', idToken: 'i2', refreshToken: '' };
+
+    expect(mapTokenResponse(renewed, 'refresh-1').refreshToken).toBe('refresh-1');
+    expect(mapTokenResponse(renewed).refreshToken).toBe('');
+    expect(mapTokenResponse({ ...renewed, refreshToken: 'refresh-2' }, 'refresh-1').refreshToken).toBe('refresh-2');
+  });
+
+  it.each<[HttpErrorKind, string]>([
+    ['unauthorized', 'expired'],
+    ['forbidden', 'expired'],
+    ['validation', 'expired'],
+    ['network', 'network'],
+    ['timeout', 'network'],
+    ['server', 'server'],
+    ['conflict', 'unknown'],
+    ['unknown', 'unknown'],
+  ])('translates a renewal %s failure into %s', (kind, reason) => {
+    const cause = new HttpError(kind);
+
+    expect(toSessionError(cause).reason).toBe(reason);
+    expect(toSessionError(cause).cause).toBe(cause);
+  });
+
+  it('keeps a session error and wraps any other renewal failure as unknown', () => {
+    const existing = new SessionError('expired');
+
+    expect(toSessionError(existing)).toBe(existing);
+    expect(toSessionError('oops').reason).toBe('unknown');
   });
 });

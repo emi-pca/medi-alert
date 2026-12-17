@@ -25,15 +25,16 @@ describe('authStaticRepository', () => {
     ['1000000001', 'patient'],
     ['2000000001', 'paramedic'],
     ['3000000001', 'unsupported'],
+    ['1000000002', 'patient'],
   ])('signs in account %s with the role reported by the contract (%s)', async (documentNumber, role) => {
     const account = await authStaticRepository.signIn(credentials({ documentNumber }));
 
     expect(account.user.role).toBe(role);
     expect(account.user).not.toHaveProperty('email');
     expect(account.tokens).toEqual({
-      accessToken: 'static-access-token',
-      idToken: 'static-id-token',
-      refreshToken: 'static-refresh-token',
+      accessToken: `static-access-token.${documentNumber}`,
+      idToken: `static-id-token.${documentNumber}`,
+      refreshToken: `static-refresh-token.${documentNumber}`,
       accessTokenExpiresAt: '2099-01-01T00:00:00.000Z',
     });
   });
