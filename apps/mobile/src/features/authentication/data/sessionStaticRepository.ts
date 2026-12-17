@@ -33,10 +33,20 @@ function currentUser(accessToken: string): UserResponseDto {
 }
 
 /**
- * Simulated session renewal for Sprint 1, with the `POST /refresh-token` and
- * `GET /users/me` contracts. It accepts only the tokens issued by
- * `authStaticRepository`, and rejects the renewal of the account in
- * `STATIC_EXPIRING_DOCUMENT`. The real endpoints are integrated in MAF-58.
+ * Simulated revocation. The Backend has no revocation endpoint yet (MAB-43), so
+ * the request carries the stored tokens, which is what the provider needs.
+ */
+function revokeTokens({ idToken, refreshToken }: RefreshTokenRequestDto) {
+  const account = accountFor(refreshToken, 'refresh');
+  if (!account || accountFor(idToken, 'id') !== account) throw unauthorized();
+}
+
+/**
+ * Simulated session renewal, identity and revocation for Sprint 1, with the
+ * `POST /refresh-token` and `GET /users/me` contracts. It accepts only the
+ * tokens issued by `authStaticRepository`, and rejects the renewal of the
+ * account in `STATIC_EXPIRING_DOCUMENT`. The real endpoints are integrated in
+ * MAF-58.
  */
 export const sessionStaticRepository: SessionRepository = {
   async refresh(tokens) {
@@ -50,6 +60,14 @@ export const sessionStaticRepository: SessionRepository = {
   async getCurrentUser(accessToken) {
     try {
       return mapUserResponse(currentUser(accessToken));
+    } catch (cause) {
+      throw toSessionError(cause);
+    }
+  },
+
+  async revoke(tokens) {
+    try {
+      revokeTokens(tokens);
     } catch (cause) {
       throw toSessionError(cause);
     }

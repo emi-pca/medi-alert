@@ -48,4 +48,18 @@ describe('sessionStaticRepository', () => {
   it('rejects an unknown access token as an expired session', async () => {
     await expect(captureReason(sessionStaticRepository.getCurrentUser('static-access-token.9999999999'))).resolves.toBe('expired');
   });
+
+  it('revokes the tokens issued at sign-in, also for the expiring account', async () => {
+    for (const document of [PATIENT, STATIC_EXPIRING_DOCUMENT]) {
+      const { idToken, refreshToken } = staticTokensFor(document);
+      await expect(sessionStaticRepository.revoke({ idToken, refreshToken })).resolves.toBeUndefined();
+    }
+  });
+
+  it.each([
+    ['an unknown refresh token', { idToken: `static-id-token.${PATIENT}`, refreshToken: 'other' }],
+    ['tokens of different accounts', { idToken: 'static-id-token.2000000001', refreshToken: `static-refresh-token.${PATIENT}` }],
+  ])('rejects revoking %s as an expired session', async (_, tokens) => {
+    await expect(captureReason(sessionStaticRepository.revoke(tokens))).resolves.toBe('expired');
+  });
 });

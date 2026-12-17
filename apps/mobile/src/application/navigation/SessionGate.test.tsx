@@ -21,6 +21,7 @@ function createManager(initial: SessionState) {
     establish: jest.fn(),
     getAccessToken: jest.fn(),
     renew: jest.fn(),
+    signOut: jest.fn(),
     acknowledgeExpiry: jest.fn(() => {
       state = { status: 'anonymous', expired: false };
       listeners.forEach((listener) => listener());

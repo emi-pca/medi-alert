@@ -5,7 +5,7 @@ import { createInMemorySessionStorage } from '@/core/session';
 import { createSessionManager, type AuthenticatedSession, type SessionRepository } from '@/features/authentication';
 import { SessionProvider, useSession } from './SessionProvider';
 
-const repository: SessionRepository = { refresh: jest.fn(), getCurrentUser: jest.fn() };
+const repository: SessionRepository = { refresh: jest.fn(), getCurrentUser: jest.fn(), revoke: jest.fn(async () => undefined) };
 const session: AuthenticatedSession = {
   user: { id: 'id-1', firstName: 'Persona', lastName: 'De Prueba', role: 'paramedic' },
   tokens: { accessToken: 'access', idToken: 'id', refreshToken: 'refresh', accessTokenExpiresAt: '2099-01-01T00:00:00.000Z' },
@@ -35,6 +35,18 @@ describe('SessionProvider', () => {
     await act(() => result.current.establish(session));
 
     expect(result.current.state).toEqual({ status: 'authenticated', user: session.user });
+  });
+
+  it('signs out through the shared session', async () => {
+    const manager = createSessionManager({ storage: createInMemorySessionStorage(), repository });
+    const wrapper = ({ children }: PropsWithChildren) => <SessionProvider manager={manager}>{children}</SessionProvider>;
+    const { result } = renderHook(() => useSession(), { wrapper });
+    await act(() => result.current.establish(session));
+
+    await act(() => result.current.signOut());
+
+    expect(repository.revoke).toHaveBeenCalledWith({ idToken: 'id', refreshToken: 'refresh' });
+    expect(result.current.state).toEqual({ status: 'anonymous', expired: false });
   });
 
   it('requires the provider', () => {

@@ -2,7 +2,7 @@ import { useSession } from '@/application';
 import { PatientHomeScreen } from '@/features/patient';
 
 export default function PatientHome() {
-  const { state } = useSession();
+  const { state, signOut } = useSession();
   if (state.status !== 'authenticated') return null;
-  return <PatientHomeScreen firstName={state.user.firstName} />;
+  return <PatientHomeScreen firstName={state.user.firstName} onSignOut={signOut} />;
 }

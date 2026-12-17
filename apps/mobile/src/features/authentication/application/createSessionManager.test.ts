@@ -35,6 +35,7 @@ function createRepository(overrides: Partial<SessionRepository> = {}): jest.Mock
   return {
     refresh: jest.fn(async () => tokens('renewed')),
     getCurrentUser: jest.fn(async () => user()),
+    revoke: jest.fn(async () => undefined),
     ...overrides,
   } as jest.Mocked<SessionRepository>;
 }
@@ -328,6 +329,114 @@ describe('createSessionManager', () => {
     });
   });
 
+  describe('signOut', () => {
+    it('asks the server to revoke the tokens, then clears them from the device', async () => {
+      const storage = createInMemorySessionStorage();
+      const order: string[] = [];
+      const clear = storage.clear.bind(storage);
+      storage.clear = jest.fn(async () => {
+        order.push('clear');
+        await clear();
+      });
+      const repository = createRepository({ revoke: jest.fn(async () => { order.push('revoke'); }) });
+      const { manager } = setup({ storage, repository });
+      await manager.establish(session());
+
+      await manager.signOut();
+
+      expect(repository.revoke).toHaveBeenCalledWith({ idToken: 'id-signed-in', refreshToken: 'refresh-signed-in' });
+      expect(order).toEqual(['revoke', 'clear']);
+      await expect(storage.read()).resolves.toBeUndefined();
+      expect(manager.getState()).toEqual({ status: 'anonymous', expired: false });
+      await expect(manager.getAccessToken()).resolves.toBeUndefined();
+    });
+
+    it('clears the device even when the revocation fails', async () => {
+      const repository = createRepository({ revoke: jest.fn(async () => { throw new SessionError('network'); }) });
+      const { manager, storage } = setup({ repository });
+      await manager.establish(session());
+
+      await manager.signOut();
+
+      await expect(storage.read()).resolves.toBeUndefined();
+      expect(manager.getState()).toEqual({ status: 'anonymous', expired: false });
+    });
+
+    it('ends the session even when the storage cannot be cleared', async () => {
+      const storage = createInMemorySessionStorage();
+      storage.clear = jest.fn(async () => { throw new Error('keychain unavailable'); });
+      const { manager } = setup({ storage });
+      await manager.establish(session());
+
+      await manager.signOut();
+
+      expect(manager.getState()).toEqual({ status: 'anonymous', expired: false });
+    });
+
+    it('only clears the device when there is no session in memory', async () => {
+      const { manager, storage, repository } = setup({ storage: createInMemorySessionStorage(stored) });
+
+      await manager.signOut();
+
+      expect(repository.revoke).not.toHaveBeenCalled();
+      await expect(storage.read()).resolves.toBeUndefined();
+      expect(manager.getState()).toEqual({ status: 'anonymous', expired: false });
+    });
+
+    it('discards a renewal that completes after signing out', async () => {
+      const pending = deferred<SessionTokens>();
+      const repository = createRepository({ refresh: jest.fn(() => pending.promise) });
+      const { manager, storage } = setup({ repository });
+      await manager.establish(session());
+
+      const renewal = manager.renew();
+      await manager.signOut();
+      pending.resolve(tokens('late'));
+
+      await expect(renewal).resolves.toBeUndefined();
+      await expect(storage.read()).resolves.toBeUndefined();
+      expect(manager.getState()).toEqual({ status: 'anonymous', expired: false });
+    });
+
+    it('keeps a session started while the revocation was pending', async () => {
+      const pending = deferred<void>();
+      const repository = createRepository({ revoke: jest.fn(() => pending.promise) });
+      const { manager, storage } = setup({ repository });
+      await manager.establish(session());
+
+      const signingOut = manager.signOut();
+      const next = { ...session(), tokens: tokens('next') };
+      await manager.establish(next);
+      pending.resolve();
+      await signingOut;
+
+      expect(manager.getState()).toEqual({ status: 'authenticated', user: next.user });
+      await expect(storage.read()).resolves.toEqual({ idToken: 'id-next', refreshToken: 'refresh-next' });
+    });
+
+    it('keeps a session started while the device was cleared', async () => {
+      const storage = createInMemorySessionStorage();
+      const cleared = deferred<void>();
+      const clear = storage.clear.bind(storage);
+      storage.clear = jest.fn(async () => {
+        await clear();
+        await cleared.promise;
+      });
+      const { manager } = setup({ storage });
+      await manager.establish(session());
+
+      const signingOut = manager.signOut();
+      await Promise.resolve();
+      await Promise.resolve();
+      const next = { ...session(), tokens: tokens('next') };
+      await manager.establish(next);
+      cleared.resolve();
+      await signingOut;
+
+      expect(manager.getState()).toEqual({ status: 'authenticated', user: next.user });
+    });
+  });
+
   it('stops notifying after unsubscribe', async () => {
     const { manager } = setup();
     const listener = jest.fn();
@@ -347,6 +456,8 @@ describe('createSessionManager', () => {
       await manager.restore();
       await manager.establish(session(new Date(NOW).toISOString()));
       await manager.getAccessToken();
+      await manager.establish(session());
+      await manager.signOut();
 
       spies.forEach((spy) => expect(spy).not.toHaveBeenCalled());
     } finally {
