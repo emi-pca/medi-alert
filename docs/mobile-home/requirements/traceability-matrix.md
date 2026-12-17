@@ -48,7 +48,7 @@ without an approved requirement shows `—`; do not invent new identifiers.
 | FR-01 | MAF-16 | Mantener y renovar la sesión de forma segura | P0 | S1 | `feat/MAF-16` | [#20](https://github.com/emi-pca/medi-alert/pull/20) | `createSessionManager.test.ts`, `secureSessionStorage.test.ts`, `SessionProvider.test.tsx`, `SessionGate.test.tsx` | Validation and Evidence sections of #20 | Done |
 | FR-01 | MAF-17 | Llevar a cada rol a su inicio y proteger sus rutas | P0 | S1 | `feat/MAF-17` | [#21](https://github.com/emi-pca/medi-alert/pull/21) | `routeAccess.test.ts`, `RootNavigator.test.tsx` | Validation and Evidence sections of #21 | Done |
 | FR-01 | MAF-18 | Cerrar sesión de forma segura | P0 | S1 | `feat/MAF-18` | [#22](https://github.com/emi-pca/medi-alert/pull/22) | `createSessionManager.test.ts`, `sessionStaticRepository.test.ts`, `RootNavigator.test.tsx` | Validation and Evidence sections of #22 | Done |
-| — | MAF-19 | Actualizar el inventario de pantallas y la matriz de trazabilidad del frontend | P0 | S1 | `docs/MAF-19` | | Docs only | | In progress |
+| — | MAF-19 | Actualizar el inventario de pantallas y la matriz de trazabilidad del frontend | P0 | S1 | `docs/MAF-19` | [#23](https://github.com/emi-pca/medi-alert/pull/23) | Docs only | Validation and Evidence sections of #23 | Done |
 | — | MAF-59 | Alinear la iconografía y las primitivas del sistema de diseño con Magic Patterns | P0 | S1 | `feat/MAF-59` | [#15](https://github.com/emi-pca/medi-alert/pull/15) | `Icon.test.tsx`, `IconButton.test.tsx`, `ComponentContracts.test.tsx` | Validation and Evidence sections of #15 | Done |
 | FR-01 | MAF-58 | Integrar el acceso y la sesión con la API real | — | S2 | | | | | Pending |
 
