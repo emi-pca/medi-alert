@@ -1,6 +1,23 @@
 # Manejo de errores
 
-Las validaciones actuales de autenticación permanecen locales a sus pantallas para preservar el prototipo. No representan integración con Cognito ni errores HTTP.
+## Errores HTTP
+
+El cliente de `src/core/http` convierte toda falla en un `HttpError` con un `kind` discriminado (`network`, `timeout`, `unauthorized`, `forbidden`, `validation`, `conflict`, `server`, `unknown`), según [ADR-001](decisions/ADR-001-http-client.md). Conserva `status` y `messages` del contrato del backend, pero esos textos nunca se muestran: cada feature traduce el error a su propio mensaje.
+
+## Inicio de sesión
+
+La capa `data` de Authentication traduce el `HttpError` a un `SignInError` con un motivo propio (`signInResponseMapper.ts`), y `useSignIn` agrega los motivos que dependen del rol:
+
+| Motivo | Origen | Qué ve la persona |
+| --- | --- | --- |
+| `invalidCredentials` | `401` o `400`/`422` | «Documento o contraseña incorrectos», debajo del documento, sin decir cuál dato falló |
+| `roleMismatch` | El `roleType` del servidor no es el rol elegido | Mensaje debajo del documento que pide revisar el rol |
+| `roleNotSupported` | `DRIVER`, `ADMIN` o cuenta sin rol | «Esta cuenta no tiene acceso a la app.» |
+| `network` | Sin conexión o tiempo agotado | Toast «Sin conexión a internet» con «Reintentar» |
+| `server` | `5xx` | Toast «El servidor no responde» con «Reintentar» |
+| `unknown` | Cualquier otro caso | Toast «No pudimos iniciar sesión» con «Reintentar» |
+
+Reintentar repite el último intento con los mismos datos. Las pantallas completas de sin conexión y error del servidor son de MAF-20. Las validaciones locales del formulario (campos vacíos o cortos) siguen en la pantalla; las demás pantallas de autenticación todavía no usan el backend.
 
 `useHome` expone un estado discriminado `loading | success | error`, conserva las métricas previas durante un refresh y guarda la causa original dentro de `HomeLoadError` sin usarla como mensaje visible. La futura integración deberá separar errores técnicos, de dominio y desconocidos, con mensajes de presentación independientes y sin exponer causas sensibles.
 

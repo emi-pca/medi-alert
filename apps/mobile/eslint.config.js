@@ -26,6 +26,22 @@ module.exports = defineConfig([
     },
   },
   {
+    files: ['src/core/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: ['@/features/**', '@/application/**', '@/design-system/**', '@/features', '@/application', '@/design-system'],
+      }],
+    },
+  },
+  {
+    files: ['src/features/*/presentation/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: ['@/core/http', '@/core/http/**'],
+      }],
+    },
+  },
+  {
     files: ['src/design-system/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': ['error', {

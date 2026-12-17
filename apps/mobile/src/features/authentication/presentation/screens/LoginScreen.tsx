@@ -8,25 +8,89 @@ import {
   Text,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { SegmentedControl, TextField, Icon, colors, radii } from "@/design-system";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  Button,
+  SegmentedControl,
+  TextField,
+  Toast,
+  Icon,
+  colors,
+  radii,
+  sizing,
+  spacing,
+  type ToastProps,
+} from "@/design-system";
+import type { AccessRole, DocumentType } from "../../application/models/AuthModels";
+import type { SignInFailureReason } from "../../application/models/SignInError";
+import type { AuthRepository } from "../../application/ports/AuthRepository";
+import type { SignInState } from "../../application/state/SignInState";
+import { useSignIn } from "../../application/useSignIn";
 
-export default function LoginScreen() {
+const roleOptions: Record<string, AccessRole> = {
+  Paciente: "patient",
+  Paramédico: "paramedic",
+};
+const roleNames: Record<AccessRole, string> = {
+  patient: "paciente",
+  paramedic: "paramédico",
+};
+const patientDocumentTypes: DocumentType[] = ["CC", "TI", "CE", "PPT"];
+
+/** Failures shown under the document number, as in the Magic Patterns reference. */
+function inlineMessage(reason: SignInFailureReason, role: AccessRole) {
+  if (reason === "invalidCredentials") return "Documento o contraseña incorrectos";
+  if (reason === "roleMismatch") return `Esta cuenta no es de ${roleNames[role]}. Revisa el rol seleccionado.`;
+  if (reason === "roleNotSupported") return "Esta cuenta no tiene acceso a la app.";
+  return "";
+}
+
+/** Failures that can be retried, shown as a toast with a retry action. */
+const retryableMessages: Partial<Record<SignInFailureReason, { title: string; description: string }>> = {
+  network: { title: "Sin conexión a internet", description: "Revisa tu conexión e inténtalo de nuevo." },
+  server: { title: "El servidor no responde", description: "Inténtalo de nuevo en unos minutos." },
+  unknown: { title: "No pudimos iniciar sesión", description: "Inténtalo de nuevo." },
+};
+
+function toastFor(state: SignInState, onRetry: () => void): ToastProps | undefined {
+  if (state.status === "success") {
+    return {
+      tone: "success",
+      title: "Sesión iniciada",
+      description: `Ingresaste como ${roleNames[state.session.user.role]}.`,
+    };
+  }
+  if (state.status !== "error") return undefined;
+  const message = retryableMessages[state.reason];
+  return message && { tone: "error", ...message, action: { label: "Reintentar", onPress: onRetry } };
+}
+
+export type LoginScreenProps = {
+  repository: AuthRepository;
+};
+
+export default function LoginScreen({ repository }: LoginScreenProps) {
+  const { state, submit, retry, dismissError } = useSignIn(repository);
+  const insets = useSafeAreaInsets();
   const [role, setRole] = useState("Paciente");
-  const [documentType, setDocumentType] = useState("CC");
+  const [documentType, setDocumentType] = useState<DocumentType>("CC");
   const [documentNumber, setDocumentNumber] = useState("");
   const [password, setPassword] = useState("");
   const [documentError, setDocumentError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [typePickerVisible, setTypePickerVisible] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
-  const patientDocumentTypes = ["CC", "TI", "CE", "PPT"];
   const isPatient = role === "Paciente";
+  const accessRole = roleOptions[role];
+  const submitting = state.status === "submitting";
+  const failureMessage = state.status === "error" ? inlineMessage(state.reason, accessRole) : "";
+  const toast = toastFor(state, () => void retry());
 
   const handleRoleChange = (nextRole: string) => {
     setRole(nextRole);
     if (nextRole === "Paramédico") setDocumentType("CC");
     setDocumentError("");
+    dismissError();
   };
 
   const handleSubmit = () => {
@@ -45,6 +109,14 @@ export default function LoginScreen() {
           : "";
     setDocumentError(nextDocumentError);
     setPasswordError(nextPasswordError);
+    if (nextDocumentError || nextPasswordError) return;
+
+    void submit({
+      role: accessRole,
+      documentType,
+      documentNumber: cleanDocument,
+      password,
+    });
   };
   return (
     <SafeAreaView style={styles.safe}>
@@ -63,7 +135,9 @@ export default function LoginScreen() {
         </View>
         <Text style={styles.title}>Inicia sesión</Text>
         <Text style={styles.subtitle}>
-          Usa el documento registrado en tu EPS.
+          {isPatient
+            ? "Usa el documento registrado en tu EPS."
+            : "Usa el documento registrado en tu entidad."}
         </Text>
         <SegmentedControl
           options={["Paciente", "Paramédico"]}
@@ -74,6 +148,9 @@ export default function LoginScreen() {
           <View style={styles.type}>
             <Text style={styles.label}>Tipo</Text>
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Tipo de documento: ${documentType}`}
+              accessibilityState={{ disabled: !isPatient }}
               disabled={!isPatient}
               onPress={() => setTypePickerVisible(true)}
               style={[styles.select, !isPatient && styles.disabledSelect]}
@@ -93,9 +170,10 @@ export default function LoginScreen() {
               onChangeText={(value) => {
                 setDocumentNumber(value.replace(/[^0-9]/g, ""));
                 setDocumentError("");
+                dismissError();
               }}
               keyboardType="number-pad"
-              error={documentError}
+              error={documentError || failureMessage}
             />
           </View>
         </View>
@@ -106,12 +184,14 @@ export default function LoginScreen() {
             onChangeText={(value) => {
               setPassword(value);
               setPasswordError("");
+              dismissError();
             }}
             secureTextEntry={!passwordVisible}
             error={passwordError}
           />
           <Pressable
-            accessibilityLabel="Mostrar contraseña"
+            accessibilityRole="button"
+            accessibilityLabel={passwordVisible ? "Ocultar contraseña" : "Mostrar contraseña"}
             onPress={() => setPasswordVisible((value) => !value)}
             style={[styles.eye, passwordError && styles.eyeWithError]}
           >
@@ -122,22 +202,28 @@ export default function LoginScreen() {
             />
           </Pressable>
         </View>
-        <Pressable onPress={() => router.push("/recover-password")}>
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => router.push("/recover-password")}
+          style={styles.forgotTarget}
+        >
           <Text style={styles.forgot}>¿Olvidaste tu contraseña?</Text>
         </Pressable>
         <View style={styles.bottom}>
-          <Pressable
+          <Button
+            label="Iniciar sesión"
+            size="lg"
+            fullWidth
+            loading={submitting}
             onPress={handleSubmit}
-            style={({ pressed }) => [styles.submit, pressed && styles.pressed]}
-          >
-            <Text style={styles.submitText}>Iniciar sesión</Text>
-          </Pressable>
-          <Pressable style={styles.face}>
+          />
+          <Pressable accessibilityRole="button" style={styles.face}>
             <Icon name="scan" size={28} color={colors.brand700} />
             <Text style={styles.faceText}>Entrar con Face ID</Text>
           </Pressable>
         </View>
       </ScrollView>
+      {toast && <Toast {...toast} style={[styles.toast, { top: insets.top + spacing.sm }]} />}
       <Modal
         visible={typePickerVisible}
         transparent
@@ -153,6 +239,9 @@ export default function LoginScreen() {
             {patientDocumentTypes.map((type) => (
               <Pressable
                 key={type}
+                accessibilityRole="button"
+                accessibilityLabel={type}
+                accessibilityState={{ selected: documentType === type }}
                 onPress={() => {
                   setDocumentType(type);
                   setTypePickerVisible(false);
@@ -243,27 +332,19 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   eyeWithError: { bottom: 28 },
+  forgotTarget: {
+    alignSelf: "flex-start",
+    minHeight: sizing.touchTarget,
+    justifyContent: "center",
+    marginTop: 2,
+  },
   forgot: {
     color: colors.brand700,
     fontSize: 14,
     lineHeight: 20,
     fontWeight: "600",
-    marginTop: 12,
   },
   bottom: { marginTop: "auto", paddingTop: 24, gap: 8 },
-  submit: {
-    height: 56,
-    borderRadius: radii.card,
-    backgroundColor: colors.brand500,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  submitText: {
-    color: colors.surface,
-    fontSize: 17,
-    lineHeight: 22,
-    fontWeight: "600",
-  },
   face: {
     minHeight: 48,
     flexDirection: "row",
@@ -304,5 +385,5 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.ink100,
   },
   optionText: { color: colors.ink700, fontSize: 17 },
-  pressed: { opacity: 0.75 },
+  toast: { position: "absolute", left: spacing.md, right: spacing.md },
 });

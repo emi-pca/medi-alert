@@ -1,6 +1,6 @@
 # ADR-001: Use an in-house HTTP client over `fetch` with typed errors
 
-**Status:** Proposed\
+**Status:** Accepted\
 **Date:** 2026-12-15\
 **Jira:** [MAF-10](https://pca-team-wj19bnar.atlassian.net/browse/MAF-10)\
 **Pull request:** [#13](https://github.com/emi-pca/medi-alert/pull/13)\
@@ -49,8 +49,10 @@ dependencies:
 | `validation` | `400` or `422` | The screen's own validation messages |
 | `conflict` | `409` | A message specific to the use case |
 | `server` | `5xx` | "Server error" state with retry |
-| `unknown` | Any other response, or a body that does not match the contract | Generic message |
+| `unknown` | Any other status, or a successful response whose body is not JSON | Generic message |
 
+- An error body that does not follow the contract (for example, a gateway
+  page) keeps the kind given by its status and leaves `messages` empty.
 - `HttpError` keeps the Backend `status` and `messages`, but screens never show
   those texts directly: each feature maps the `kind` to its own Spanish
   message.

@@ -78,6 +78,10 @@ function isViolation({ source, specifier, resolved }) {
   const isCompositionRoot = sourcePath.startsWith('src/application/composition/');
 
   if (sourcePath.startsWith('src/design-system/') && (targetPath.startsWith('src/features/') || targetPath.startsWith('src/application/'))) return true;
+  if (sourcePath.startsWith('src/core/') && (
+    targetPath.startsWith('src/features/') || targetPath.startsWith('src/application/') || targetPath.startsWith('src/design-system/')
+  )) return true;
+  if (sourcePath.includes('/presentation/') && targetPath.startsWith('src/core/http')) return true;
   if (sourcePath.includes('/domain/') && (
     /^(react|react-native|expo(?:-|$))/.test(specifier)
     || targetPath.startsWith('src/application/')
@@ -151,6 +155,15 @@ describe('mobile architecture boundaries', () => {
   it('allows local imports and rejects only the real backend directory', () => {
     expect(isViolation(fixtureImport('src/features/home/presentation/screens/HomeScreen.tsx', '../../application/ports/HomeRepository', 'src/features/home/application/ports/HomeRepository.ts'))).toBe(false);
     expect(isViolation(fixtureImport('src/features/home/presentation/screens/HomeScreen.tsx', '../../backendish/src/main.ts', path.join(mobileRoot, '../backendish/src/main.ts')))).toBe(false);
+  });
+
+  it('keeps core independent and the HTTP client out of presentation', () => {
+    expect(isViolation(fixtureImport('src/core/http/createHttpClient.ts', '@/features/authentication', 'src/features/authentication/index.ts'))).toBe(true);
+    expect(isViolation(fixtureImport('src/core/http/createHttpClient.ts', '@/application', 'src/application/index.ts'))).toBe(true);
+    expect(isViolation(fixtureImport('src/core/http/createHttpClient.ts', '@/design-system', 'src/design-system/index.ts'))).toBe(true);
+    expect(isViolation(fixtureImport('src/features/authentication/presentation/screens/LoginScreen.tsx', '@/core/http', 'src/core/http/index.ts'))).toBe(true);
+    expect(isViolation(fixtureImport('src/features/authentication/data/authStaticRepository.ts', '@/core/http', 'src/core/http/index.ts'))).toBe(false);
+    expect(isViolation(fixtureImport('src/application/composition/mobileDependencies.ts', '@/core/http', 'src/core/http/index.ts'))).toBe(false);
   });
 
   it('allows the explicit composition-root exception', () => {
