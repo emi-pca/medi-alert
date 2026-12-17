@@ -25,6 +25,8 @@ During Sprint 1, sign-in uses `authStaticRepository`, not the API. Its
 fictitious accounts, password, and the document numbers that simulate a lost
 connection or a server failure are defined in
 [`src/features/authentication/data/authStaticRepository.ts`](src/features/authentication/data/authStaticRepository.ts).
+A patient account lands on `/home` and a paramedic account on `/emergencies`;
+each role can only open its own routes.
 The account in `STATIC_EXPIRING_DOCUMENT` signs in normally but its renewal is
 rejected, so reopening the app with it shows "Tu sesión expiró".
 
@@ -60,7 +62,7 @@ A run fails when coverage drops below its threshold.
 | Scope | Statements | Branches | Functions | Lines | Target for S4 |
 | --- | --- | --- | --- | --- | --- |
 | Design System | 95% | 95% | 95% | 95% | 95% |
-| Mobile logic | 83% | 81% | 73% | 82% | 85% |
+| Mobile logic | 84% | 82% | 74% | 83% | 85% |
 
 The mobile logic thresholds are floors taken from the coverage measured when
 they were introduced, so the current state passes and coverage cannot go down.

@@ -1,6 +1,6 @@
 # ADR-003: Group routes by role and protect them with the session
 
-**Status:** Proposed\
+**Status:** Accepted\
 **Date:** 2026-12-15\
 **Jira:** [MAF-10](https://pca-team-wj19bnar.atlassian.net/browse/MAF-10)\
 **Pull request:** [#13](https://github.com/emi-pca/medi-alert/pull/13)\
@@ -24,15 +24,24 @@ role, `roleType` is an empty string.
 
 - Reorganize `app/` into Expo Router groups without changing public URLs:
   - `(public)`: welcome, sign-in, sign-up, and password recovery.
-  - `(patient)`: Home, History, and Account tabs.
-  - `(paramedic)`: Emergencies, History, and Profile tabs.
-- Protect each group in the root layout with `Stack.Protected`, driven by the
-  `SessionProvider` state from ADR-002:
+  - `(patient)`: the patient home at `/home`; History and Account join it as
+    tabs when their screens exist.
+  - `(paramedic)`: the paramedic home at `/emergencies`; History and Profile
+    join it as tabs when their screens exist.
+  Groups do not appear in URLs, so each home needs its own path.
+- Protect each group in the root navigator with `Stack.Protected`, driven by
+  the `SessionProvider` state from ADR-002 through a pure `routeAccess`
+  function:
   - without a session, only `(public)` is reachable;
   - with a patient session, only `(patient)`;
   - with a paramedic session, only `(paramedic)`.
-- While the session is `restoring`, the splash screen stays visible so that no
-  route is shown and then redirected.
+  A group whose guard is false is not part of the navigation tree. Opening one
+  of its routes shows the first group available to the session, and a guard
+  change moves the Stack to that group, so signing in needs no explicit
+  redirect. A navigation inside the app to an unavailable route does nothing.
+  `redirectTo` would choose the target explicitly, but it requires SDK 58.
+- While the session is `restoring`, only `(public)` is mounted and
+  `SessionGate` covers it, so that no route is shown and then redirected.
 - The session role is the `roleType` returned by the server, never the value
   picked in the sign-in role selector. If they differ, sign-in is rejected with
   a clear message.

@@ -139,13 +139,15 @@ describe('mobile architecture boundaries', () => {
   const imports = staticImports(createMobileProgram());
 
   it('accepts public feature and application entry points', () => {
-    expect(imports.some((item) => item.source.endsWith('app/login.tsx') && item.specifier === '@/features/authentication' && !isViolation(item))).toBe(true);
+    expect(imports.some((item) => item.source.endsWith('app/(public)/login.tsx') && item.specifier === '@/features/authentication' && !isViolation(item))).toBe(true);
+    expect(imports.some((item) => item.source.endsWith('app/(patient)/home.tsx') && item.specifier === '@/features/patient' && !isViolation(item))).toBe(true);
+    expect(imports.some((item) => item.source.endsWith('app/(paramedic)/emergencies.tsx') && item.specifier === '@/features/paramedic' && !isViolation(item))).toBe(true);
     expect(imports.some((item) => item.source.endsWith('app/_layout.tsx') && item.specifier === '@/application' && !isViolation(item))).toBe(true);
   });
 
   it('rejects private feature imports, relative application violations and backend imports', () => {
-    expect(isViolation(fixtureImport('app/login.tsx', '@/features/authentication/presentation/screens/LoginScreen', 'src/features/authentication/presentation/screens/LoginScreen.tsx'))).toBe(true);
-    expect(isViolation(fixtureImport('app/login.tsx', '../src/features/authentication/presentation/screens/LoginScreen', 'src/features/authentication/presentation/screens/LoginScreen.tsx'))).toBe(true);
+    expect(isViolation(fixtureImport('app/(public)/login.tsx', '@/features/authentication/presentation/screens/LoginScreen', 'src/features/authentication/presentation/screens/LoginScreen.tsx'))).toBe(true);
+    expect(isViolation(fixtureImport('app/(public)/login.tsx', '../src/features/authentication/presentation/screens/LoginScreen', 'src/features/authentication/presentation/screens/LoginScreen.tsx'))).toBe(true);
     expect(isViolation(fixtureImport('src/features/home/application/useHome.ts', '../../presentation/models/HomeModels', 'src/features/home/presentation/models/HomeModels.ts'))).toBe(true);
     expect(isViolation(fixtureImport('src/features/home/application/useHome.ts', '@/features/home/data/homeStaticRepository', 'src/features/home/data/homeStaticRepository.ts'))).toBe(true);
     expect(isViolation(fixtureImport('src/features/home/presentation/screens/HomeScreen.tsx', '../../backend/src/main.ts', path.join(backendRoot, 'src/main.ts')))).toBe(true);
