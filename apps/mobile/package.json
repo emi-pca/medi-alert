@@ -6,8 +6,8 @@
   "scripts": {
     "start": "expo start",
     "dev:catalog": "EXPO_ROUTER_APP_ROOT=src/design-system/catalog expo start --web",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
     "build": "expo export --platform all",
     "lint": "expo lint",
     "test": "jest",
@@ -24,6 +24,7 @@
     "expo-font": "~57.0.4",
     "expo-linking": "~57.0.14",
     "expo-router": "~57.0.24",
+    "expo-secure-store": "~57.0.4",
     "expo-splash-screen": "~57.0.12",
     "expo-status-bar": "~57.0.1",
     "lucide-react-native": "^1.92.0",

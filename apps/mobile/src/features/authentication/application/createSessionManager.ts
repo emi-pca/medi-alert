@@ -1,0 +1,175 @@
+import type { SessionStorage } from '@/core/session';
+import type { AuthenticatedSession, SessionTokens } from './models/AuthModels';
+import { SessionError } from './models/SessionError';
+import type { SessionRepository } from './ports/SessionRepository';
+import type { SessionState } from './state/SessionState';
+
+/** Renew this long before the access token expires, so a request never carries an expired token. */
+export const RENEW_BEFORE_EXPIRY_MS = 60_000;
+
+export type SessionManagerOptions = {
+  storage: SessionStorage;
+  repository: SessionRepository;
+  /** Current time in milliseconds; replaceable in tests. */
+  now?: () => number;
+};
+
+export interface SessionManager {
+  getState(): SessionState;
+  /** Notifies every state change; returns the unsubscribe function. */
+  subscribe(listener: () => void): () => void;
+  /** Restores a stored session once, at startup. Later calls return the same attempt. */
+  restore(): Promise<void>;
+  /** Starts the session returned by sign-in and stores its long-lived tokens. */
+  establish(session: AuthenticatedSession): Promise<void>;
+  /** Valid access token for a request, renewed first when it is about to expire. */
+  getAccessToken(): Promise<string | undefined>;
+  /** Renews the access token. Concurrent callers share a single renewal. */
+  renew(): Promise<string | undefined>;
+  /** Leaves the "session expired" state once the person has seen it. */
+  acknowledgeExpiry(): void;
+}
+
+/**
+ * Session lifecycle (ADR-002). The access token stays in memory; the id and
+ * refresh tokens are kept in `storage`. A rejected renewal clears the stored
+ * tokens and reports the session as expired; a transient failure (no
+ * connection, server error) keeps them for a later attempt. Nothing is logged.
+ */
+export function createSessionManager({ storage, repository, now = Date.now }: SessionManagerOptions): SessionManager {
+  let state: SessionState = { status: 'restoring' };
+  let session: AuthenticatedSession | undefined;
+  /** Changes whenever the session is replaced or ended, so stale renewals are discarded. */
+  let generation = 0;
+  let restoring: Promise<void> | undefined;
+  let renewing: Promise<string | undefined> | undefined;
+  const listeners = new Set<() => void>();
+
+  function setState(next: SessionState) {
+    state = next;
+    listeners.forEach((listener) => listener());
+  }
+
+  async function persist(tokens: SessionTokens) {
+    try {
+      await storage.write({ idToken: tokens.idToken, refreshToken: tokens.refreshToken });
+    } catch {
+      // The session still works in memory; it will not survive a restart.
+    }
+  }
+
+  async function expire() {
+    generation += 1;
+    session = undefined;
+    try {
+      await storage.clear();
+    } catch {
+      // Nothing else can be done; the tokens are no longer used in memory.
+    }
+    setState({ status: 'anonymous', expired: true });
+  }
+
+  async function restoreStoredSession() {
+    const attempt = generation;
+    let stored;
+    try {
+      stored = await storage.read();
+    } catch {
+      stored = undefined;
+    }
+    if (attempt !== generation) return;
+    if (!stored) {
+      setState({ status: 'anonymous', expired: false });
+      return;
+    }
+
+    try {
+      const tokens = await repository.refresh(stored);
+      const user = await repository.getCurrentUser(tokens.accessToken);
+      if (attempt !== generation) return;
+      if (user.role === 'unsupported') {
+        await storage.clear().catch(() => undefined);
+        setState({ status: 'anonymous', expired: false });
+        return;
+      }
+      session = { user: { ...user, role: user.role }, tokens };
+      await persist(tokens);
+      setState({ status: 'authenticated', user: session.user });
+    } catch (cause) {
+      if (attempt !== generation) return;
+      if (cause instanceof SessionError && cause.reason === 'expired') {
+        await expire();
+        return;
+      }
+      // Transient failure: keep the stored tokens and try again on the next start.
+      setState({ status: 'anonymous', expired: false });
+    }
+  }
+
+  async function renewSession(): Promise<string | undefined> {
+    const current = session;
+    if (!current) return undefined;
+    const attempt = generation;
+    try {
+      const tokens = await repository.refresh({ idToken: current.tokens.idToken, refreshToken: current.tokens.refreshToken });
+      if (attempt !== generation) return undefined;
+      session = { user: current.user, tokens };
+      await persist(tokens);
+      return tokens.accessToken;
+    } catch (cause) {
+      if (attempt !== generation) return undefined;
+      if (cause instanceof SessionError && cause.reason === 'expired') await expire();
+      return undefined;
+    }
+  }
+
+  const manager: SessionManager = {
+    getState: () => state,
+
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+
+    restore() {
+      restoring ??= restoreStoredSession();
+      return restoring;
+    },
+
+    async establish(next) {
+      generation += 1;
+      renewing = undefined;
+      session = next;
+      setState({ status: 'authenticated', user: next.user });
+      await persist(next.tokens);
+    },
+
+    async getAccessToken() {
+      if (!session) return undefined;
+      const expiresAt = Date.parse(session.tokens.accessTokenExpiresAt);
+      if (Number.isNaN(expiresAt) || expiresAt - now() <= RENEW_BEFORE_EXPIRY_MS) {
+        const renewed = await manager.renew();
+        return renewed ?? session?.tokens.accessToken;
+      }
+      return session.tokens.accessToken;
+    },
+
+    renew() {
+      if (!renewing) {
+        const pending = renewSession().finally(() => {
+          if (renewing === pending) renewing = undefined;
+        });
+        renewing = pending;
+      }
+      return renewing;
+    },
+
+    acknowledgeExpiry() {
+      if (state.status === 'anonymous' && state.expired) setState({ status: 'anonymous', expired: false });
+    },
+  };
+
+  return manager;
+}

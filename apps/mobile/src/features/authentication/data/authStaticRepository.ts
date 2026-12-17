@@ -1,13 +1,13 @@
 import { HttpError } from '@/core/http';
 import type { DocumentType, SignInCredentials } from '../application/models/AuthModels';
 import type { AuthRepository } from '../application/ports/AuthRepository';
-import type { RoleTypeDto, SignInResponseDto } from './SignInResponseDto';
+import type { RoleTypeDto, SignInResponseDto, UserResponseDto } from './SignInResponseDto';
 import { mapSignInResponse, toSignInError } from './signInResponseMapper';
 
 /** Password shared by every fictitious account below. */
-export const STATIC_PASSWORD = 'Prueba123';
+export const STATIC_PASSWORD = '123456';
 
-type StaticAccount = {
+export type StaticAccount = {
   documentType: DocumentType;
   documentNumber: string;
   roleType: RoleTypeDto;
@@ -19,7 +19,33 @@ export const staticAccounts: readonly StaticAccount[] = [
   { documentType: 'CC', documentNumber: '1000000001', roleType: 'PATIENT', firstName: 'Paciente', lastName: 'De Prueba' },
   { documentType: 'CC', documentNumber: '2000000001', roleType: 'PARAMEDIC', firstName: 'Paramédico', lastName: 'De Prueba' },
   { documentType: 'CC', documentNumber: '3000000001', roleType: 'DRIVER', firstName: 'Conductor', lastName: 'De Prueba' },
+  /** Signs in normally, but its session is rejected on the first renewal, to check the "session expired" state. */
+  { documentType: 'CC', documentNumber: '1000000002', roleType: 'PATIENT', firstName: 'Sesión', lastName: 'De Prueba' },
 ];
+
+/** Account whose refresh token the simulated server rejects. */
+export const STATIC_EXPIRING_DOCUMENT = '1000000002';
+
+/** Fictitious tokens name their account, so the simulated renewal knows who is renewing. */
+export function staticTokensFor(documentNumber: string) {
+  return {
+    accessToken: `static-access-token.${documentNumber}`,
+    expiresIn: '2099-01-01T00:00:00.000Z',
+    idToken: `static-id-token.${documentNumber}`,
+    refreshToken: `static-refresh-token.${documentNumber}`,
+  };
+}
+
+export function staticUserFor(account: StaticAccount): UserResponseDto {
+  return {
+    id: `static-${account.documentNumber}`,
+    email: `${account.documentNumber}@example.test`,
+    firstName: account.firstName,
+    lastName: account.lastName,
+    phone: '+570000000000',
+    roleType: account.roleType,
+  };
+}
 
 /** Document numbers that simulate transport failures, to check those states on a device. */
 export const staticFailureDocuments = {
@@ -40,22 +66,7 @@ function respond({ documentType, documentNumber, password }: SignInCredentials):
     throw new HttpError('unauthorized', { status: 401, messages: ['Incorrect username or password.'] });
   }
 
-  return {
-    user: {
-      id: `static-${account.documentNumber}`,
-      email: `${account.documentNumber}@example.test`,
-      firstName: account.firstName,
-      lastName: account.lastName,
-      phone: '+570000000000',
-      roleType: account.roleType,
-    },
-    token: {
-      accessToken: 'static-access-token',
-      expiresIn: '2099-01-01T00:00:00.000Z',
-      idToken: 'static-id-token',
-      refreshToken: 'static-refresh-token',
-    },
-  };
+  return { user: staticUserFor(account), token: staticTokensFor(account.documentNumber) };
 }
 
 /**

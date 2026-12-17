@@ -1,7 +1,8 @@
 import { isHttpError } from '@/core/http';
-import type { AccountRole, SignedInAccount } from '../application/models/AuthModels';
+import type { AccountRole, AccountUser, SessionTokens, SignedInAccount } from '../application/models/AuthModels';
+import { SessionError, type SessionFailureReason } from '../application/models/SessionError';
 import { SignInError, type SignInFailureReason } from '../application/models/SignInError';
-import type { RoleTypeDto, SignInResponseDto } from './SignInResponseDto';
+import type { AuthenticationTokenResponseDto, RoleTypeDto, SignInResponseDto, UserResponseDto } from './SignInResponseDto';
 
 const accountRoles: Record<RoleTypeDto, AccountRole> = {
   PATIENT: 'patient',
@@ -12,21 +13,30 @@ const accountRoles: Record<RoleTypeDto, AccountRole> = {
 };
 
 /** Keeps only what the app needs; email and phone stay out of the session. */
-export function mapSignInResponse({ user, token }: SignInResponseDto): SignedInAccount {
+export function mapUserResponse(user: UserResponseDto): AccountUser {
   return {
-    user: {
-      id: user.id,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      role: accountRoles[user.roleType] ?? 'unsupported',
-    },
-    tokens: {
-      accessToken: token.accessToken,
-      idToken: token.idToken,
-      refreshToken: token.refreshToken,
-      accessTokenExpiresAt: token.expiresIn,
-    },
+    id: user.id,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    role: accountRoles[user.roleType] ?? 'unsupported',
   };
+}
+
+/**
+ * Maps a token bundle. A renewal may omit the refresh token (Cognito keeps the
+ * original one); `previousRefreshToken` is kept in that case.
+ */
+export function mapTokenResponse(token: AuthenticationTokenResponseDto, previousRefreshToken?: string): SessionTokens {
+  return {
+    accessToken: token.accessToken,
+    idToken: token.idToken,
+    refreshToken: token.refreshToken || previousRefreshToken || '',
+    accessTokenExpiresAt: token.expiresIn,
+  };
+}
+
+export function mapSignInResponse({ user, token }: SignInResponseDto): SignedInAccount {
+  return { user: mapUserResponse(user), tokens: mapTokenResponse(token) };
 }
 
 /**
@@ -46,4 +56,24 @@ export function toSignInError(cause: unknown): SignInError {
     server: 'server',
   };
   return new SignInError(reasons[cause.kind] ?? 'unknown', { cause });
+}
+
+/**
+ * Translates a transport failure during renewal. A rejected token (`401`,
+ * `403`, `400`/`422`) means the session expired; connection and server
+ * failures are transient.
+ */
+export function toSessionError(cause: unknown): SessionError {
+  if (cause instanceof SessionError) return cause;
+  if (!isHttpError(cause)) return new SessionError('unknown', { cause });
+
+  const reasons: Partial<Record<typeof cause.kind, SessionFailureReason>> = {
+    unauthorized: 'expired',
+    forbidden: 'expired',
+    validation: 'expired',
+    network: 'network',
+    timeout: 'network',
+    server: 'server',
+  };
+  return new SessionError(reasons[cause.kind] ?? 'unknown', { cause });
 }

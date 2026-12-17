@@ -8,7 +8,8 @@ La estrategia actual es explícita y pequeña:
 - `application/composition/mobileDependencies.ts` selecciona la implementación estática en la frontera de composición;
 - `WelcomePreferenceRepository` (feature Onboarding) sigue el mismo patrón: `app/index.tsx` entrega a `WelcomeEntryScreen` la implementación elegida en `mobileDependencies`;
 - `AuthRepository` (feature Authentication) también: `app/login.tsx` entrega a `LoginScreen` el `authStaticRepository` elegido en `mobileDependencies`;
-- `mobileDependencies` crea el único `HttpClient` a partir de `EXPO_PUBLIC_API_URL` validada; los repositorios HTTP lo recibirán desde ahí;
+- `mobileDependencies` crea el único `SessionManager`, con SecureStore en el dispositivo y almacenamiento en memoria en web, y `AppProviders` lo entrega a `SessionProvider`;
+- `mobileDependencies` crea el único `HttpClient` a partir de `EXPO_PUBLIC_API_URL` validada y le conecta el token y la renovación del `SessionManager`; los repositorios HTTP lo recibirán desde ahí;
 - las pruebas pueden sustituir el repositorio con un double tipado;
 - Application conoce la composición global, pero no se usa un service locator ni un contenedor externo.
 

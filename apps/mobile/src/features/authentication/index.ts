@@ -1,8 +1,15 @@
 export { default as LoginScreen } from './presentation/screens/LoginScreen';
 export type { LoginScreenProps } from './presentation/screens/LoginScreen';
+export { SessionActiveScreen } from './presentation/screens/SessionActiveScreen';
+export { SessionExpiredScreen } from './presentation/screens/SessionExpiredScreen';
 export { default as NewPasswordScreen } from './presentation/screens/NewPasswordScreen';
 export { default as RecoverCodeScreen } from './presentation/screens/RecoverCodeScreen';
 export { default as RecoverPasswordScreen } from './presentation/screens/RecoverPasswordScreen';
 export { default as RecoverSuccessScreen } from './presentation/screens/RecoverSuccessScreen';
 export { default as SignupScreen } from './presentation/screens/SignupScreen';
+export { createSessionManager } from './application/createSessionManager';
+export type { SessionManager } from './application/createSessionManager';
+export type { AuthenticatedSession, AuthenticatedUser } from './application/models/AuthModels';
 export type { AuthRepository } from './application/ports/AuthRepository';
+export type { SessionRepository } from './application/ports/SessionRepository';
+export type { SessionState } from './application/state/SessionState';

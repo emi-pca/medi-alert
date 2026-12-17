@@ -19,7 +19,7 @@ rewrite an accepted decision to reflect a new direction.
 | ID | Title | Status |
 | --- | --- | --- |
 | [ADR-001](ADR-001-http-client.md) | Use an in-house HTTP client over `fetch` with typed errors | Accepted |
-| [ADR-002](ADR-002-session-storage.md) | Store the session securely with a single shared refresh | Proposed |
+| [ADR-002](ADR-002-session-storage.md) | Store the session securely with a single shared refresh | Accepted |
 | [ADR-003](ADR-003-role-based-routing.md) | Group routes by role and protect them with the session | Proposed |
 
 ## Review flow

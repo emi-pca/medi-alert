@@ -37,7 +37,7 @@ module.exports = defineConfig([
     files: ['src/features/*/presentation/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': ['error', {
-        patterns: ['@/core/http', '@/core/http/**'],
+        patterns: ['@/core/http', '@/core/http/**', '@/core/session', '@/core/session/**'],
       }],
     },
   },
