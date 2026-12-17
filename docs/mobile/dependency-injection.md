@@ -7,8 +7,10 @@ La estrategia actual es explícita y pequeña:
 - `useHome(repository)` recibe la dependencia obligatoriamente;
 - `application/composition/mobileDependencies.ts` selecciona la implementación estática en la frontera de composición;
 - `WelcomePreferenceRepository` (feature Onboarding) sigue el mismo patrón: `app/index.tsx` entrega a `WelcomeEntryScreen` la implementación elegida en `mobileDependencies`;
+- `AuthRepository` (feature Authentication) también: `app/login.tsx` entrega a `LoginScreen` el `authStaticRepository` elegido en `mobileDependencies`;
+- `mobileDependencies` crea el único `HttpClient` a partir de `EXPO_PUBLIC_API_URL` validada; los repositorios HTTP lo recibirán desde ahí;
 - las pruebas pueden sustituir el repositorio con un double tipado;
 - Application conoce la composición global, pero no se usa un service locator ni un contenedor externo.
 
-Cuando exista networking real, una factory de aplicación reemplazará `homeStaticRepository` por un adapter HTTP que implemente el mismo port y entregará esa instancia al entry point de Home. No se agrega todavía un cliente HTTP ni un contenedor DI.
+Cuando un endpoint real esté disponible, su repositorio HTTP recibirá el `HttpClient` de `mobileDependencies`, implementará el mismo port y reemplazará al repositorio estático en la composición, como hará `authHttpRepository` en MAF-58. No se agrega un contenedor DI.
 

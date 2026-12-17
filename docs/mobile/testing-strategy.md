@@ -5,8 +5,10 @@
 - Hooks: pruebas de transiciones loading/success/error y sustitución de repositorios cuando se introduzca comportamiento remoto adicional.
 - Hooks Home: promesas controladas cubren carga inicial, refresh, latest-request-wins, errores obsoletos, desmontaje, sustitución de repositorio, acciones derivadas y conservación de causas.
 - HomeScreen: pruebas de datos, carga inicial fallida, reintento y estado observable.
+- Cliente HTTP: `createHttpClient` usa un `fetch` sustituible y cubre el mapeo de cada estado a su `kind`, el contrato de errores del backend, la falta de conexión, el tiempo límite con temporizadores simulados, la cabecera del token, el aviso de `401` y que los mensajes de error no incluyan cuerpos ni tokens. `resolveApiBaseUrl` cubre URL válidas, vacías e inválidas.
+- Authentication: `useSignIn` cubre éxito, rol que no coincide, rol sin acceso, errores tipados y desconocidos, reintento con los mismos datos, el último intento gana, desmontaje y sustitución del repositorio; `authStaticRepository` y `signInResponseMapper` cubren el contrato de `POST /sign-in` y la traducción de errores; `LoginScreen` cubre la validación local, el envío del rol y el documento, el mensaje de credenciales, los estados con reintento, el botón ocupado y las áreas táctiles de 44 pt.
 - Onboarding: `useWelcomeGate` cubre primer uso, bienvenida vista, lectura fallida, respuestas tras desmontar y sustitución de repositorio; el repositorio usa el mock oficial de AsyncStorage y verifica que solo se guarda la bandera; `WelcomeEntryScreen` cubre la bienvenida, la redirección a `/login` y que la preferencia se guarde antes de navegar.
-- Arquitectura: ESLint y `src/architecture/architecture-boundaries.test.js` verifican entry points, imports entre features, dependencia del dominio, ciclos del grafo local y exclusión del catálogo del bundle de producción.
+- Arquitectura: ESLint y `src/architecture/architecture-boundaries.test.js` verifican entry points, imports entre features, dependencia del dominio, que `core` no importe features, `application` ni el sistema de diseño, que la presentación no use el cliente HTTP, ciclos del grafo local y exclusión del catálogo del bundle de producción.
 - Integración: se reservará para networking/backend real y no se simula en esta fase.
 
 ## Cobertura
@@ -16,7 +18,7 @@ La cobertura se mide en dos alcances separados, cada uno con su configuración, 
 | Alcance | Qué mide | Configuración | Script | Umbral actual | Meta S4 |
 | --- | --- | --- | --- | --- | --- |
 | Design System | `src/design-system` (componentes, layouts, tipografía, tokens y tema; sin catálogo) | `jest.config.js` | `npm run test:design-system:coverage --workspace apps/mobile` | 95% en todas las métricas | 95% |
-| Lógica móvil | `src/features` y `src/application` | `jest.logic.config.js` | `npm run test:logic:coverage --workspace apps/mobile` | Sentencias 40%, ramas 43%, funciones 37%, líneas 38% | 85% |
+| Lógica móvil | `src/features`, `src/application` y `src/core` | `jest.logic.config.js` | `npm run test:logic:coverage --workspace apps/mobile` | Sentencias 75%, ramas 76%, funciones 64%, líneas 73% | 85% |
 
 Los umbrales de la lógica son pisos tomados de la cobertura medida al crearlos (MAF-12): el estado actual pasa y la cobertura no puede bajar. Cada ticket que agregue pruebas sube los pisos hasta el valor medido, redondeado hacia abajo; MAF-51 lleva la lógica a la meta de 85%. Las rutas de `app/` son entradas delgadas y no se miden.
 

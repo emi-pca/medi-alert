@@ -1,7 +1,7 @@
 /**
- * Coverage configuration for mobile logic: features and application
- * composition (`npm run test:logic:coverage`). It runs the same suites as
- * jest.config.js and only changes what coverage measures.
+ * Coverage configuration for mobile logic: features, application
+ * composition and core capabilities (`npm run test:logic:coverage`). It runs the same
+ * suites as jest.config.js and only changes what coverage measures.
  *
  * The thresholds are floors taken from the coverage measured when this file
  * was added (MAF-12), so the current state passes and coverage cannot drop.
@@ -14,8 +14,9 @@ module.exports = {
   collectCoverageFrom: [
     'src/features/**/*.{ts,tsx}',
     'src/application/**/*.{ts,tsx}',
+    'src/core/**/*.{ts,tsx}',
   ],
   coverageThreshold: {
-    global: { statements: 40, branches: 43, functions: 37, lines: 38 },
+    global: { statements: 75, branches: 76, functions: 64, lines: 73 },
   },
 };

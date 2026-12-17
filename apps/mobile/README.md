@@ -10,10 +10,21 @@ directory without the `--workspace` flag.
 
 ## Development
 
+Copy `.env.example` to `.env` before the first start. The app stops at startup
+if `EXPO_PUBLIC_API_URL` is missing or is not an `http` or `https` URL (see
+[`docs/mobile/configuration.md`](../../docs/mobile/configuration.md)).
+
 | Command | What it does |
 | --- | --- |
 | `npm run dev:mobile` | Starts Expo |
 | `npm run dev:design-system` | Opens the development-only Design System catalog on the web |
+
+### Simulated sign-in
+
+During Sprint 1, sign-in uses `authStaticRepository`, not the API. Its
+fictitious accounts, password, and the document numbers that simulate a lost
+connection or a server failure are defined in
+[`src/features/authentication/data/authStaticRepository.ts`](src/features/authentication/data/authStaticRepository.ts).
 
 ## Validation
 
@@ -31,7 +42,7 @@ only change what is measured and where the report goes.
 | Command | Scope | Config | Report |
 | --- | --- | --- | --- |
 | `npm run test:design-system:coverage` | `src/design-system` (components, layouts, typography, tokens, and theme; not the catalog) | `jest.config.js` | `coverage/design-system/` |
-| `npm run test:logic:coverage` | Mobile logic: `src/features` and `src/application` | `jest.logic.config.js` | `coverage/logic/` |
+| `npm run test:logic:coverage` | Mobile logic: `src/features`, `src/application`, and `src/core` | `jest.logic.config.js` | `coverage/logic/` |
 
 Open `coverage/<scope>/lcov-report/index.html` for the per-file report. The
 `coverage/` folder is ignored by git.
@@ -43,7 +54,7 @@ A run fails when coverage drops below its threshold.
 | Scope | Statements | Branches | Functions | Lines | Target for S4 |
 | --- | --- | --- | --- | --- | --- |
 | Design System | 95% | 95% | 95% | 95% | 95% |
-| Mobile logic | 25% | 35% | 20% | 24% | 85% |
+| Mobile logic | 75% | 76% | 64% | 73% | 85% |
 
 The mobile logic thresholds are floors taken from the coverage measured when
 they were introduced, so the current state passes and coverage cannot go down.
