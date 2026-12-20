@@ -54,3 +54,13 @@ export class UserStatusUnchangedError extends UserServiceError {
    */
   readonly code = 'USER_STATUS_UNCHANGED';
 }
+
+/** Raised when a Cognito subject cannot be linked without explicit authorization. */
+export class CognitoIdentityLinkNotAuthorizedError extends UserServiceError {
+  readonly code = 'COGNITO_IDENTITY_LINK_NOT_AUTHORIZED';
+}
+
+/** Raised when a Cognito subject or local user would be linked ambiguously. */
+export class CognitoIdentityConflictError extends UserServiceError {
+  readonly code = 'COGNITO_IDENTITY_CONFLICT';
+}

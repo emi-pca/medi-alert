@@ -130,6 +130,7 @@ export class AuthenticationService {
     const payload = await this.authenticatable.decode(accessToken);
 
     return {
+      sub: payload.sub,
       expiresIn: new Date(payload.exp).toISOString(),
       username: payload.email,
     };

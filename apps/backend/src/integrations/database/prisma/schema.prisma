@@ -36,6 +36,8 @@ model User {
     createdAt         DateTime   @default(now())
     deletedAt         DateTime?
     email             String     @unique
+    // Unique within the configured Cognito User Pool issuer. Nullable during migration.
+    cognitoSubject    String?    @unique
     firstName         String
     lastName          String
     passwordUpdatedAt DateTime?

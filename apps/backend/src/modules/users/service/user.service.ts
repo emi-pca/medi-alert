@@ -1,11 +1,13 @@
 // Copyright (c) 2026, MediAlert
 
-import { User, UserStatus } from '@integrations/database';
+import { RoleType, User, UserStatus } from '@integrations/database';
 import { I18nService } from '@modules/i18n/i18n.service';
 import { Injectable } from '@nestjs/common';
 import { UsersRepository } from '../repository/users.repository';
 import { UserNotFoundError, UserStatusUnchangedError } from './error/user.error';
 import { UpdateUserParametersDto } from '../dtos/parameters';
+import type { AuthenticatedUser } from '../types/authenticated-user';
+import { CognitoIdentityLinkNotAuthorizedError } from './error/user.error';
 
 @Injectable()
 export class UserService {
@@ -54,6 +56,27 @@ export class UserService {
     if (!user) throw new UserNotFoundError();
 
     return user;
+  }
+
+  /**
+   * Explicitly reconciles a validated Cognito subject with a local user.
+   * Authorization and uniqueness checks are performed transactionally by the
+   * repository; no email-based identity assignment occurs here.
+   */
+  async linkCognitoSubject(
+    userId: string,
+    cognitoSubject: string,
+    authorizedBy: AuthenticatedUser,
+  ): Promise<User> {
+    if (authorizedBy.status !== UserStatus.ACTIVE || authorizedBy.role.type !== RoleType.ADMIN) {
+      throw new CognitoIdentityLinkNotAuthorizedError();
+    }
+
+    return this.userRepository.linkCognitoSubject({
+      userId,
+      cognitoSubject,
+      authorizedByUserId: authorizedBy.id,
+    });
   }
 
   /**

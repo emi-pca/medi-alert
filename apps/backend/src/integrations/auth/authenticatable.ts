@@ -53,6 +53,12 @@ export interface AuthToken {
  */
 export interface AuthTokenPayload {
   /**
+   * Stable Cognito subject claim. This value is validated before it crosses
+   * the authentication integration boundary and is the preferred local key.
+   */
+  sub: string;
+
+  /**
    * The unique email address associated with the authenticated user.
    *
    * This value is treated as an identity attribute and should already be
