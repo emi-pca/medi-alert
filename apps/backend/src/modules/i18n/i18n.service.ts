@@ -105,6 +105,27 @@ export class I18nService {
    * multiple modules and error scenarios.
    */
   readonly common = {
+    /** Generic localized message for invalid request payloads. */
+    validationError: () => this.i18n.t('common.validation_error'),
+
+    /** Generic localized message for unauthenticated requests. */
+    unauthenticated: () => this.i18n.t('common.unauthenticated'),
+
+    /** Generic localized message for forbidden operations. */
+    forbidden: () => this.i18n.t('common.forbidden'),
+
+    /** Generic localized message for missing resources. */
+    resourceNotFound: () => this.i18n.t('common.resource_not_found'),
+
+    /** Generic localized message for resource conflicts. */
+    conflict: () => this.i18n.t('common.conflict'),
+
+    /** Generic localized message for semantically invalid requests. */
+    unprocessableEntity: () => this.i18n.t('common.unprocessable_entity'),
+
+    /** Generic localized message for rate-limited requests. */
+    rateLimited: () => this.i18n.t('common.rate_limited'),
+
     /**
      * Message displayed when a request cannot be processed
      * due to invalid input or business rule violations.
@@ -146,6 +167,15 @@ export class I18nService {
      * Message displayed when a phone number is not registered.
      */
     phoneNotRegistered: () => this.i18n.t('user.phone_not_registered'),
+  };
+
+  /** Patient-related localized messages used at the HTTP boundary. */
+  readonly patient = {
+    userNotFound: () => this.i18n.t('patient.user_not_found'),
+    roleMismatch: () => this.i18n.t('patient.role_mismatch'),
+    statusInvalid: () => this.i18n.t('patient.status_invalid'),
+    alreadyExists: () => this.i18n.t('patient.already_exists'),
+    insuranceProviderNotFound: () => this.i18n.t('patient.insurance_provider_not_found'),
   };
 
   /**

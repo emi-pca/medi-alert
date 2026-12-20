@@ -1,0 +1,7 @@
+{
+  "user_not_found": "Patient user was not found.",
+  "role_mismatch": "The user does not have the required patient role.",
+  "status_invalid": "The patient user is not eligible for this operation.",
+  "already_exists": "The patient profile already exists.",
+  "insurance_provider_not_found": "Insurance provider was not found."
+}

@@ -8,7 +8,7 @@ import { UserNotFoundError } from '@modules/users/service/error/user.error';
 import { ExceptionResponseMapper } from './exception-response.mapper';
 
 /** Provides deterministic localized messages for mapper unit tests. */
-function createI18nStub(): I18nService {
+function createI18nStub(language: 'en' | 'es' = 'en'): I18nService {
   return {
     authentication: {
       confirmSignUpFailed: () => 'confirmation failed',
@@ -23,11 +23,18 @@ function createI18nStub(): I18nService {
       signupFailed: () => 'signup failed',
     },
     common: {
+      validationError: () => 'validation error',
+      unauthenticated: () => 'unauthenticated',
+      forbidden: () => 'forbidden',
+      resourceNotFound: () => 'resource not found',
+      conflict: () => 'A record with the same unique identifier already exists.',
+      unprocessableEntity: () => 'unprocessable entity',
+      rateLimited: () => 'rate limited',
       requestCouldNotBeProcessed: () => 'request could not be processed',
-      serviceUnavailable: () => 'service unavailable',
+      serviceUnavailable: () => 'The service is temporarily unavailable.',
     },
     user: {
-      userNotFound: () => 'user not found',
+      userNotFound: () => (language === 'es' ? 'Usuario no encontrado' : 'User not found'),
       userStatusUnchanged: () => 'user status unchanged',
       phoneRegistered: () => 'phone registered',
       phoneNotRegistered: () => 'phone not registered',
@@ -48,6 +55,7 @@ describe('ExceptionResponseMapper', () => {
     expect(mapping).toEqual({
       response: {
         statusCode: HttpStatus.BAD_REQUEST,
+        code: 'VALIDATION_ERROR',
         error: 'Bad Request',
         messages: ['first message', 'second message'],
       },
@@ -60,6 +68,7 @@ describe('ExceptionResponseMapper', () => {
 
     expect(mapping.response).toEqual({
       statusCode: HttpStatus.BAD_REQUEST,
+      code: 'VALIDATION_ERROR',
       error: 'Bad Request',
       messages: ['invalid request'],
     });
@@ -71,11 +80,20 @@ describe('ExceptionResponseMapper', () => {
     expect(mapping).toEqual({
       response: {
         statusCode: HttpStatus.NOT_FOUND,
+        code: 'RESOURCE_NOT_FOUND',
         error: 'Not Found',
-        messages: ['user not found'],
+        messages: ['User not found'],
       },
       shouldLog: false,
     });
+  });
+
+  it('keeps the technical code stable when the localized message changes', () => {
+    const spanishMapper = new ExceptionResponseMapper(createI18nStub('es'));
+    const mapping = spanishMapper.map(new UserNotFoundError());
+
+    expect(mapping.response.code).toBe('RESOURCE_NOT_FOUND');
+    expect(mapping.response.messages).toEqual(['Usuario no encontrado']);
   });
 
   it('maps persistence conflicts without exposing their cause', () => {
@@ -85,6 +103,7 @@ describe('ExceptionResponseMapper', () => {
 
     expect(mapping.response).toEqual({
       statusCode: HttpStatus.CONFLICT,
+      code: 'CONFLICT',
       error: 'Conflict',
       messages: ['A record with the same unique identifier already exists.'],
     });
@@ -120,6 +139,7 @@ describe('ExceptionResponseMapper', () => {
     expect(mapping).toEqual({
       response: {
         statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
+        code: 'INTERNAL_ERROR',
         error: 'Internal Server Error',
         messages: ['The service is temporarily unavailable.'],
       },

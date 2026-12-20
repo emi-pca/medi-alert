@@ -1,13 +1,14 @@
 // Copyright (c) 2026, MediAlert
 
-/**
- * Public HTTP error contract returned by the Backend.
- *
- * The optional `error` field is preserved because framework exceptions do not
- * all provide the same response fields.
- */
+import { ApiErrorCode } from './api-error-code';
+
+/** Public, backward-compatible HTTP error contract returned by the Backend. */
 export type HttpErrorResponse = {
   statusCode: number;
+  /** Stable identifier for client logic; never localized. */
+  code: ApiErrorCode;
+  /** Deprecated framework label retained for existing Mobile consumers. */
   error?: string;
+  /** Safe, localized user-facing messages. */
   messages: string[];
 };

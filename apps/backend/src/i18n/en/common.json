@@ -1,4 +1,11 @@
 {
+	"validation_error": "The request could not be processed. Please verify your input and try again",
+	"unauthenticated": "Authentication is required to access this resource.",
+	"forbidden": "You do not have permission to perform this operation.",
+	"resource_not_found": "The requested resource was not found.",
+	"conflict": "The request conflicts with the current resource state.",
+	"unprocessable_entity": "The request is valid but cannot be processed.",
+	"rate_limited": "Too many requests. Please try again later.",
 	"request_could_not_be_processed": "The request could not be processed. Please verify your input and try again",
 	"service_unavailable": "The service is temporarily unavailable."
 }

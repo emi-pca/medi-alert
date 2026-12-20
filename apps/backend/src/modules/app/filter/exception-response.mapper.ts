@@ -31,6 +31,8 @@ import {
 import {
   UserNotFoundError as UserNotFoundServiceError,
   UserStatusUnchangedError,
+  CognitoIdentityConflictError,
+  CognitoIdentityLinkNotAuthorizedError,
 } from '@modules/users/service/error/user.error';
 import {
   InsuranceProviderNotFoundError,
@@ -40,6 +42,7 @@ import {
   PatientUserStatusInvalidError,
 } from '@modules/patients/service/error/patient.error';
 import { HttpErrorResponse } from './http-error-response';
+import { ApiErrorCode, apiErrorCodeForStatus } from './api-error-code';
 
 /** Result of mapping an exception, including whether safe diagnostics are needed. */
 export type ExceptionMapping = {
@@ -89,44 +92,44 @@ export class ExceptionResponseMapper {
   /** Maps known application and infrastructure errors without exposing causes. */
   private mapKnownException(exception: unknown): ExceptionMapping | null {
     if (exception instanceof ConfirmSignupError) {
-      return this.response(HttpStatus.BAD_REQUEST, 'Bad Request', [
+      return this.response(HttpStatus.BAD_REQUEST, ApiErrorCode.ValidationError, 'Bad Request', [
         this.i18n.authentication.confirmSignUpFailed(),
       ]);
     }
 
     if (exception instanceof InvalidParametersError || exception instanceof InvalidPasswordError) {
-      return this.response(HttpStatus.BAD_REQUEST, 'Bad Request', [
+      return this.response(HttpStatus.BAD_REQUEST, ApiErrorCode.ValidationError, 'Bad Request', [
         this.i18n.common.requestCouldNotBeProcessed(),
       ]);
     }
 
     if (exception instanceof NewPasswordRequiredError) {
-      return this.response(HttpStatus.FORBIDDEN, 'Forbidden', [
+      return this.response(HttpStatus.FORBIDDEN, ApiErrorCode.AccountNotConfirmed, 'Forbidden', [
         this.i18n.authentication.newPasswordRequired(),
       ]);
     }
 
     if (exception instanceof UserIsNotConfirmedError) {
-      return this.response(HttpStatus.FORBIDDEN, 'Forbidden', [
+      return this.response(HttpStatus.FORBIDDEN, ApiErrorCode.AccountNotConfirmed, 'Forbidden', [
         this.i18n.authentication.accountNotConfirmed(),
       ]);
     }
 
     if (exception instanceof AuthenticationInactiveUserError) {
-      return this.response(HttpStatus.UNAUTHORIZED, 'Unauthorized', [
+      return this.response(HttpStatus.UNAUTHORIZED, ApiErrorCode.Unauthenticated, 'Unauthorized', [
         this.i18n.authentication.inactiveUser(),
       ]);
     }
 
     if (exception instanceof PendingUserConfirmationError) {
-      return this.response(HttpStatus.UNAUTHORIZED, 'Unauthorized', [
+      return this.response(HttpStatus.UNAUTHORIZED, ApiErrorCode.Unauthenticated, 'Unauthorized', [
         this.i18n.authentication.verifyYourAccount(),
       ]);
     }
 
     if (exception instanceof PhoneAlreadyRegisteredError) {
-      return this.response(HttpStatus.UNAUTHORIZED, 'Unauthorized', [
-        this.i18n.authentication.phoneNumberAlreadyRegistered(),
+      return this.response(HttpStatus.CONFLICT, ApiErrorCode.RegistrationConflict, 'Conflict', [
+        this.i18n.authentication.signupFailed(),
       ]);
     }
 
@@ -135,64 +138,86 @@ export class ExceptionResponseMapper {
       exception instanceof InvalidCredentialsError ||
       exception instanceof UnauthorizedError
     ) {
-      return this.response(HttpStatus.UNAUTHORIZED, 'Unauthorized', [
-        this.i18n.authentication.invalidCredentials(),
-      ]);
+      return this.response(
+        HttpStatus.UNAUTHORIZED,
+        ApiErrorCode.InvalidCredentials,
+        'Unauthorized',
+        [this.i18n.authentication.invalidCredentials()],
+      );
     }
 
     if (exception instanceof UserAlreadyRegisteredError) {
-      return this.response(HttpStatus.UNAUTHORIZED, 'Unauthorized', [
-        this.i18n.authentication.userAlreadyExists(),
+      return this.response(HttpStatus.CONFLICT, ApiErrorCode.RegistrationConflict, 'Conflict', [
+        this.i18n.authentication.signupFailed(),
       ]);
     }
 
     if (exception instanceof AuthenticationUserNotFoundError) {
-      return this.response(HttpStatus.UNAUTHORIZED, 'Unauthorized', [
-        this.i18n.authentication.userNotFound(),
-      ]);
+      return this.response(
+        HttpStatus.UNAUTHORIZED,
+        ApiErrorCode.InvalidCredentials,
+        'Unauthorized',
+        [this.i18n.authentication.invalidCredentials()],
+      );
     }
 
     if (exception instanceof UserNotFoundServiceError) {
-      return this.response(HttpStatus.NOT_FOUND, 'Not Found', [this.i18n.user.userNotFound()]);
+      return this.response(HttpStatus.NOT_FOUND, ApiErrorCode.ResourceNotFound, 'Not Found', [
+        this.i18n.user.userNotFound(),
+      ]);
     }
 
     if (exception instanceof UserStatusUnchangedError) {
-      return this.response(HttpStatus.BAD_REQUEST, 'Bad Request', [
+      return this.response(HttpStatus.BAD_REQUEST, ApiErrorCode.ValidationError, 'Bad Request', [
         this.i18n.user.userStatusUnchanged(),
       ]);
     }
 
     if (exception instanceof PatientUserNotFoundError) {
-      return this.response(HttpStatus.NOT_FOUND, 'Not Found', ['Patient user was not found.']);
+      return this.response(HttpStatus.NOT_FOUND, ApiErrorCode.ResourceNotFound, 'Not Found', [
+        this.i18n.patient.userNotFound(),
+      ]);
     }
 
     if (exception instanceof PatientUserRoleMismatchError) {
-      return this.response(HttpStatus.FORBIDDEN, 'Forbidden', [
-        'The user does not have the required patient role.',
+      return this.response(HttpStatus.FORBIDDEN, ApiErrorCode.Forbidden, 'Forbidden', [
+        this.i18n.patient.roleMismatch(),
       ]);
     }
 
     if (exception instanceof PatientUserStatusInvalidError) {
-      return this.response(HttpStatus.BAD_REQUEST, 'Bad Request', [
-        'The patient user is not eligible for this operation.',
+      return this.response(HttpStatus.BAD_REQUEST, ApiErrorCode.ValidationError, 'Bad Request', [
+        this.i18n.patient.statusInvalid(),
       ]);
     }
 
     if (exception instanceof PatientAlreadyExistsError) {
-      return this.response(HttpStatus.CONFLICT, 'Conflict', [
-        'The patient profile already exists.',
+      return this.response(HttpStatus.CONFLICT, ApiErrorCode.PatientAlreadyExists, 'Conflict', [
+        this.i18n.patient.alreadyExists(),
       ]);
     }
 
     if (exception instanceof InsuranceProviderNotFoundError) {
-      return this.response(HttpStatus.NOT_FOUND, 'Not Found', [
-        'Insurance provider was not found.',
+      return this.response(HttpStatus.NOT_FOUND, ApiErrorCode.ResourceNotFound, 'Not Found', [
+        this.i18n.patient.insuranceProviderNotFound(),
+      ]);
+    }
+
+    if (exception instanceof CognitoIdentityConflictError) {
+      return this.response(HttpStatus.CONFLICT, ApiErrorCode.CognitoIdentityConflict, 'Conflict', [
+        this.i18n.common.conflict(),
+      ]);
+    }
+
+    if (exception instanceof CognitoIdentityLinkNotAuthorizedError) {
+      return this.response(HttpStatus.FORBIDDEN, ApiErrorCode.Forbidden, 'Forbidden', [
+        this.i18n.common.forbidden(),
       ]);
     }
 
     if (exception instanceof DatabaseEntityConflictError) {
-      return this.response(HttpStatus.CONFLICT, 'Conflict', [
-        'A record with the same unique identifier already exists.',
+      return this.response(HttpStatus.CONFLICT, ApiErrorCode.Conflict, 'Conflict', [
+        this.i18n.common.conflict(),
       ]);
     }
 
@@ -200,14 +225,14 @@ export class ExceptionResponseMapper {
       exception instanceof DatabaseMissingRequiredValueError ||
       exception instanceof DatabaseNullConstraintViolationError
     ) {
-      return this.response(HttpStatus.BAD_REQUEST, 'Bad Request', [
-        'The request contains an invalid or missing value.',
+      return this.response(HttpStatus.BAD_REQUEST, ApiErrorCode.ValidationError, 'Bad Request', [
+        this.i18n.common.validationError(),
       ]);
     }
 
     if (exception instanceof DatabaseEntityNotFoundError) {
-      return this.response(HttpStatus.NOT_FOUND, 'Not Found', [
-        'The requested resource was not found.',
+      return this.response(HttpStatus.NOT_FOUND, ApiErrorCode.ResourceNotFound, 'Not Found', [
+        this.i18n.common.resourceNotFound(),
       ]);
     }
 
@@ -230,9 +255,12 @@ export class ExceptionResponseMapper {
     const messages = this.extractMessages(body, exception.getStatus());
     const error = this.extractError(body);
 
-    return error
-      ? { statusCode: exception.getStatus(), error, messages }
-      : { statusCode: exception.getStatus(), messages };
+    return {
+      statusCode: exception.getStatus(),
+      code: apiErrorCodeForStatus(exception.getStatus()),
+      ...(error ? { error } : {}),
+      messages,
+    };
   }
 
   /** Extracts only string messages from a framework response body. */
@@ -260,14 +288,20 @@ export class ExceptionResponseMapper {
   }
 
   /** Creates a normalized known-error mapping. */
-  private response(statusCode: number, error: string, messages: string[]): ExceptionMapping {
-    return { response: { statusCode, error, messages }, shouldLog: false };
+  private response(
+    statusCode: number,
+    code: ApiErrorCode,
+    error: string,
+    messages: string[],
+  ): ExceptionMapping {
+    return { response: { statusCode, code, error, messages }, shouldLog: false };
   }
 
   /** Creates the safe fallback used for unexpected failures. */
   private internalServerError(): HttpErrorResponse {
     return {
       statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
+      code: ApiErrorCode.InternalError,
       error: 'Internal Server Error',
       messages: ['The service is temporarily unavailable.'],
     };
@@ -275,8 +309,25 @@ export class ExceptionResponseMapper {
 
   /** Provides a safe fallback message for an HTTP status without exposing input. */
   private defaultMessage(statusCode: number): string {
-    return statusCode >= 500
-      ? 'The service is temporarily unavailable.'
-      : 'The request could not be processed.';
+    if (statusCode >= 500) {
+      return this.i18n.common.serviceUnavailable();
+    }
+
+    switch (statusCode) {
+      case 401:
+        return this.i18n.common.unauthenticated();
+      case 403:
+        return this.i18n.common.forbidden();
+      case 404:
+        return this.i18n.common.resourceNotFound();
+      case 409:
+        return this.i18n.common.conflict();
+      case 422:
+        return this.i18n.common.unprocessableEntity();
+      case 429:
+        return this.i18n.common.rateLimited();
+      default:
+        return this.i18n.common.validationError();
+    }
   }
 }
