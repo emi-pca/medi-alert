@@ -43,19 +43,48 @@ References:
 
 ## Public response contract
 
-Responses use the existing structure:
+Responses use the existing structure with one additive field:
 
 ```json
 {
   "statusCode": 400,
+  "code": "VALIDATION_ERROR",
   "error": "Bad Request",
   "messages": ["The request could not be processed."]
 }
 ```
 
-The `error` field is preserved when NestJS provides it. HTTP status codes and
-message arrays are preserved when NestJS has already produced a structured
-`HttpException` response.
+The `code` field is stable, language-independent, and intended for client
+logic. The `error` field remains as a deprecated NestJS compatibility label.
+HTTP status codes and message arrays are preserved when NestJS has already
+produced a structured `HttpException` response, so existing Mobile consumers
+can continue to parse the contract.
+
+## Public error code catalog
+
+| Code | HTTP status | Meaning |
+| --- | ---: | --- |
+| `VALIDATION_ERROR` | 400 | Request syntax or validation failed |
+| `UNAUTHENTICATED` | 401 | Authentication is missing or invalid |
+| `FORBIDDEN` | 403 | The authenticated identity lacks permission |
+| `RESOURCE_NOT_FOUND` | 404 | The requested resource does not exist |
+| `CONFLICT` | 409 | The request conflicts with current state or uniqueness |
+| `UNPROCESSABLE_ENTITY` | 422 | The request is valid but semantically unprocessable |
+| `RATE_LIMITED` | 429 | The request exceeded an external or future rate limit |
+| `INTERNAL_ERROR` | 500 | An unexpected server failure occurred |
+| `INVALID_CREDENTIALS` | 401 | Authentication credentials are invalid |
+| `ACCOUNT_NOT_CONFIRMED` | 403 | The account requires confirmation or a password action |
+| `REGISTRATION_CONFLICT` | 409 | Registration conflicts with an existing identity |
+| `PATIENT_ALREADY_EXISTS` | 409 | The patient profile already exists |
+| `COGNITO_IDENTITY_CONFLICT` | 409 | Cognito identity linking conflicts with local ownership |
+
+Codes must never contain Prisma error identifiers, Cognito exception names, or
+localized text. Clients must branch on `code` and `statusCode`, not on
+`error` or `messages`.
+
+`401 Unauthorized` responses include `WWW-Authenticate: Bearer` when the API
+requires or rejects bearer authentication. Successful `204 No Content`
+responses remain unchanged and contain no response body.
 
 Known application and persistence errors are mapped to controlled messages.
 Unknown errors always return a generic `500` response. Their message, cause,
@@ -68,7 +97,8 @@ data are never included in the response or logs.
 | ----------------------------------------------- | ---------------------------------------------------- |
 | `HttpException`                                 | Preserve status and safe structured fields           |
 | Validation pipe                                 | `400 Bad Request` with validation messages           |
-| Authentication failures                         | Existing authentication status and localized message |
+| Authentication failures                         | `401` with stable authentication code and localized message |
+| Registration duplicates                         | `409 REGISTRATION_CONFLICT` with a generic message to avoid account enumeration |
 | User not found                                  | `404 Not Found`                                      |
 | Patient user not found                          | `404 Not Found`                                      |
 | Patient role mismatch                           | `403 Forbidden`                                      |
@@ -77,9 +107,14 @@ data are never included in the response or logs.
 | Database resource not found                     | `404 Not Found`                                      |
 | Unexpected database or application error        | Generic `500 Internal Server Error`                  |
 
-Stable machine-readable error codes and complete OpenAPI error schemas are
-outside this ticket and remain part of MAB-5. Message localization expansion
-remains part of MAB-10; existing i18n services are reused where available.
+Messages are resolved through `Accept-Language` for the supported `en` and `es`
+locales, with English as the fallback. The technical code does not change with
+the selected locale. OpenAPI schemas remain coordinated with MAB-33.
+
+Changing registration duplicates from `401` to `409` is an intentional contract
+change. The response remains generic and does not confirm whether an email or
+phone belongs to an existing account. This change must be communicated to
+Mobile through the MAB-35/MAB-34 contract coordination.
 
 ## Adding a new error
 

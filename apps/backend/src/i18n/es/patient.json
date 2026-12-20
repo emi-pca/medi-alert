@@ -1,0 +1,7 @@
+{
+  "user_not_found": "No se encontró el usuario paciente.",
+  "role_mismatch": "El usuario no tiene el rol de paciente requerido.",
+  "status_invalid": "El usuario paciente no puede realizar esta operación.",
+  "already_exists": "El perfil del paciente ya existe.",
+  "insurance_provider_not_found": "No se encontró el proveedor de seguros."
+}

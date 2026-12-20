@@ -39,6 +39,10 @@ export class AppExceptionFilter implements ExceptionFilter {
 
     if (mapping.shouldLog) this.logUnexpectedException(exception);
 
+    if (mapping.response.statusCode === 401) {
+      response.setHeader('WWW-Authenticate', 'Bearer');
+    }
+
     return response.status(mapping.response.statusCode).json(mapping.response);
   }
 

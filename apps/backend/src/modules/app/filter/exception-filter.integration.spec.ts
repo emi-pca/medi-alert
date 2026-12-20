@@ -8,10 +8,17 @@ import {
   Controller,
   Get,
   INestApplication,
+  HttpException,
+  HttpCode,
+  HttpStatus,
   Injectable,
   Logger,
   Post,
   BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+  UnprocessableEntityException,
   UnauthorizedException,
   UseGuards,
   ValidationPipe,
@@ -46,6 +53,37 @@ class ExceptionProbeController {
   @Get('http')
   httpError(): never {
     throw new BadRequestException(['first message', 'second message']);
+  }
+
+  @Get('forbidden')
+  forbiddenError(): never {
+    throw new ForbiddenException();
+  }
+
+  @Get('not-found')
+  notFoundError(): never {
+    throw new NotFoundException();
+  }
+
+  @Get('conflict')
+  conflictError(): never {
+    throw new ConflictException();
+  }
+
+  @Get('unprocessable')
+  unprocessableError(): never {
+    throw new UnprocessableEntityException();
+  }
+
+  @Get('rate-limited')
+  rateLimitedError(): never {
+    throw new HttpException('Too many requests', HttpStatus.TOO_MANY_REQUESTS);
+  }
+
+  @Post('no-content')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  noContent(): void {
+    return undefined;
   }
 
   /** Throws an unexpected error containing a value that must not be exposed. */
@@ -83,7 +121,16 @@ describe('AppExceptionFilter integration', () => {
           provide: I18nService,
           useValue: {
             authentication: {},
-            common: {},
+            common: {
+              validationError: () => 'The request could not be processed.',
+              unauthenticated: () => 'Authentication is required to access this resource.',
+              forbidden: () => 'You do not have permission to perform this operation.',
+              resourceNotFound: () => 'The requested resource was not found.',
+              conflict: () => 'The request conflicts with the current resource state.',
+              unprocessableEntity: () => 'The request is valid but cannot be processed.',
+              rateLimited: () => 'Too many requests. Please try again later.',
+              serviceUnavailable: () => 'The service is temporarily unavailable.',
+            },
             user: {},
             workspaces: {},
           },
@@ -111,6 +158,7 @@ describe('AppExceptionFilter integration', () => {
       .expect(500)
       .expect({
         statusCode: 500,
+        code: 'INTERNAL_ERROR',
         error: 'Internal Server Error',
         messages: ['The service is temporarily unavailable.'],
       });
@@ -122,6 +170,7 @@ describe('AppExceptionFilter integration', () => {
       .expect(400)
       .expect({
         statusCode: 400,
+        code: 'VALIDATION_ERROR',
         error: 'Bad Request',
         messages: ['first message', 'second message'],
       });
@@ -151,10 +200,12 @@ describe('AppExceptionFilter integration', () => {
       .expect((response) => {
         const body = response.body as unknown as {
           statusCode: number;
+          code: string;
           error: string;
           messages: string[];
         };
         expect(body.statusCode).toBe(400);
+        expect(body.code).toBe('VALIDATION_ERROR');
         expect(body.error).toBe('Bad Request');
         expect(body.messages).toEqual(['email must be an email']);
       });
@@ -164,10 +215,38 @@ describe('AppExceptionFilter integration', () => {
     await request(server)
       .get('/exception-probe/guard')
       .expect(401)
+      .expect('WWW-Authenticate', 'Bearer')
       .expect({
         statusCode: 401,
+        code: 'UNAUTHENTICATED',
         error: 'Unauthorized',
         messages: ['guard rejection'],
+      });
+  });
+
+  it('preserves successful 204 responses without an error body', async () => {
+    await request(server).post('/exception-probe/no-content').expect(204).expect('');
+  });
+
+  it.each([
+    ['/exception-probe/forbidden', 403, 'FORBIDDEN'],
+    ['/exception-probe/not-found', 404, 'RESOURCE_NOT_FOUND'],
+    ['/exception-probe/conflict', 409, 'CONFLICT'],
+    ['/exception-probe/unprocessable', 422, 'UNPROCESSABLE_ENTITY'],
+    ['/exception-probe/rate-limited', 429, 'RATE_LIMITED'],
+  ])('returns %s with stable code %s', async (path, status, code) => {
+    await request(server)
+      .get(path)
+      .expect(status)
+      .expect((response) => {
+        const body = response.body as {
+          statusCode: number;
+          code: string;
+          messages: string[];
+        };
+        expect(body.statusCode).toBe(status);
+        expect(body.code).toBe(code);
+        expect(body.messages).toHaveLength(1);
       });
   });
 });
