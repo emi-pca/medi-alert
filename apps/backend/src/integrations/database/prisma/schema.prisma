@@ -56,6 +56,8 @@ model User {
     companyId String?  @db.Uuid
     company   Company? @relation(fields: [companyId], references: [id])
 
+    @@index([roleId])
+    @@index([companyId])
     @@map("users")
 }
 
@@ -71,7 +73,7 @@ model Address {
     provinceName String?
     userId       String  @unique @db.Uuid
 
-    user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+    user User @relation(fields: [userId], references: [id], onDelete: Restrict)
 
     @@map("addresses")
 }
@@ -82,7 +84,7 @@ model Patient {
     allergies       String?
 
     userId String @unique @db.Uuid
-    user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+    user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
 
     insuranceProviderId String?            @db.Uuid
     insuranceProvider   InsuranceProvider? @relation(fields: [insuranceProviderId], references: [id])
@@ -93,6 +95,7 @@ model Patient {
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
 
+    @@index([insuranceProviderId])
     @@map("patient")
 }
 
@@ -106,7 +109,7 @@ model Paramedic {
     availabilityStatus   Boolean @default(true)
 
     userId String @unique @db.Uuid
-    user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+    user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
 
     companyId String  @db.Uuid
     company   Company @relation(fields: [companyId], references: [id])
@@ -120,6 +123,8 @@ model Paramedic {
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
 
+    @@index([companyId])
+    @@index([ambulanceId])
     @@map("paramedic")
 }
 
@@ -128,13 +133,14 @@ model Driver {
     license String @unique
 
     userId String @unique @db.Uuid
-    user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+    user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
 
     companyId String  @db.Uuid
     company   Company @relation(fields: [companyId], references: [id])
 
     ambulances Ambulance[]
 
+    @@index([companyId])
     @@map("driver")
 }
 
@@ -154,6 +160,8 @@ model Vehicle {
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
 
+    @@index([paramedicId])
+    @@index([companyId])
     @@map("Vehicle")
 }
 
@@ -172,6 +180,8 @@ model Ambulance {
     companyId String  @db.Uuid
     company   Company @relation(fields: [companyId], references: [id])
 
+    @@index([driverId])
+    @@index([companyId])
     @@map("ambulance")
 }
 
@@ -191,6 +201,8 @@ model Emergency {
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
 
+    @@index([patientId])
+    @@index([companyId])
     @@map("emergency")
 }
 
@@ -205,6 +217,8 @@ model Notification {
     paramedicId String
     paramedic   Paramedic @relation(fields: [paramedicId], references: [id])
 
+    @@index([emergencyId])
+    @@index([paramedicId])
     @@map("notification")
 }
 
@@ -239,6 +253,7 @@ model Company {
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
 
+    @@index([insuranceProviderId])
     @@map("company")
 }
 
