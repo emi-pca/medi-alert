@@ -28,6 +28,7 @@
     "prisma:migrate:status": "prisma migrate status --config src/integrations/database/prisma.config.ts",
     "prisma:migrate:resolve": "prisma migrate resolve --config src/integrations/database/prisma.config.ts",
     "prisma:seed": "ts-node -r tsconfig-paths/register src/integrations/database/seeders/seed.ts",
+    "prisma:seed:demo": "ts-node -r tsconfig-paths/register src/integrations/database/seeders/seed.ts --demo",
     "prisma:reset:local": "ts-node -r tsconfig-paths/register src/integrations/database/reset-local.ts"
   },
   "dependencies": {

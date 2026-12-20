@@ -1,11 +1,11 @@
 // Copyright (c) 2026, MediAlert
 
-import * as path from 'path';
-import * as dotenv from 'dotenv';
 import { ConfigService } from '@nestjs/config';
 import { Database } from '../database';
 import { SeederMigration } from './seeder.migration';
 import { SeedExecutionError } from './error/seed-execution-error';
+import { loadDatabaseEnvironment } from '../database-environment';
+import { validateDisposableDatabaseTarget } from '../reset-guard';
 
 /**
  * Seed entrypoint.
@@ -13,40 +13,45 @@ import { SeedExecutionError } from './error/seed-execution-error';
  * Loads the environment file, validates the connection string,
  * runs the seeder migration, and closes the database connection.
  */
-const targetEnv = process.env.NODE_ENV || 'development';
-dotenv.config({
-  path: path.resolve(process.cwd(), `env/.env.${targetEnv}`),
-});
+const includeDemoSeeds = process.argv.includes('--demo');
 
 /**
  * Runs all registered seeders using the current DATABASE_URL.
  */
 async function runSeeders() {
-  const databaseUrl = process.env.DATABASE_URL;
-  if (!databaseUrl) {
-    console.error(
-      `DATABASE_URL is missing. Check env/.env.${targetEnv} and ConfigModule.forRoot envFilePath.`,
-    );
-    process.exitCode = 1;
-    return;
+  const { environment, databaseUrl } = loadDatabaseEnvironment();
+
+  if (includeDemoSeeds) {
+    validateDisposableDatabaseTarget({
+      environment,
+      databaseUrl,
+      confirmation: process.env.DEMO_SEED_CONFIRMATION,
+      confirmationName: 'DEMO_SEED_CONFIRMATION',
+    });
   }
 
-  const configService = new ConfigService();
+  const configService = new ConfigService({ DATABASE_URL: databaseUrl });
   const database = new Database(configService);
-  const success = await _executeSeeders(database);
-  await database.$disconnect();
-  if (!success) {
-    process.exitCode = 1;
+  try {
+    await _executeSeeders(database, includeDemoSeeds);
+  } finally {
+    await database.$disconnect();
   }
 }
 
-async function _executeSeeders(database: Database): Promise<boolean> {
+async function _executeSeeders(database: Database, includeDemoSeeds: boolean): Promise<void> {
   try {
-    await SeederMigration.prepare(database);
-    return true;
+    if (includeDemoSeeds) {
+      await SeederMigration.prepareDemo(database);
+    } else {
+      await SeederMigration.prepare(database);
+    }
   } catch (error) {
     throw new SeedExecutionError('Seeder failed.', error);
   }
 }
 
-void runSeeders();
+void runSeeders().catch((error: unknown) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exitCode = 1;
+});

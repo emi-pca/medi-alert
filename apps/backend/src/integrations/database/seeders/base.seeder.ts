@@ -1,5 +1,25 @@
 // Copyright (c) 2026, MediAlert
 
+import type { Database } from '../database';
+
+/** Prisma delegates available to reference and demo seeders. */
+export type SeederDatabase = Pick<
+  Database,
+  | 'role'
+  | 'insuranceProvider'
+  | 'company'
+  | 'user'
+  | 'patient'
+  | 'address'
+  | 'medicalHistory'
+  | 'paramedic'
+  | 'driver'
+  | 'vehicle'
+  | 'ambulance'
+  | 'emergency'
+  | 'notification'
+>;
+
 /**
  * Contract that defines the structure of a database seeder.
  *

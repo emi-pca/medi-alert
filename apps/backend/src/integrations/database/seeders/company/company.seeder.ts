@@ -1,7 +1,6 @@
 // Copyright (c) 2026, MediAlert
 
-import { Database } from '../../database';
-import { BaseSeeder } from '../base.seeder';
+import { BaseSeeder, SeederDatabase } from '../base.seeder';
 
 type CompanySeed = {
   name: string;
@@ -16,7 +15,7 @@ type CompanySeed = {
 export class CompanySeeder implements BaseSeeder {
   // MARK: - Constructor
 
-  constructor(private readonly database: Database) {}
+  constructor(private readonly database: SeederDatabase) {}
 
   // MARK: - AsyncMigration
 

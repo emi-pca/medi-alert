@@ -1,4 +1,8 @@
-import { validateResetTarget, type ResetGuardInput } from './reset-guard';
+import {
+  validateDisposableDatabaseTarget,
+  validateResetTarget,
+  type ResetGuardInput,
+} from './reset-guard';
 import { loadDatabaseEnvironment } from './database-environment';
 
 const validInput: ResetGuardInput = {
@@ -54,5 +58,29 @@ describe('loadDatabaseEnvironment', () => {
     delete process.env.DATABASE_URL;
 
     expect(() => loadDatabaseEnvironment()).toThrow(/DATABASE_URL is not injected/);
+  });
+});
+
+describe('demo seed database guard', () => {
+  it('accepts an explicitly confirmed development demo seed target', () => {
+    expect(
+      validateDisposableDatabaseTarget({
+        environment: 'development',
+        databaseUrl: 'postgresql://user@127.0.0.1:5432/medi_alert_local',
+        confirmation: 'YES',
+        confirmationName: 'DEMO_SEED_CONFIRMATION',
+      }),
+    ).toMatchObject({ databaseName: 'medi_alert_local' });
+  });
+
+  it('rejects demo seeds outside authorized environments', () => {
+    expect(() =>
+      validateDisposableDatabaseTarget({
+        environment: 'production',
+        databaseUrl: 'postgresql://user@127.0.0.1:5432/medi_alert_local',
+        confirmation: 'YES',
+        confirmationName: 'DEMO_SEED_CONFIRMATION',
+      }),
+    ).toThrow();
   });
 });

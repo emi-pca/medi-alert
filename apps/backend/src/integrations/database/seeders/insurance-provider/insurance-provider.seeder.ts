@@ -1,7 +1,6 @@
 // Copyright (c) 2026, MediAlert
 
-import { Database } from '../../database';
-import { BaseSeeder } from '../base.seeder';
+import { BaseSeeder, SeederDatabase } from '../base.seeder';
 
 /**
  * Seeder to populate the `insurance_provider` table with initial data.
@@ -9,7 +8,7 @@ import { BaseSeeder } from '../base.seeder';
 export class InsuranceProviderSeeder implements BaseSeeder {
   // MARK: - Constructor
 
-  constructor(private readonly database: Database) {}
+  constructor(private readonly database: SeederDatabase) {}
 
   // MARK: - AsyncMigration
 

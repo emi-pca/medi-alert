@@ -20,12 +20,27 @@ export type ResetTarget = {
   port: string;
 };
 
+export type DisposableDatabaseInput = {
+  environment: string | undefined;
+  databaseUrl: string | undefined;
+  confirmation: string | undefined;
+  confirmationName: string;
+};
+
 /**
  * Validates every independent safety boundary before a database reset.
  * Environment and hostname checks are intentionally insufficient on their own;
  * the database name and explicit confirmation are also required.
  */
 export function validateResetTarget(input: ResetGuardInput): ResetTarget {
+  return validateDisposableDatabaseTarget({
+    ...input,
+    confirmationName: 'RESET_CONFIRMATION',
+  });
+}
+
+/** Validates a local disposable database for a destructive or demo operation. */
+export function validateDisposableDatabaseTarget(input: DisposableDatabaseInput): ResetTarget {
   const environment = input.environment?.trim();
 
   if (!environment || !RESETTABLE_ENVIRONMENTS.has(environment)) {
@@ -33,7 +48,9 @@ export function validateResetTarget(input: ResetGuardInput): ResetTarget {
   }
 
   if (input.confirmation !== RESET_CONFIRMATION) {
-    throw new Error('Database reset requires explicit confirmation: RESET_CONFIRMATION=YES.');
+    throw new Error(
+      `Database operation requires explicit confirmation: ${input.confirmationName}=YES.`,
+    );
   }
 
   if (!input.databaseUrl) {

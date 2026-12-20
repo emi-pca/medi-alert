@@ -4,6 +4,8 @@ import { RoleSeeder } from './role/role.seeder';
 import { InsuranceProviderSeeder } from './insurance-provider/insurance-provider.seeder';
 import { CompanySeeder } from './company/company.seeder';
 import { Database } from '../database';
+import { DemoSeeder } from './demo/demo.seeder';
+import { SeederDatabase } from './base.seeder';
 
 /**
  * SeederMigration orchestrates the execution of all individual database seeders.
@@ -27,6 +29,23 @@ export class SeederMigration {
    * @param database - The Database instance to use for seeding
    */
   static async prepare(database: Database) {
+    await database.withTransaction(async (tx) => {
+      await this.prepareReferenceSeeds(tx);
+    });
+  }
+
+  /**
+   * Runs reference and demo seeds atomically. Demo execution is intentionally
+   * separate from the default reference-only seed command.
+   */
+  static async prepareDemo(database: Database) {
+    await database.withTransaction(async (tx) => {
+      await this.prepareReferenceSeeds(tx);
+      await new DemoSeeder(tx).prepare();
+    });
+  }
+
+  private static async prepareReferenceSeeds(database: SeederDatabase) {
     await new RoleSeeder(database).prepare();
     await new InsuranceProviderSeeder(database).prepare();
     await new CompanySeeder(database).prepare();
@@ -38,8 +57,10 @@ export class SeederMigration {
    * @param database - The Database instance to use for reverting
    */
   static async revert(database: Database) {
-    await new CompanySeeder(database).revert();
-    await new InsuranceProviderSeeder(database).revert();
-    await new RoleSeeder(database).revert();
+    await database.withTransaction(async (tx) => {
+      await new CompanySeeder(tx).revert();
+      await new InsuranceProviderSeeder(tx).revert();
+      await new RoleSeeder(tx).revert();
+    });
   }
 }
