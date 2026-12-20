@@ -4,7 +4,7 @@ import { Controller, Get } from '@nestjs/common';
 import { KpisService } from '../service/kpis.service';
 import { KpiResponseDto } from '../dtos/responses';
 
-@Controller('kpis')
+@Controller({ path: 'kpis', version: '1' })
 export class KPisController {
   // MARK: - Constructor
 

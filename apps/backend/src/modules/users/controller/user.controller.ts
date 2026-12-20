@@ -21,7 +21,7 @@ type AuthenticatedRequest = Request & { user: User };
  * operations and delegates all business logic to the
  * {@link UserService}.
  */
-@Controller()
+@Controller({ path: 'users', version: '1' })
 export class UserController {
   // MARK: - Constructor
 
@@ -46,7 +46,7 @@ export class UserController {
    */
   @UseGuards(AuthenticatorGuard)
   @HttpCode(200)
-  @Get('users/me')
+  @Get('me')
   async findByEmail(@Req() req: AuthenticatedRequest): Promise<UserResponseDto> {
     const user = req.user;
 
@@ -63,7 +63,7 @@ export class UserController {
    */
   @UseGuards(AuthenticatorGuard)
   @HttpCode(200)
-  @Get('users/phone/registered')
+  @Get('phone/registered')
   async isPhoneRegistered(@Body() body: IsPhoneRegisteredDto): Promise<{ message: string }> {
     return await this.userService.isPhoneRegistered(body.phone);
   }
@@ -77,7 +77,7 @@ export class UserController {
    */
   @UseGuards(AuthenticatorGuard)
   @HttpCode(200)
-  @Put('users/me')
+  @Put('me')
   async update(
     @Req() req: AuthenticatedRequest,
     @Body() body: UpdateUserParametersDto,
@@ -98,7 +98,7 @@ export class UserController {
    */
   @UseGuards(AuthenticatorGuard)
   @HttpCode(200)
-  @Patch('users/status')
+  @Patch('status')
   async updateStatus(
     @Req() req: AuthenticatedRequest,
     @Body() body: UpdateUserStatusDto,
