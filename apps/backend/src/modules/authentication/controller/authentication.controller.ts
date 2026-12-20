@@ -24,7 +24,7 @@ import {
  * operations and delegates all business logic to the
  * {@link AuthenticationService}.
  */
-@Controller()
+@Controller({ path: 'auth', version: '1' })
 export class AuthenticationController {
   // MARK: - Constructor
 

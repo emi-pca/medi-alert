@@ -9,7 +9,7 @@ import { Controller } from '@nestjs/common';
  * operations and delegates all business logic to the
  * {@link UserService}.
  */
-@Controller()
+@Controller({ path: 'patients', version: '1' })
 export class PatientController {
   // MARK: - Constructor
 
