@@ -1,8 +1,7 @@
 // Copyright (c) 2026, MediAlert
 
-import { Database } from '../../database';
 import { RoleType } from '@prisma/client';
-import { BaseSeeder } from '../base.seeder';
+import { BaseSeeder, SeederDatabase } from '../base.seeder';
 
 /**
  * Seeder to populate the `RoleSeeder` table with initial data.
@@ -19,7 +18,7 @@ export class RoleSeeder implements BaseSeeder {
    *   data. It also enables participation in transactions via
    *   {@link Database.withTransaction}.
    */
-  constructor(private readonly database: Database) {}
+  constructor(private readonly database: SeederDatabase) {}
 
   // MARK: - AsyncMigration
 

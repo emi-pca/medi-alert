@@ -19,6 +19,7 @@ npm run prisma:migrate:deploy --workspace apps/backend
 npm run prisma:migrate:status --workspace apps/backend
 npm run prisma:migrate:resolve --workspace apps/backend -- --applied 20260211195419_init
 npm run prisma:seed --workspace apps/backend
+npm run prisma:seed:demo --workspace apps/backend
 ```
 
 `migrate:create` is development-only and must be reviewed before application. `migrate:deploy` is the command for test, demo, and production environments. `migrate:resolve` is an exceptional reconciliation tool for a migration whose database state has already been verified; it is not a rollback mechanism.
@@ -62,6 +63,10 @@ Production deployments require a verified backup and a restore rehearsal. Failed
 ## Seed policy
 
 Seeds are independent from migrations and should be idempotent. Normal workflows run `prepare()` only. Seeder `revert()` methods are not part of setup, deployment, or validation.
+
+`prisma:seed` runs reference data only. `prisma:seed:demo` runs reference data plus synthetic demo users and operational records. Demo seeds require `NODE_ENV=development` or `NODE_ENV=test`, an allowlisted disposable database, and `DEMO_SEED_CONFIRMATION=YES`. They do not call Cognito and do not store passwords, tokens, or external identity claims.
+
+The current-schema demo dataset is limited to `User`, `Patient`, `MedicalHistory`, `Address`, `Paramedic`, `Driver`, `Vehicle`, `Ambulance`, `Emergency`, and `Notification`. `EmergencyContact`, emergency lifecycle records, assignments, location updates, care records, patient notification recipients, and payment entities remain pending until the approved MAB-26 schema changes are migrated.
 
 ## Verification
 
