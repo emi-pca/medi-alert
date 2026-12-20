@@ -77,6 +77,40 @@ export type CognitoOptions = {
 };
 
 /**
+ * Validates Cognito token-use and audience claims after JWT signature and
+ * issuer verification, then returns the normalized identity payload.
+ */
+export function normalizeVerifiedCognitoClaims(
+  decodedToken: JwtPayload,
+  options: Pick<CognitoOptions, 'clientId'>,
+): AuthTokenPayload {
+  const claims = decodedToken as unknown as Record<string, unknown>;
+  const tokenUse = claims.token_use;
+  const expectedAudience = tokenUse === 'access' ? claims.client_id : claims.aud;
+  const sub = claims.sub;
+  const email = claims.email;
+  const username = claims['cognito:username'] ?? claims.username ?? claims.sub;
+
+  if (
+    (tokenUse !== 'access' && tokenUse !== 'id') ||
+    expectedAudience !== options.clientId ||
+    typeof sub !== 'string' ||
+    !sub ||
+    typeof email !== 'string' ||
+    typeof username !== 'string'
+  ) {
+    throw new DecodeTokenError('Token payload is not valid for the configured Cognito client.');
+  }
+
+  return {
+    sub,
+    email,
+    username,
+    exp: (decodedToken.exp ?? 0) * 1000,
+  };
+}
+
+/**
  * A client that facilitates user authentication with Amazon Cognito.
  *
  * It provides methods for user sign-in, sign-up, password recovery,
@@ -238,18 +272,7 @@ export class CognitoAuthenticatable implements Authenticatable {
         issuer: this.cognitoUri,
       }) as JwtPayload;
 
-      const claims = decodedToken as unknown as Record<string, unknown>;
-      const email = claims.email;
-      const username = claims['cognito:username'] ?? claims.username ?? claims.sub;
-      if (typeof email !== 'string' || typeof username !== 'string') {
-        throw new DecodeTokenError('Token payload is missing the required identity claims.');
-      }
-
-      return {
-        email,
-        username,
-        exp: (decodedToken.exp ?? 0) * 1000,
-      };
+      return normalizeVerifiedCognitoClaims(decodedToken, this.options);
     } catch (exception) {
       throw ErrorMapper.map({ error: exception, fallback: new DecodeTokenError(exception) });
     }

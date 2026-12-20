@@ -5,6 +5,11 @@
  */
 export type AccessTokenPayload = {
   /**
+   * Stable, provider-validated Cognito subject used for local identity lookup.
+   */
+  sub: string;
+
+  /**
    * Token expiration timestamp (ISO 8601).
    */
   expiresIn: string;

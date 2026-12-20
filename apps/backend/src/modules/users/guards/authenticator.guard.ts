@@ -1,15 +1,16 @@
 // Copyright (c) 2026, MediAlert
 
 import { Authenticatable } from '@integrations/auth';
-import type { User } from '@integrations/database';
+import { UserStatus } from '@integrations/database';
 import type { Request } from 'express';
 import { UsersRepository } from '@modules/users/repository/users.repository';
+import type { AuthenticatedUser } from '../types/authenticated-user';
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 
 /**
  * Request shape augmented with the authenticated user.
  */
-type AuthenticatedRequest = Request & { user: User };
+type AuthenticatedRequest = Request & { user: AuthenticatedUser };
 
 /**
  * Guard that authenticates a user using the Authorization bearer token.
@@ -49,13 +50,17 @@ export class AuthenticatorGuard implements CanActivate {
     }
 
     const payload = await this.authenticatable.decode(token);
-    const user = await this.usersRepository.findByEmail(payload.email);
+    const user = await this.usersRepository.findByCognitoSubject(payload.sub);
 
     if (!user) {
-      throw new UnauthorizedException('Invalid credentials.');
+      throw new UnauthorizedException('Cognito identity is not linked to a local user.');
     }
 
-    request.user = user;
+    if (user.status !== UserStatus.ACTIVE) {
+      throw new UnauthorizedException('User account is not active.');
+    }
+
+    request.user = user as AuthenticatedUser;
     return true;
   }
 }

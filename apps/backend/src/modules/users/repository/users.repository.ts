@@ -1,10 +1,20 @@
 // Copyright (c) 2026, MediAlert
 
-import { Database, User } from '@integrations/database';
+import { Database, RoleType, User } from '@integrations/database';
 import { Injectable } from '@nestjs/common';
-import { UserStatus } from '@prisma/client';
+import { Prisma, UserStatus } from '@prisma/client';
 import { CreateUserParametersDto, UpdateUserParametersDto } from '../dtos/parameters/';
 import { UserNotFoundError } from '../service/error/user.error';
+import {
+  CognitoIdentityConflictError,
+  CognitoIdentityLinkNotAuthorizedError,
+} from '../service/error/user.error';
+
+export type LinkCognitoSubjectParameters = {
+  userId: string;
+  cognitoSubject: string;
+  authorizedByUserId: string;
+};
 
 /**
  * Repository responsible for persisting and querying {@link User} entities.
@@ -128,6 +138,100 @@ export class UsersRepository {
     return this.database.user.findUnique({
       where: { email },
       include: { address: true, role: true },
+    });
+  }
+
+  /**
+   * Resolves a local user by the validated Cognito subject claim.
+   *
+   * Email is intentionally not used as a fallback because existing users must
+   * be explicitly reconciled before an external identity grants access.
+   */
+  async findByCognitoSubject(cognitoSubject: string): Promise<User | null> {
+    return this.database.user.findUnique({
+      where: { cognitoSubject },
+      include: { address: true, role: true },
+    });
+  }
+
+  /**
+   * Links a Cognito subject to a local user in one transaction.
+   *
+   * Only an active local administrator may authorize the operation. Repeating
+   * the same link is idempotent; replacing an existing subject or taking a
+   * subject from another user is rejected.
+   */
+  async linkCognitoSubject(parameters: LinkCognitoSubjectParameters): Promise<User> {
+    return this.database.$transaction(async (database) => {
+      const authorizer = await database.user.findUnique({
+        where: { id: parameters.authorizedByUserId },
+        include: { role: true },
+      });
+
+      if (
+        !authorizer ||
+        authorizer.status !== UserStatus.ACTIVE ||
+        authorizer.role.type !== RoleType.ADMIN
+      ) {
+        throw new CognitoIdentityLinkNotAuthorizedError();
+      }
+
+      const user = await database.user.findUnique({
+        where: { id: parameters.userId },
+        include: { address: true, role: true },
+      });
+
+      if (!user) throw new UserNotFoundError();
+
+      if (user.cognitoSubject === parameters.cognitoSubject) return user;
+
+      if (user.cognitoSubject) {
+        throw new CognitoIdentityConflictError(
+          'The local user is already linked to another Cognito identity.',
+        );
+      }
+
+      const existingLink = await database.user.findUnique({
+        where: { cognitoSubject: parameters.cognitoSubject },
+      });
+      if (existingLink && existingLink.id !== user.id) {
+        throw new CognitoIdentityConflictError(
+          'The Cognito identity is already linked to another user.',
+        );
+      }
+
+      try {
+        const updateResult = await database.user.updateMany({
+          where: { id: user.id, cognitoSubject: null },
+          data: { cognitoSubject: parameters.cognitoSubject },
+        });
+
+        if (updateResult.count === 0) {
+          const currentUser = await database.user.findUnique({
+            where: { id: user.id },
+            include: { address: true, role: true },
+          });
+
+          if (currentUser?.cognitoSubject === parameters.cognitoSubject) return currentUser;
+          throw new CognitoIdentityConflictError(
+            'The local user is already linked to another Cognito identity.',
+          );
+        }
+
+        const linkedUser = await database.user.findUnique({
+          where: { id: user.id },
+          include: { address: true, role: true },
+        });
+        if (!linkedUser) throw new UserNotFoundError();
+        return linkedUser;
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+          throw new CognitoIdentityConflictError(
+            'The Cognito identity is already linked to another user.',
+          );
+        }
+        throw error;
+      }
     });
   }
 
