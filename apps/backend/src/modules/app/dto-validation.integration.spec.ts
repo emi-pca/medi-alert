@@ -110,6 +110,23 @@ describe('DTO validation HTTP integration', () => {
       });
   });
 
+  it.each(['PARAMEDIC', 'DRIVER', 'ADMIN'])(
+    'rejects public %s registration roles before the controller executes',
+    async (roleType) => {
+      await request(server)
+        .post('/dto-probe/signup')
+        .send({
+          roleType,
+          email: 'user@example.com',
+          firstName: 'Ana',
+          lastName: 'Smith',
+          password: 'ValidPass1!',
+          phone: '+573001234567',
+        })
+        .expect(400);
+    },
+  );
+
   it('rejects unknown top-level and nested properties', async () => {
     await request(server)
       .post('/dto-probe/user-update')
@@ -117,7 +134,10 @@ describe('DTO validation HTTP integration', () => {
         firstName: 'Ana',
         lastName: 'Smith',
         phone: '+573001234567',
-        internalRole: 'ADMIN',
+        role: 'ADMIN',
+        status: 'ACTIVE',
+        cognitoSubject: 'cognito-subject',
+        passwordHash: 'hash-must-not-be-accepted',
         address: {
           addressLine: 'Main Street 1',
           city: 'Bogotá',

@@ -5,6 +5,7 @@ import {
   IsDefined,
   IsEmail,
   IsEnum,
+  IsIn,
   IsNotEmpty,
   IsPhoneNumber,
   IsString,
@@ -34,6 +35,7 @@ export class SignupParametersDto {
    */
   @IsDefined({ message: 'The role is required.' })
   @IsEnum(RoleType, { message: 'The role is invalid.' })
+  @IsIn([RoleType.PATIENT], { message: 'Public registration is limited to PATIENT.' })
   roleType: RoleType;
 
   /**
