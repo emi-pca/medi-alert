@@ -224,7 +224,9 @@ export class AuthenticationService {
     if (accessPayload.sub !== idPayload.sub) throw new UnauthorizedError();
 
     const user = await this.usersRepository.findByCognitoSubject(accessPayload.sub);
-    if (!user || user.status !== UserStatus.ACTIVE) throw new UnauthorizedError();
+    if (!user || user.status !== UserStatus.ACTIVE || user.deletedAt !== null) {
+      throw new UnauthorizedError();
+    }
 
     return token;
   }
@@ -262,6 +264,8 @@ export class AuthenticationService {
         );
 
     if (!user) throw new UnauthorizedError();
+
+    if (user.deletedAt !== null) throw new UnauthorizedError();
 
     if (user.status === UserStatus.INACTIVE) throw new InactiveUserError();
 

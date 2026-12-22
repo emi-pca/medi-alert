@@ -10,7 +10,9 @@ the local persisted session when `AUTH_PROVIDER=local`.
 `RolesGuard` is a reusable authorization guard. Routes declare their allowed
 persisted roles with `@Roles(...)`. The guard reads the role attached by
 `AuthenticatorGuard`; it never trusts a role supplied by Mobile or a token
-claim. Missing or mismatched role metadata returns `403 FORBIDDEN`.
+claim. A route without `@Roles(...)` has no role restriction and is allowed to
+continue after authentication; a route with required roles and no matching
+principal returns `403 FORBIDDEN`.
 
 Authentication and authorization failures remain distinct:
 
@@ -69,6 +71,7 @@ The authorization tests cover:
 - missing principal fail-closed behavior;
 - inactive and logically deleted users rejected by `AuthenticatorGuard` with
   `401 UNAUTHENTICATED`;
+- logically deleted users rejected during local login and local/Cognito refresh;
 - local session and resource ownership patterns using the authenticated user
   identifier rather than client-supplied identifiers.
 
@@ -79,7 +82,10 @@ Backend and does not change Mobile contracts or AWS provider behavior.
 
 - Authorization-focused guard and ownership tests: **11 passed**.
 - Isolated PostgreSQL HTTP authorization suite: **4/4 tests passed**.
-- Full Backend Jest suite: **16 suites passed, 122 tests passed**; three
+- The isolated suite validates `MAB40_DATABASE_URL` with the MAB-28 disposable
+  database guard and requires `MAB40_DATABASE_CONFIRMATION=YES` before fixture
+  cleanup.
+- Full Backend Jest suite: **16 suites passed, 124 tests passed**; three
   environment-dependent suites remain skipped by the default command.
 - Typecheck, lint, build, Prisma validation, and Prisma generation passed.
 - Lint retains two pre-existing line-length warnings outside this change.

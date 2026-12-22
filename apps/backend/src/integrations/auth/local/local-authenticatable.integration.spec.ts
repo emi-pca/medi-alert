@@ -118,6 +118,24 @@ describeIntegration('Local authentication PostgreSQL integration', () => {
     await database.user.update({ where: { id: ids.patient }, data: { status: UserStatus.ACTIVE } });
   });
 
+  it('rejects login and refresh for a logically deleted account', async () => {
+    const tokens = await authentication.signIn(
+      new DocumentAndPasswordCredential('CC', '6000000001', 'patient', 'PatientPass1!'),
+    );
+    await database.user.update({ where: { id: ids.patient }, data: { deletedAt: new Date() } });
+
+    await expect(
+      authentication.signIn(
+        new DocumentAndPasswordCredential('CC', '6000000001', 'patient', 'PatientPass1!'),
+      ),
+    ).rejects.toBeInstanceOf(InvalidCredentialsError);
+    await expect(
+      authentication.refreshToken({ username: '', refreshToken: tokens.refreshToken }),
+    ).rejects.toBeInstanceOf(RefreshTokenError);
+
+    await database.user.update({ where: { id: ids.patient }, data: { deletedAt: null } });
+  });
+
   it('validates access JWTs and rejects id tokens or tampered tokens', async () => {
     const tokens = await authentication.signIn(
       new DocumentAndPasswordCredential('CC', '6000000001', 'patient', 'PatientPass1!'),

@@ -13,6 +13,7 @@ import {
   hashLocalPassword,
 } from '@integrations/auth/local/local-authenticatable';
 import { configureApplication } from './main-configuration';
+import { validateDisposableDatabaseTarget } from './integrations/database/reset-guard';
 
 const loadModule = createRequire(__filename);
 
@@ -56,6 +57,13 @@ describeIntegration('MAB-40 authorization HTTP integration', () => {
     process.env.AUTH_PROVIDER = 'local';
     Object.entries(jwtConfig).forEach(([key, value]) => {
       process.env[key] = String(value);
+    });
+
+    validateDisposableDatabaseTarget({
+      environment: process.env.NODE_ENV,
+      databaseUrl: integrationDatabaseUrl,
+      confirmation: process.env.MAB40_DATABASE_CONFIRMATION,
+      confirmationName: 'MAB40_DATABASE_CONFIRMATION',
     });
 
     const { AppModule } = loadModule(

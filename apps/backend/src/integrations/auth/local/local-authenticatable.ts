@@ -62,7 +62,12 @@ export class LocalAuthenticatable implements Authenticatable {
       include: { role: true },
     });
 
-    if (!user || user.role.type !== credential.role.toUpperCase() || !user.passwordHash) {
+    if (
+      !user ||
+      user.role.type !== credential.role.toUpperCase() ||
+      !user.passwordHash ||
+      user.deletedAt !== null
+    ) {
       throw new InvalidCredentialsError();
     }
     if (user.status !== UserStatus.ACTIVE) throw new InvalidCredentialsError();
@@ -164,7 +169,9 @@ export class LocalAuthenticatable implements Authenticatable {
         },
       });
       if (updated.count !== 1) throw new RefreshTokenError();
-      if (session.user.status !== UserStatus.ACTIVE) throw new RefreshTokenError();
+      if (session.user.status !== UserStatus.ACTIVE || session.user.deletedAt !== null) {
+        throw new RefreshTokenError();
+      }
 
       return this.issueTokens(session.user.id, session.user.email, session.id, nextRefreshToken);
     });

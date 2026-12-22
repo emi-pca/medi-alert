@@ -28,7 +28,12 @@ const idPayload: AuthTokenPayload = {
   tokenUse: 'id',
 };
 
-function createService(user: { status: UserStatus } | null = { status: UserStatus.ACTIVE }) {
+function createService(
+  user: { status: UserStatus; deletedAt?: Date | null } | null = {
+    status: UserStatus.ACTIVE,
+    deletedAt: null,
+  },
+) {
   const refreshToken = jest.fn().mockResolvedValue(refreshedToken);
   const revoke = jest.fn().mockResolvedValue(undefined);
   const decode = jest
@@ -106,6 +111,36 @@ describe('AuthenticationService Cognito refresh', () => {
     await expect(
       service.refreshToken({ refreshToken: 'opaque-refresh-token' }),
     ).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+
+  it('rejects a refresh for a logically deleted linked user', async () => {
+    const { service } = createService({ status: UserStatus.ACTIVE, deletedAt: new Date() });
+
+    await expect(
+      service.refreshToken({ refreshToken: 'opaque-refresh-token' }),
+    ).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+
+  it('rejects Cognito login for a logically deleted user', async () => {
+    const signIn = jest.fn();
+    const userRepository = {
+      findByEmail: jest.fn().mockResolvedValue({
+        email: 'deleted@example.com',
+        status: UserStatus.ACTIVE,
+        deletedAt: new Date(),
+        role: { type: 'PATIENT' },
+      }),
+    };
+    const service = new AuthenticationService(
+      { signIn } as unknown as Authenticatable,
+      userRepository as never,
+      new ConfigService({ AUTH_PROVIDER: 'cognito' }),
+    );
+
+    await expect(
+      service.signIn({ email: 'deleted@example.com', password: 'ValidPass1!' } as never),
+    ).rejects.toBeInstanceOf(UnauthorizedError);
+    expect(signIn).not.toHaveBeenCalled();
   });
 
   it('revokes Cognito refresh tokens idempotently when sign-out repeats', async () => {
