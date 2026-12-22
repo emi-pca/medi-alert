@@ -9,6 +9,7 @@ import {
   IsString,
   Matches,
 } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export enum LocalDocumentTypeDto {
   CC = 'CC',
@@ -43,21 +44,25 @@ export class EmailAndPasswordCredentialDto {
    * normalized (e.g. lowercased and trimmed) by the application
    * before further processing.
    */
+  @ApiPropertyOptional({ enum: LocalDocumentTypeDto, example: LocalDocumentTypeDto.CC })
   @IsOptional()
   @IsEnum(LocalDocumentTypeDto, { message: 'Document type is invalid.' })
   documentType: LocalDocumentTypeDto;
 
+  @ApiPropertyOptional({ example: '1234567890', pattern: '^\\d+$' })
   @IsOptional()
   @IsString({ message: 'Document number must be a string.' })
   @IsNotEmpty({ message: 'Document number cannot be empty.' })
   @Matches(/^\d+$/, { message: 'Document number must contain only digits.' })
   documentNumber: string;
 
+  @ApiPropertyOptional({ enum: SignInRoleDto, example: SignInRoleDto.PATIENT })
   @IsOptional()
   @IsEnum(SignInRoleDto, { message: 'Role is invalid.' })
   role: SignInRoleDto;
 
   /** Legacy Cognito username accepted only when AUTH_PROVIDER=cognito. */
+  @ApiPropertyOptional({ example: 'patient@example.com', format: 'email' })
   @IsOptional()
   @IsEmail({}, { message: 'Email address must be valid.' })
   email?: string;
@@ -65,6 +70,7 @@ export class EmailAndPasswordCredentialDto {
   /**
    * The plaintext password provided by the user.
    */
+  @ApiProperty({ example: 'ValidPass1!', format: 'password' })
   @IsDefined({ message: 'Password is required.' })
   @IsString({ message: 'Password must be a string.' })
   @IsNotEmpty({ message: 'Password cannot be empty.' })

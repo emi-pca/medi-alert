@@ -12,6 +12,7 @@ import {
 } from 'class-validator';
 import { UpdateAddressParametersDto } from './index';
 import { Type } from 'class-transformer';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 /**
  * Data Transfer Object representing the parameters required to
@@ -21,6 +22,7 @@ export class UpdateUserParametersDto {
   /**
    * The user's address details.
    */
+  @ApiPropertyOptional({ type: () => UpdateAddressParametersDto })
   @IsOptional()
   @IsNotEmptyObject()
   @ValidateNested()
@@ -30,6 +32,7 @@ export class UpdateUserParametersDto {
   /**
    * The user's given first name.
    */
+  @ApiProperty({ example: 'Marcos' })
   @IsDefined({ message: 'First name is required.' })
   @IsString({ message: 'First name must be a string.' })
   @IsNotEmpty({ message: 'First name cannot be empty.' })
@@ -41,6 +44,7 @@ export class UpdateUserParametersDto {
   /**
    * The user's last name.
    */
+  @ApiProperty({ example: 'Patient' })
   @IsDefined({ message: 'Last name is required.' })
   @IsString({ message: 'Last name must be a string.' })
   @IsNotEmpty({ message: 'Last name cannot be empty.' })
@@ -52,6 +56,7 @@ export class UpdateUserParametersDto {
   /**
    * The user's phone number.
    */
+  @ApiProperty({ example: '+573001234567' })
   @IsDefined({ message: 'Phone is required.' })
   @IsString({ message: 'Phone must be a string.' })
   @IsNotEmpty({ message: 'Phone cannot be empty.' })

@@ -1,0 +1,1450 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/v1/auth/confirm-forgot-password": {
+      "post": {
+        "description": "Cognito only; disabled in local mode until a local recovery flow is delivered.",
+        "operationId": "AuthenticationController_confirmForgotPassword_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmForgotPasswordParametersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Password reset confirmed."
+          },
+          "400": {
+            "description": "MAB-35 error response (BAD_REQUEST).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "MAB-35 error response (UNAUTHORIZED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "MAB-35 error response (TOO_MANY_REQUESTS).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "MAB-35 error response (INTERNAL_SERVER_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Confirm a password reset",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/confirm-sign-up": {
+      "post": {
+        "description": "Cognito-only confirmation. Local public registration is disabled.",
+        "operationId": "AuthenticationController_confirmSignUp_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmSignUpParametersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Account confirmed."
+          },
+          "400": {
+            "description": "MAB-35 error response (BAD_REQUEST).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "MAB-35 error response (UNAUTHORIZED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MAB-35 error response (CONFLICT).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "MAB-35 error response (INTERNAL_SERVER_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Confirm a new account",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/forgot-password": {
+      "post": {
+        "description": "Cognito only; not advertised as functional in local mode.",
+        "operationId": "AuthenticationController_forgotPassword_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordParametersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Request accepted without disclosing account existence."
+          },
+          "400": {
+            "description": "MAB-35 error response (BAD_REQUEST).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "MAB-35 error response (UNAUTHORIZED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "MAB-35 error response (TOO_MANY_REQUESTS).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "MAB-35 error response (INTERNAL_SERVER_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Start password recovery",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/refresh-token": {
+      "post": {
+        "description": "Local mode rotates the opaque refresh token atomically. Cognito mode uses the provider refresh token and validates the renewed access/ID identity pair; an expired previous ID token is not required.",
+        "operationId": "AuthenticationController_refreshToken_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenParametersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationTokenResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "MAB-35 error response (BAD_REQUEST).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "MAB-35 error response (UNAUTHORIZED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "MAB-35 error response (INTERNAL_SERVER_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Refresh an authentication session",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/sign-out": {
+      "post": {
+        "description": "Local mode revokes the session represented by the access token and/or matching refresh token. Cognito requires a refresh token for provider revocation. The operation is idempotent only where the provider contract permits it.",
+        "operationId": "AuthenticationController_signOut_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignOutParametersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Session revoked."
+          },
+          "400": {
+            "description": "MAB-35 error response (BAD_REQUEST).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "MAB-35 error response (UNAUTHORIZED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "MAB-35 error response (INTERNAL_SERVER_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Sign out and revoke the current session",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/resend-confirmation-code": {
+      "post": {
+        "description": "Cognito only; local public registration is disabled.",
+        "operationId": "AuthenticationController_resendConfirmationCode_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendConfirmationCodeParametersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Request accepted."
+          },
+          "400": {
+            "description": "MAB-35 error response (BAD_REQUEST).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "MAB-35 error response (UNAUTHORIZED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "MAB-35 error response (TOO_MANY_REQUESTS).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "MAB-35 error response (INTERNAL_SERVER_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Resend account confirmation code",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/sign-in": {
+      "post": {
+        "description": "With AUTH_PROVIDER=local, send documentType, documentNumber, role (patient or paramedic), and password. With AUTH_PROVIDER=cognito, send email and password. The response contains separate accessToken and idToken fields; protected endpoints require accessToken only.",
+        "operationId": "AuthenticationController_signIn_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailAndPasswordCredentialDto"
+              },
+              "examples": {
+                "patient": {
+                  "summary": "Local patient",
+                  "value": {
+                    "documentType": "CC",
+                    "documentNumber": "1234567890",
+                    "role": "patient",
+                    "password": "ValidPass1!"
+                  }
+                },
+                "paramedic": {
+                  "summary": "Local paramedic",
+                  "value": {
+                    "documentType": "CC",
+                    "documentNumber": "9876543210",
+                    "role": "paramedic",
+                    "password": "ValidPass1!"
+                  }
+                },
+                "cognito": {
+                  "summary": "Cognito",
+                  "value": {
+                    "email": "patient@example.com",
+                    "password": "ValidPass1!"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "user": {
+                      "$ref": "#/components/schemas/UserResponseDto"
+                    },
+                    "token": {
+                      "$ref": "#/components/schemas/AuthenticationTokenResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "MAB-35 error response (BAD_REQUEST).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "MAB-35 error response (UNAUTHORIZED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MAB-35 error response (CONFLICT).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "MAB-35 error response (INTERNAL_SERVER_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sign in",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/sign-up": {
+      "post": {
+        "description": "Cognito-only public registration restricted to PATIENT. Local registration is disabled and must not be presented as functional to Mobile.",
+        "operationId": "AuthenticationController_signUp_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupParametersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Registration started; confirmation is still required."
+          },
+          "400": {
+            "description": "MAB-35 error response (BAD_REQUEST).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "MAB-35 error response (UNAUTHORIZED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MAB-35 error response (CONFLICT).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "MAB-35 error response (INTERNAL_SERVER_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Register a patient",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/kpis/kpis": {
+      "get": {
+        "description": "ADMIN role only. Requires a valid access token; ID tokens are not accepted.",
+        "operationId": "KPisController_retrieve_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KpiResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "MAB-35 error response (UNAUTHORIZED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MAB-35 error response (FORBIDDEN).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "MAB-35 error response (INTERNAL_SERVER_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Get session KPIs",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/users/me": {
+      "get": {
+        "description": "Identity, role, and account state are resolved from PostgreSQL for the authenticated access token. Do not send an ID token.",
+        "operationId": "UserController_findByEmail_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "MAB-35 error response (UNAUTHORIZED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MAB-35 error response (FORBIDDEN).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "MAB-35 error response (INTERNAL_SERVER_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Get the authenticated user",
+        "tags": [
+          "Users"
+        ]
+      },
+      "put": {
+        "description": "Updates only allowed profile fields. Roles, status, Cognito identity, credentials, and other privileged fields are not accepted.",
+        "operationId": "UserController_update_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserParametersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "MAB-35 error response (BAD_REQUEST).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "MAB-35 error response (UNAUTHORIZED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MAB-35 error response (FORBIDDEN).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "MAB-35 error response (INTERNAL_SERVER_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Update the authenticated user profile",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/api/v1/users/phone/registered": {
+      "get": {
+        "description": "All authenticated roles may call this endpoint. The response can reveal account existence; Mobile should use it only where the product flow requires it.",
+        "operationId": "UserController_isPhoneRegistered_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsPhoneRegisteredDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "message": "Phone is registered."
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "MAB-35 error response (BAD_REQUEST).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "MAB-35 error response (UNAUTHORIZED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MAB-35 error response (FORBIDDEN).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "MAB-35 error response (INTERNAL_SERVER_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Check phone registration",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/api/v1/users/status": {
+      "patch": {
+        "description": "ADMIN role only. The current implementation applies the operation to the authenticated administrator identity as defined by the existing controller contract.",
+        "operationId": "UserController_updateStatus_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "MAB-35 error response (BAD_REQUEST).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "MAB-35 error response (UNAUTHORIZED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MAB-35 error response (FORBIDDEN).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "MAB-35 error response (INTERNAL_SERVER_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Update a user status",
+        "tags": [
+          "Users"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "MediAlert Backend API",
+    "description": "MediAlert API contracts under /api/v1. Authentication uses the explicitly selected local or Cognito provider.",
+    "version": "1.0.0",
+    "contact": {}
+  },
+  "tags": [
+    {
+      "name": "Authentication",
+      "description": "Authentication and session lifecycle"
+    },
+    {
+      "name": "Users",
+      "description": "Authenticated user and profile operations"
+    },
+    {
+      "name": "Analytics",
+      "description": "Administrative analytics"
+    }
+  ],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "access-token": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http",
+        "description": "Access Token only."
+      }
+    },
+    "schemas": {
+      "UserResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "user-uuid"
+          },
+          "email": {
+            "type": "string",
+            "example": "patient@example.com",
+            "format": "email"
+          },
+          "firstName": {
+            "type": "string",
+            "example": "Marcos"
+          },
+          "lastName": {
+            "type": "string",
+            "example": "Patient"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+573001234567"
+          },
+          "roleType": {
+            "type": "string",
+            "enum": [
+              "PATIENT",
+              "PARAMEDIC",
+              "DRIVER",
+              "ADMIN"
+            ],
+            "example": "PATIENT"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "firstName",
+          "lastName",
+          "phone",
+          "roleType"
+        ]
+      },
+      "AuthenticationTokenResponseDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "example": "<jwt-access-token>"
+          },
+          "expiresIn": {
+            "type": "string",
+            "example": "2030-01-01T00:00:00.000Z",
+            "format": "date-time"
+          },
+          "idToken": {
+            "type": "string",
+            "example": "<jwt-id-token>"
+          },
+          "refreshToken": {
+            "type": "string",
+            "example": "<opaque-refresh-token>"
+          }
+        },
+        "required": [
+          "accessToken",
+          "expiresIn",
+          "idToken",
+          "refreshToken"
+        ]
+      },
+      "ConfirmForgotPasswordParametersDto": {
+        "type": "object",
+        "properties": {
+          "confirmationCode": {
+            "type": "string",
+            "example": "123456"
+          },
+          "email": {
+            "type": "string",
+            "example": "patient@example.com",
+            "format": "email"
+          },
+          "newPassword": {
+            "type": "string",
+            "example": "NewPass1!",
+            "format": "password"
+          }
+        },
+        "required": [
+          "confirmationCode",
+          "email",
+          "newPassword"
+        ]
+      },
+      "ApiErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 401
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "VALIDATION_ERROR",
+              "UNAUTHENTICATED",
+              "FORBIDDEN",
+              "RESOURCE_NOT_FOUND",
+              "CONFLICT",
+              "UNPROCESSABLE_ENTITY",
+              "RATE_LIMITED",
+              "INTERNAL_ERROR",
+              "INVALID_CREDENTIALS",
+              "ACCOUNT_NOT_CONFIRMED",
+              "REGISTRATION_CONFLICT",
+              "PATIENT_ALREADY_EXISTS",
+              "COGNITO_IDENTITY_CONFLICT"
+            ],
+            "example": "UNAUTHENTICATED"
+          },
+          "error": {
+            "type": "string",
+            "example": "Unauthorized"
+          },
+          "messages": {
+            "example": [
+              "Authentication is required."
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "statusCode",
+          "code",
+          "messages"
+        ]
+      },
+      "ConfirmSignUpParametersDto": {
+        "type": "object",
+        "properties": {
+          "confirmationCode": {
+            "type": "string",
+            "example": "123456"
+          },
+          "email": {
+            "type": "string",
+            "example": "patient@example.com",
+            "format": "email"
+          }
+        },
+        "required": [
+          "confirmationCode",
+          "email"
+        ]
+      },
+      "ForgotPasswordParametersDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "patient@example.com",
+            "format": "email"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "RefreshTokenParametersDto": {
+        "type": "object",
+        "properties": {
+          "idToken": {
+            "type": "string",
+            "example": "<id-token>",
+            "description": "Legacy-compatible Cognito field."
+          },
+          "refreshToken": {
+            "type": "string",
+            "example": "<opaque-refresh-token>",
+            "format": "password"
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "SignOutParametersDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "example": "<opaque-refresh-token>",
+            "format": "password"
+          }
+        }
+      },
+      "ResendConfirmationCodeParametersDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "patient@example.com",
+            "format": "email"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "EmailAndPasswordCredentialDto": {
+        "type": "object",
+        "properties": {
+          "documentType": {
+            "type": "string",
+            "enum": [
+              "CC",
+              "TI",
+              "CE",
+              "PPT"
+            ],
+            "example": "CC"
+          },
+          "documentNumber": {
+            "type": "string",
+            "example": "1234567890",
+            "pattern": "^\\d+$"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "patient",
+              "paramedic"
+            ],
+            "example": "patient"
+          },
+          "email": {
+            "type": "string",
+            "example": "patient@example.com",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "example": "ValidPass1!",
+            "format": "password"
+          }
+        },
+        "required": [
+          "password"
+        ]
+      },
+      "SignupParametersDto": {
+        "type": "object",
+        "properties": {
+          "roleType": {
+            "type": "string",
+            "enum": [
+              "PATIENT"
+            ],
+            "example": "PATIENT"
+          },
+          "email": {
+            "type": "string",
+            "example": "patient@example.com",
+            "format": "email"
+          },
+          "firstName": {
+            "type": "string",
+            "example": "Marcos"
+          },
+          "lastName": {
+            "type": "string",
+            "example": "Patient"
+          },
+          "password": {
+            "type": "string",
+            "example": "ValidPass1!",
+            "format": "password"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+573001234567"
+          }
+        },
+        "required": [
+          "roleType",
+          "email",
+          "firstName",
+          "lastName",
+          "password",
+          "phone"
+        ]
+      },
+      "InvalidSessionDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "example": 2
+          },
+          "maxLength": {
+            "type": "number",
+            "example": 120
+          },
+          "minLength": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "count",
+          "maxLength",
+          "minLength"
+        ]
+      },
+      "KpiResponseDto": {
+        "type": "object",
+        "properties": {
+          "avgSessionDurationSeconds": {
+            "type": "number",
+            "example": 42.5
+          },
+          "errorSessions": {
+            "type": "number",
+            "example": 2
+          },
+          "invalidSessions": {
+            "$ref": "#/components/schemas/InvalidSessionDto"
+          },
+          "totalSessions": {
+            "type": "number",
+            "example": 100
+          },
+          "validSessions": {
+            "type": "number",
+            "example": 98
+          }
+        },
+        "required": [
+          "avgSessionDurationSeconds",
+          "errorSessions",
+          "invalidSessions",
+          "totalSessions",
+          "validSessions"
+        ]
+      },
+      "AddressResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "address-uuid"
+          },
+          "addressLine": {
+            "type": "string",
+            "example": "123 Main Street"
+          },
+          "addressLine2": {
+            "type": "string",
+            "example": "Apartment 4B"
+          },
+          "city": {
+            "type": "string",
+            "example": "Bogota"
+          },
+          "countryCode": {
+            "type": "string",
+            "example": "CO"
+          },
+          "countryName": {
+            "type": "string",
+            "example": "Colombia"
+          },
+          "postalCode": {
+            "type": "string",
+            "example": "110111"
+          },
+          "provinceCode": {
+            "type": "string",
+            "example": "CUN"
+          },
+          "provinceName": {
+            "type": "string",
+            "example": "Cundinamarca"
+          }
+        },
+        "required": [
+          "id",
+          "addressLine",
+          "city",
+          "countryCode",
+          "countryName",
+          "provinceCode",
+          "provinceName"
+        ]
+      },
+      "IsPhoneRegisteredDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "+573001234567"
+          }
+        },
+        "required": [
+          "phone"
+        ]
+      },
+      "UpdateAddressParametersDto": {
+        "type": "object",
+        "properties": {
+          "addressLine": {
+            "type": "string",
+            "example": "123 Main Street"
+          },
+          "addressLine2": {
+            "type": "string",
+            "example": "Apartment 4B"
+          },
+          "city": {
+            "type": "string",
+            "example": "Bogota"
+          },
+          "countryCode": {
+            "type": "string",
+            "example": "CO"
+          },
+          "countryName": {
+            "type": "string",
+            "example": "Colombia"
+          },
+          "postalCode": {
+            "type": "string",
+            "example": "110111"
+          },
+          "provinceCode": {
+            "type": "string",
+            "example": "CUN"
+          },
+          "provinceName": {
+            "type": "string",
+            "example": "Cundinamarca"
+          }
+        },
+        "required": [
+          "addressLine",
+          "city",
+          "countryCode",
+          "countryName",
+          "provinceCode",
+          "provinceName"
+        ]
+      },
+      "UpdateUserParametersDto": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "$ref": "#/components/schemas/UpdateAddressParametersDto"
+          },
+          "firstName": {
+            "type": "string",
+            "example": "Marcos"
+          },
+          "lastName": {
+            "type": "string",
+            "example": "Patient"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+573001234567"
+          }
+        },
+        "required": [
+          "firstName",
+          "lastName",
+          "phone"
+        ]
+      },
+      "UpdateUserStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "INACTIVE",
+              "PENDING_PROVIDER_REGISTRATION",
+              "PENDING_CONFIRMATION"
+            ],
+            "example": "ACTIVE"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      }
+    }
+  }
+}

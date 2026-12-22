@@ -1,6 +1,7 @@
 // Copyright (c) 2026, MediAlert
 
 import { IsNotEmpty, IsOptional, IsString, Matches } from 'class-validator';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 
 /** Provider refresh token supplied when revoking a Cognito session. */
 export class SignOutParametersDto {
@@ -11,6 +12,7 @@ export class SignOutParametersDto {
    * can revoke a session using only its access-token session claim. Cognito
    * requires this field to perform provider-side revocation.
    */
+  @ApiPropertyOptional({ example: '<opaque-refresh-token>', format: 'password' })
   @IsOptional()
   @IsString({ message: 'Refresh token must be a string.' })
   @IsNotEmpty({ message: 'Refresh token cannot be empty.' })

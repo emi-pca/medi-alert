@@ -18,6 +18,8 @@ describe('validateConfiguration', () => {
     expect(validateConfiguration(validConfiguration)).toEqual({
       ...validConfiguration,
       PORT: 3001,
+      SWAGGER_ENABLED: true,
+      SWAGGER_PATH: 'docs',
     });
   });
 
@@ -55,6 +57,24 @@ describe('validateConfiguration', () => {
     const withoutProvider = { ...validConfiguration, AUTH_PROVIDER: undefined };
 
     expect(() => validateConfiguration(withoutProvider)).toThrow('AUTH_PROVIDER is required.');
+  });
+
+  it('disables Swagger by default in production and accepts explicit configuration', () => {
+    const production = validateConfiguration({ ...validConfiguration, NODE_ENV: 'production' });
+    expect(production.SWAGGER_ENABLED).toBe(false);
+
+    const configured = validateConfiguration({
+      ...validConfiguration,
+      SWAGGER_ENABLED: 'true',
+      SWAGGER_PATH: 'openapi',
+    });
+    expect(configured).toMatchObject({ SWAGGER_ENABLED: true, SWAGGER_PATH: 'openapi' });
+  });
+
+  it('rejects an invalid Swagger enabled value', () => {
+    expect(() => validateConfiguration({ ...validConfiguration, SWAGGER_ENABLED: 'yes' })).toThrow(
+      'SWAGGER_ENABLED must be true or false.',
+    );
   });
 
   it.each([
