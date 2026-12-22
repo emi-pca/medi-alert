@@ -1,6 +1,15 @@
 // Copyright (c) 2026, MediAlert
 
 import { Body, Controller, HttpCode, Post, Req } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiExtraModels,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+  getSchemaPath,
+} from '@nestjs/swagger';
 import type { Request } from 'express';
 import { AuthenticationService } from '../services/authentication.service';
 import {
@@ -18,6 +27,7 @@ import {
   SignInResponseDto,
   UserResponseDto,
 } from '../dtos/responses';
+import { ApiErrorResponses } from '../../../openapi/openapi';
 
 /**
  * HTTP controller responsible for handling authentication-related requests.
@@ -27,6 +37,8 @@ import {
  * {@link AuthenticationService}.
  */
 @Controller({ path: 'auth', version: '1' })
+@ApiTags('Authentication')
+@ApiExtraModels(UserResponseDto, AuthenticationTokenResponseDto)
 export class AuthenticationController {
   // MARK: - Constructor
 
@@ -70,6 +82,13 @@ export class AuthenticationController {
    */
   @HttpCode(204)
   @Post('confirm-forgot-password')
+  @ApiOperation({
+    summary: 'Confirm a password reset',
+    description: 'Cognito only; disabled in local mode until a local recovery flow is delivered.',
+  })
+  @ApiBody({ type: ConfirmForgotPasswordParametersDto })
+  @ApiResponse({ status: 204, description: 'Password reset confirmed.' })
+  @ApiErrorResponses(400, 401, 429, 500)
   async confirmForgotPassword(
     @Body() parameters: ConfirmForgotPasswordParametersDto,
   ): Promise<void> {
@@ -103,6 +122,13 @@ export class AuthenticationController {
    */
   @HttpCode(204)
   @Post('confirm-sign-up')
+  @ApiOperation({
+    summary: 'Confirm a new account',
+    description: 'Cognito-only confirmation. Local public registration is disabled.',
+  })
+  @ApiBody({ type: ConfirmSignUpParametersDto })
+  @ApiResponse({ status: 204, description: 'Account confirmed.' })
+  @ApiErrorResponses(400, 401, 409, 500)
   async confirmSignUp(@Body() parameters: ConfirmSignUpParametersDto): Promise<void> {
     await this.authenticationService.confirmSignUp(parameters);
   }
@@ -129,6 +155,16 @@ export class AuthenticationController {
    */
   @HttpCode(204)
   @Post('forgot-password')
+  @ApiOperation({
+    summary: 'Start password recovery',
+    description: 'Cognito only; not advertised as functional in local mode.',
+  })
+  @ApiBody({ type: ForgotPasswordParametersDto })
+  @ApiResponse({
+    status: 204,
+    description: 'Request accepted without disclosing account existence.',
+  })
+  @ApiErrorResponses(400, 401, 429, 500)
   async forgotPassword(@Body() parameters: ForgotPasswordParametersDto): Promise<void> {
     await this.authenticationService.forgotPassword(parameters);
   }
@@ -153,6 +189,17 @@ export class AuthenticationController {
    */
   @HttpCode(200)
   @Post('refresh-token')
+  @ApiOperation({
+    summary: 'Refresh an authentication session',
+    description: [
+      'Local mode rotates the opaque refresh token atomically. ',
+      'Cognito mode uses the provider refresh token and validates the renewed ',
+      'access/ID identity pair; an expired previous ID token is not required.',
+    ].join(''),
+  })
+  @ApiBody({ type: RefreshTokenParametersDto })
+  @ApiResponse({ status: 200, type: AuthenticationTokenResponseDto })
+  @ApiErrorResponses(400, 401, 500)
   async refreshToken(
     @Req() req: Request,
     @Body() parameters: RefreshTokenParametersDto,
@@ -164,6 +211,20 @@ export class AuthenticationController {
 
   @HttpCode(204)
   @Post('sign-out')
+  @ApiBearerAuth('access-token')
+  @ApiOperation({
+    summary: 'Sign out and revoke the current session',
+    description: [
+      'Local mode accepts either an Authorization Bearer access token, a body ',
+      'refreshToken, or both. When both are supplied they must belong to the ',
+      'same session before that single session is revoked. Cognito requires the ',
+      'body refreshToken; a Bearer access token alone cannot revoke the Cognito ',
+      'session. Revocation failures are not reported as successful logout.',
+    ].join(''),
+  })
+  @ApiBody({ type: SignOutParametersDto, required: false })
+  @ApiResponse({ status: 204, description: 'Session revoked.' })
+  @ApiErrorResponses(400, 401, 500)
   async signOut(@Req() req: Request, @Body() parameters?: SignOutParametersDto): Promise<void> {
     const authorization = req.headers.authorization ?? '';
     const accessToken = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
@@ -191,6 +252,13 @@ export class AuthenticationController {
    */
   @HttpCode(204)
   @Post('resend-confirmation-code')
+  @ApiOperation({
+    summary: 'Resend account confirmation code',
+    description: 'Cognito only; local public registration is disabled.',
+  })
+  @ApiBody({ type: ResendConfirmationCodeParametersDto })
+  @ApiResponse({ status: 204, description: 'Request accepted.' })
+  @ApiErrorResponses(400, 401, 429, 500)
   async resendConfirmationCode(
     @Body() parameters: ResendConfirmationCodeParametersDto,
   ): Promise<void> {
@@ -209,6 +277,54 @@ export class AuthenticationController {
    */
   @HttpCode(201)
   @Post('sign-in')
+  @ApiOperation({
+    summary: 'Sign in',
+    description: [
+      'With AUTH_PROVIDER=local, send documentType, documentNumber, role ',
+      '(patient or paramedic), and password. With AUTH_PROVIDER=cognito, send ',
+      'email and password. The response contains separate accessToken and ',
+      'idToken fields; protected endpoints require accessToken only.',
+    ].join(''),
+  })
+  @ApiBody({
+    type: EmailAndPasswordCredentialDto,
+    examples: {
+      patient: {
+        summary: 'Local patient',
+        value: {
+          documentType: 'CC',
+          documentNumber: '1234567890',
+          role: 'patient',
+          password: 'ValidPass1!',
+        },
+      },
+      paramedic: {
+        summary: 'Local paramedic',
+        value: {
+          documentType: 'CC',
+          documentNumber: '9876543210',
+          role: 'paramedic',
+          password: 'ValidPass1!',
+        },
+      },
+      cognito: {
+        summary: 'Cognito',
+        value: { email: 'patient@example.com', password: 'ValidPass1!' },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 201,
+    schema: {
+      type: 'object',
+      properties: {
+        user: { $ref: getSchemaPath(UserResponseDto) },
+        token: { $ref: getSchemaPath(AuthenticationTokenResponseDto) },
+      },
+      required: ['user', 'token'],
+    },
+  })
+  @ApiErrorResponses(400, 401, 409, 500)
   async signIn(@Body() credential: EmailAndPasswordCredentialDto): Promise<SignInResponseDto> {
     const response = await this.authenticationService.signIn(credential);
 
@@ -236,6 +352,19 @@ export class AuthenticationController {
    */
   @HttpCode(204)
   @Post('sign-up')
+  @ApiOperation({
+    summary: 'Register a patient',
+    description: [
+      'Cognito-only public registration restricted to PATIENT. Local registration ',
+      'is disabled and must not be presented as functional to Mobile.',
+    ].join(''),
+  })
+  @ApiBody({ type: SignupParametersDto })
+  @ApiResponse({
+    status: 204,
+    description: 'Registration started; confirmation is still required.',
+  })
+  @ApiErrorResponses(400, 401, 409, 500)
   async signUp(@Body() parameters: SignupParametersDto): Promise<void> {
     await this.authenticationService.signUp(parameters);
   }

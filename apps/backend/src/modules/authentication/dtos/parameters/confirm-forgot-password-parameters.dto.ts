@@ -1,6 +1,7 @@
 // Copyright (c) 2026, MediAlert
 
 import { IsEmail, IsDefined, IsNotEmpty, IsString, Matches } from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
 
 /**
  * Data Transfer Object representing the parameters required to
@@ -23,6 +24,7 @@ export class ConfirmForgotPasswordParametersDto {
    * This code is used to validate the password reset request and is
    * typically time-bound and single-use.
    */
+  @ApiProperty({ example: '123456' })
   @IsDefined({ message: 'Confirmation code is required.' })
   @IsString({ message: 'Confirmation code must be a string.' })
   @IsNotEmpty({ message: 'Confirmation code cannot be empty.' })
@@ -35,6 +37,7 @@ export class ConfirmForgotPasswordParametersDto {
    * This value must be a valid email format and is expected to be
    * normalized (e.g. lowercased and trimmed) before further processing.
    */
+  @ApiProperty({ example: 'patient@example.com', format: 'email' })
   @IsDefined({ message: 'Email address is required.' })
   @IsString({ message: 'Email address must be a string.' })
   @IsEmail(
@@ -55,6 +58,7 @@ export class ConfirmForgotPasswordParametersDto {
    * - contains at least one numeric digit,
    * - contains at least one special character.
    */
+  @ApiProperty({ example: 'NewPass1!', format: 'password' })
   @IsDefined({ message: 'The password is required.' })
   @IsString({ message: 'Password must be a string.' })
   @IsNotEmpty({ message: 'Password cannot be empty.' })

@@ -2,6 +2,7 @@
 
 import { RoleType, type User } from '@integrations/database';
 import { Body, Controller, Get, HttpCode, Patch, Put, Req, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { UserService } from '../service/user.service';
 import { AuthenticatorGuard } from '../guards/authenticator.guard';
@@ -13,6 +14,7 @@ import {
   UpdateUserStatusDto,
 } from '../dtos/parameters';
 import { UserResponseDto } from '../dtos/responses/user/user-response.dto';
+import { ApiErrorResponses } from '../../../openapi/openapi';
 
 type AuthenticatedRequest = Request & { user: User };
 
@@ -25,6 +27,8 @@ type AuthenticatedRequest = Request & { user: User };
  */
 @Controller({ path: 'users', version: '1' })
 @UseGuards(AuthenticatorGuard, RolesGuard)
+@ApiTags('Users')
+@ApiBearerAuth('access-token')
 export class UserController {
   // MARK: - Constructor
 
@@ -50,6 +54,15 @@ export class UserController {
   @Roles(RoleType.PATIENT, RoleType.PARAMEDIC, RoleType.DRIVER, RoleType.ADMIN)
   @HttpCode(200)
   @Get('me')
+  @ApiOperation({
+    summary: 'Get the authenticated user',
+    description: [
+      'Identity, role, and account state are resolved from PostgreSQL for the ',
+      'authenticated access token. Do not send an ID token.',
+    ].join(''),
+  })
+  @ApiResponse({ status: 200, type: UserResponseDto })
+  @ApiErrorResponses(401, 403, 500)
   async findByEmail(@Req() req: AuthenticatedRequest): Promise<UserResponseDto> {
     const user = req.user;
 
@@ -67,6 +80,17 @@ export class UserController {
   @Roles(RoleType.PATIENT, RoleType.PARAMEDIC, RoleType.DRIVER, RoleType.ADMIN)
   @HttpCode(200)
   @Get('phone/registered')
+  @ApiOperation({
+    summary: 'Check phone registration',
+    description: [
+      'All authenticated roles may call this endpoint. The response can reveal ',
+      'account existence; Mobile should use it only where the product flow ',
+      'requires it.',
+    ].join(''),
+  })
+  @ApiBody({ type: IsPhoneRegisteredDto })
+  @ApiResponse({ status: 200, schema: { example: { message: 'Phone is registered.' } } })
+  @ApiErrorResponses(400, 401, 403, 500)
   async isPhoneRegistered(@Body() body: IsPhoneRegisteredDto): Promise<{ message: string }> {
     return await this.userService.isPhoneRegistered(body.phone);
   }
@@ -81,6 +105,16 @@ export class UserController {
   @Roles(RoleType.PATIENT, RoleType.PARAMEDIC, RoleType.DRIVER, RoleType.ADMIN)
   @HttpCode(200)
   @Put('me')
+  @ApiOperation({
+    summary: 'Update the authenticated user profile',
+    description: [
+      'Updates only allowed profile fields. Roles, status, Cognito identity, ',
+      'credentials, and other privileged fields are not accepted.',
+    ].join(''),
+  })
+  @ApiBody({ type: UpdateUserParametersDto })
+  @ApiResponse({ status: 200, type: UserResponseDto })
+  @ApiErrorResponses(400, 401, 403, 500)
   async update(
     @Req() req: AuthenticatedRequest,
     @Body() body: UpdateUserParametersDto,
@@ -102,6 +136,17 @@ export class UserController {
   @Roles(RoleType.ADMIN)
   @HttpCode(200)
   @Patch('status')
+  @ApiOperation({
+    summary: 'Update a user status',
+    description: [
+      'ADMIN role only. The current implementation applies the operation to the ',
+      'authenticated administrator identity as defined by the existing controller ',
+      'contract.',
+    ].join(''),
+  })
+  @ApiBody({ type: UpdateUserStatusDto })
+  @ApiResponse({ status: 200, type: UserResponseDto })
+  @ApiErrorResponses(400, 401, 403, 500)
   async updateStatus(
     @Req() req: AuthenticatedRequest,
     @Body() body: UpdateUserStatusDto,

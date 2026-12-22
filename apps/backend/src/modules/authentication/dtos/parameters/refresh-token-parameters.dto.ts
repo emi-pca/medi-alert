@@ -1,6 +1,7 @@
 // Copyright (c) 2026, MediAlert
 
 import { IsDefined, IsNotEmpty, IsOptional, IsString, Matches } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 /**
  * Data Transfer Object representing the parameters required to
@@ -21,6 +22,7 @@ export class RefreshTokenParametersDto {
    * the provider-managed refresh token is sufficient. The field remains
    * optional to preserve the Mobile request contract.
    */
+  @ApiPropertyOptional({ example: '<id-token>', description: 'Legacy-compatible Cognito field.' })
   @IsOptional()
   @IsString({ message: 'ID token must be a string.' })
   @IsNotEmpty({ message: 'ID token cannot be empty.' })
@@ -33,6 +35,7 @@ export class RefreshTokenParametersDto {
    * This token is used to validate the session refresh request and is
    * typically time-bound and revocable.
    */
+  @ApiProperty({ example: '<opaque-refresh-token>', format: 'password' })
   @IsDefined({ message: 'Refresh token is required.' })
   @IsString({ message: 'Refresh token must be a string.' })
   @IsNotEmpty({ message: 'Refresh token cannot be empty.' })

@@ -14,6 +14,8 @@ export type AppConfiguration = {
   PORT: number;
   DATABASE_URL: string;
   AUTH_PROVIDER: 'local' | 'cognito';
+  SWAGGER_ENABLED: boolean;
+  SWAGGER_PATH: string;
   COGNITO_CLIENT_ID?: string;
   COGNITO_USER_POOL_ID?: string;
   COGNITO_CLIENT_SECRET?: string;
@@ -63,6 +65,12 @@ export function validateConfiguration(rawConfiguration: Record<string, unknown>)
     PORT: parsePort(rawConfiguration.PORT),
     DATABASE_URL: parseDatabaseUrl(rawConfiguration.DATABASE_URL),
     AUTH_PROVIDER: authProvider,
+    SWAGGER_ENABLED: parseBoolean(
+      rawConfiguration.SWAGGER_ENABLED,
+      environment !== 'production',
+      'SWAGGER_ENABLED',
+    ),
+    SWAGGER_PATH: optionalString(rawConfiguration.SWAGGER_PATH) ?? 'docs',
   };
 
   if (authProvider === 'local') {
@@ -155,4 +163,11 @@ function parsePositiveInteger(value: unknown, key: string): number {
   if (!Number.isInteger(parsed) || parsed <= 0)
     throw new Error(`${key} must be a positive integer.`);
   return parsed;
+}
+
+function parseBoolean(value: unknown, defaultValue: boolean, key: string): boolean {
+  if (value === undefined || value === null || value === '') return defaultValue;
+  if (value === true || value === 'true') return true;
+  if (value === false || value === 'false') return false;
+  throw new Error(`${key} must be true or false.`);
 }

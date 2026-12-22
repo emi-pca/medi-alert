@@ -1,6 +1,7 @@
 // Copyright (c) 2026, MediAlert
 
 import { RoleType } from '@prisma/client';
+import { ApiProperty } from '@nestjs/swagger';
 import {
   IsDefined,
   IsEmail,
@@ -33,6 +34,7 @@ export class SignupParametersDto {
    * The frontend sends this depending on the registration flow
    * (patient vs paramedic).
    */
+  @ApiProperty({ enum: [RoleType.PATIENT], example: RoleType.PATIENT })
   @IsDefined({ message: 'The role is required.' })
   @IsEnum(RoleType, { message: 'The role is invalid.' })
   @IsIn([RoleType.PATIENT], { message: 'Public registration is limited to PATIENT.' })
@@ -44,6 +46,7 @@ export class SignupParametersDto {
    * This value must be a valid email format and is expected to be
    * normalized (e.g. lowercased and trimmed) before further processing.
    */
+  @ApiProperty({ example: 'patient@example.com', format: 'email' })
   @IsDefined({ message: 'Email address is required.' })
   @IsString({ message: 'Email address must be a string.' })
   @IsEmail(
@@ -61,6 +64,7 @@ export class SignupParametersDto {
    * and may be stored or further processed by the application
    * after successful sign-up.
    */
+  @ApiProperty({ example: 'Marcos' })
   @IsDefined({ message: 'The first name is required.' })
   @IsString({ message: 'The first name must be a string.' })
   @IsNotEmpty({ message: 'The first name cannot be empty.' })
@@ -76,6 +80,7 @@ export class SignupParametersDto {
    * and may be stored or further processed by the application
    * after successful sign-up.
    */
+  @ApiProperty({ example: 'Patient' })
   @IsDefined({ message: 'The last name is required.' })
   @IsString({ message: 'The last name must be a string.' })
   @IsNotEmpty({ message: 'The last name cannot be empty.' })
@@ -97,6 +102,7 @@ export class SignupParametersDto {
    * This value is highly sensitive and must never be logged,
    * persisted, or returned in any response.
    */
+  @ApiProperty({ example: 'ValidPass1!', format: 'password' })
   @IsDefined({ message: 'The password is required.' })
   @IsString({ message: 'Password must be a string.' })
   @IsNotEmpty({ message: 'Password cannot be empty.' })
@@ -113,6 +119,7 @@ export class SignupParametersDto {
    * for account recovery, verification, or multi-factor
    * authentication flows.
    */
+  @ApiProperty({ example: '+573001234567' })
   @IsDefined({ message: 'The phone number is required.' })
   @IsString({ message: 'Phone number must be a string.' })
   @IsNotEmpty({ message: 'Phone number cannot be empty.' })
