@@ -116,7 +116,12 @@ export class AuthenticationService {
 
     if (!user) throw new UserNotFoundError();
     if (user.status === UserStatus.ACTIVE) return;
-    if (user.status !== UserStatus.PENDING_CONFIRMATION || !user.cognitoSubject) {
+    if (
+      user.status !== UserStatus.PENDING_CONFIRMATION ||
+      !user.cognitoSubject ||
+      !user.providerRegistrationStartedAt ||
+      (user as typeof user & { role: { type: RoleType } }).role.type !== RoleType.PATIENT
+    ) {
       throw new UnauthorizedError();
     }
 
@@ -134,11 +139,18 @@ export class AuthenticationService {
       user.id,
       UserStatus.PENDING_CONFIRMATION,
       UserStatus.ACTIVE,
+      RoleType.PATIENT,
+      user.cognitoSubject,
     );
     if (transitioned) return;
 
     const currentUser = await this.usersRepository.findByEmail(parameters.email);
-    if (currentUser?.status === UserStatus.ACTIVE) return;
+    if (
+      currentUser?.status === UserStatus.ACTIVE &&
+      currentUser.deletedAt === null &&
+      currentUser.cognitoSubject === user.cognitoSubject
+    )
+      return;
     throw new SignUpError('The account could not be activated after confirmation.');
   }
 
@@ -296,6 +308,7 @@ export class AuthenticationService {
       if (user.status === UserStatus.PENDING_CONFIRMATION) {
         throw new PendingUserConfirmationError();
       }
+      if (user.status !== UserStatus.ACTIVE) throw new UnauthorizedError();
       return { user, token };
     }
 
@@ -310,6 +323,7 @@ export class AuthenticationService {
     if (user.deletedAt !== null) throw new UnauthorizedError();
     if (user.status === UserStatus.INACTIVE) throw new InactiveUserError();
     if (user.status === UserStatus.PENDING_CONFIRMATION) throw new PendingUserConfirmationError();
+    if (user.status !== UserStatus.ACTIVE) throw new UnauthorizedError();
 
     const userWithRole = user as typeof user & { role: { type: RoleType } };
     if (String(userWithRole.role.type).toLowerCase() !== String(credential.role)) {
@@ -406,11 +420,15 @@ export class AuthenticationService {
         throw new UserAlreadyRegisteredError('The user already exists');
 
       if (existingUser.status === UserStatus.PENDING_CONFIRMATION) {
+        if (!existingUser.cognitoSubject || !existingUser.providerRegistrationStartedAt) {
+          throw new UnauthorizedError();
+        }
         await this.authenticatable.resendConfirmationCode(email);
         return;
       }
 
       if (existingUser.status === UserStatus.PENDING_PROVIDER_REGISTRATION) {
+        if (!existingUser.providerRegistrationStartedAt) throw new UnauthorizedError();
         await this.completeProviderRegistration(existingUser.id, email, parameters.password, true);
         return;
       }
@@ -489,6 +507,8 @@ export class AuthenticationService {
       userId,
       UserStatus.PENDING_PROVIDER_REGISTRATION,
       UserStatus.PENDING_CONFIRMATION,
+      RoleType.PATIENT,
+      cognitoSubject!,
     );
     if (transitioned) return;
 

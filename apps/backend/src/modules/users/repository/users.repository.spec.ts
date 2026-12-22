@@ -10,24 +10,30 @@ import {
 type Row = Record<string, unknown>;
 
 function createDatabase(rows: { users: Row[] }) {
+  const matches = (row: Row, where: Row) =>
+    Object.entries(where).every(([key, value]) => {
+      if (key === 'role' && value && typeof value === 'object' && 'is' in value) {
+        return (
+          (row.role as { type?: RoleType } | undefined)?.type ===
+          (value as { is: { type: RoleType } }).is.type
+        );
+      }
+      if (value && typeof value === 'object' && 'not' in value) {
+        return row[key] !== value.not;
+      }
+      return row[key] === value;
+    });
   const findUnique = jest.fn(({ where }: { where: Row }) =>
-    Promise.resolve(
-      rows.users.find((row) => Object.entries(where).every(([key, value]) => row[key] === value)) ??
-        null,
-    ),
+    Promise.resolve(rows.users.find((row) => matches(row, where)) ?? null),
   );
   const update = jest.fn(({ where, data }: { where: Row; data: Row }) => {
-    const row = rows.users.find((candidate) =>
-      Object.entries(where).every(([key, value]) => candidate[key] === value),
-    );
+    const row = rows.users.find((candidate) => matches(candidate, where));
     if (!row) throw new Error('User was not found.');
     Object.assign(row, data);
     return Promise.resolve(row);
   });
   const updateMany = jest.fn(({ where, data }: { where: Row; data: Row }) => {
-    const row = rows.users.find((candidate) =>
-      Object.entries(where).every(([key, value]) => candidate[key] === value),
-    );
+    const row = rows.users.find((candidate) => matches(candidate, where));
     if (!row) return Promise.resolve({ count: 0 });
     Object.assign(row, data);
     return Promise.resolve({ count: 1 });
@@ -47,6 +53,7 @@ function user(id: string, overrides: Row = {}): Row {
     id,
     email: `${id}@example.com`,
     cognitoSubject: null,
+    providerRegistrationStartedAt: new Date(),
     deletedAt: null,
     status: UserStatus.ACTIVE,
     role: { type: RoleType.PATIENT },
@@ -94,7 +101,14 @@ describe('UsersRepository Cognito identity linking', () => {
   });
 
   it('allows only the provisioning transitions owned by MAB-42', async () => {
-    const rows = { users: [user('target', { status: UserStatus.PENDING_PROVIDER_REGISTRATION })] };
+    const rows = {
+      users: [
+        user('target', {
+          status: UserStatus.PENDING_PROVIDER_REGISTRATION,
+          cognitoSubject: 'target-subject',
+        }),
+      ],
+    };
     const database = createDatabase(rows);
     const repository = new UsersRepository(database as never);
 
@@ -103,6 +117,8 @@ describe('UsersRepository Cognito identity linking', () => {
         'target',
         UserStatus.PENDING_PROVIDER_REGISTRATION,
         UserStatus.PENDING_CONFIRMATION,
+        RoleType.PATIENT,
+        'target-subject',
       ),
     ).resolves.toBe(true);
     await expect(
@@ -110,6 +126,8 @@ describe('UsersRepository Cognito identity linking', () => {
         'target',
         UserStatus.PENDING_PROVIDER_REGISTRATION,
         UserStatus.PENDING_CONFIRMATION,
+        RoleType.PATIENT,
+        'target-subject',
       ),
     ).resolves.toBe(false);
     await expect(
@@ -117,6 +135,8 @@ describe('UsersRepository Cognito identity linking', () => {
         'target',
         UserStatus.ACTIVE,
         UserStatus.PENDING_PROVIDER_REGISTRATION,
+        RoleType.PATIENT,
+        'target-subject',
       ),
     ).rejects.toThrow('Invalid provisioning status transition.');
   });

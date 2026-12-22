@@ -398,6 +398,8 @@ describe('AuthenticationService public registration policy', () => {
       'new-user',
       UserStatus.PENDING_PROVIDER_REGISTRATION,
       UserStatus.PENDING_CONFIRMATION,
+      RoleType.PATIENT,
+      'cognito-subject',
     );
   });
 });
@@ -432,6 +434,7 @@ describe('AuthenticationService provisioning recovery', () => {
         id: 'pending-user',
         status: UserStatus.PENDING_PROVIDER_REGISTRATION,
         deletedAt: null,
+        providerRegistrationStartedAt: new Date(),
         role: { type: RoleType.PATIENT },
       }),
       isPhoneRegistered: jest.fn().mockResolvedValue(true),
@@ -470,6 +473,8 @@ describe('AuthenticationService provisioning recovery', () => {
       'pending-user',
       UserStatus.PENDING_PROVIDER_REGISTRATION,
       UserStatus.PENDING_CONFIRMATION,
+      RoleType.PATIENT,
+      accessPayload.sub,
     );
   });
 
@@ -497,7 +502,7 @@ describe('AuthenticationService provisioning recovery', () => {
     expect(usersRepository.linkVerifiedCognitoSubject).not.toHaveBeenCalled();
   });
 
-  it('recovers a provider-pending account without linking by email', async () => {
+  it('leaves provider retries pending when registration evidence is absent', async () => {
     const signUp = jest.fn().mockRejectedValue(new UserAlreadyRegisteredError());
     const signIn = jest.fn().mockRejectedValue(new UserIsNotConfirmedError());
     const resendConfirmationCode = jest.fn().mockResolvedValue(undefined);
@@ -513,6 +518,7 @@ describe('AuthenticationService provisioning recovery', () => {
         id: 'pending-user',
         status: UserStatus.PENDING_PROVIDER_REGISTRATION,
         deletedAt: null,
+        providerRegistrationStartedAt: null,
         role: { type: RoleType.PATIENT },
       }),
       isPhoneRegistered: jest.fn().mockResolvedValue(true),
@@ -525,8 +531,9 @@ describe('AuthenticationService provisioning recovery', () => {
       new ConfigService({ AUTH_PROVIDER: 'cognito' }),
     );
 
-    await expect(service.signUp(parameters)).resolves.toBeUndefined();
-    expect(resendConfirmationCode).toHaveBeenCalledWith(parameters.email);
+    await expect(service.signUp(parameters)).rejects.toBeInstanceOf(UnauthorizedError);
+    expect(signIn).not.toHaveBeenCalled();
+    expect(resendConfirmationCode).not.toHaveBeenCalled();
     expect(linkVerifiedCognitoSubject).not.toHaveBeenCalled();
     expect(transitionProvisioningStatus).not.toHaveBeenCalled();
   });
@@ -557,6 +564,8 @@ describe('AuthenticationService confirmation transitions', () => {
           id: 'pending-user',
           status: UserStatus.PENDING_CONFIRMATION,
           cognitoSubject: 'subject-1',
+          providerRegistrationStartedAt: new Date(),
+          role: { type: RoleType.PATIENT },
         }),
         transitionProvisioningStatus,
       } as never,
@@ -571,6 +580,8 @@ describe('AuthenticationService confirmation transitions', () => {
       'pending-user',
       UserStatus.PENDING_CONFIRMATION,
       UserStatus.ACTIVE,
+      RoleType.PATIENT,
+      'subject-1',
     );
   });
 
@@ -582,12 +593,16 @@ describe('AuthenticationService confirmation transitions', () => {
         id: 'pending-user',
         status: UserStatus.PENDING_CONFIRMATION,
         cognitoSubject: 'subject-1',
+        providerRegistrationStartedAt: new Date(),
+        role: { type: RoleType.PATIENT },
       })
       .mockResolvedValueOnce({
         id: 'pending-user',
         status: UserStatus.ACTIVE,
         cognitoSubject: 'subject-1',
         deletedAt: null,
+        providerRegistrationStartedAt: new Date(),
+        role: { type: RoleType.PATIENT },
       });
     const transitionProvisioningStatus = jest.fn().mockResolvedValue(false);
     const service = new AuthenticationService(
@@ -614,6 +629,8 @@ describe('AuthenticationService confirmation transitions', () => {
           id: 'pending-user',
           status: UserStatus.PENDING_CONFIRMATION,
           cognitoSubject: 'subject-1',
+          providerRegistrationStartedAt: new Date(),
+          role: { type: RoleType.PATIENT },
         }),
         transitionProvisioningStatus,
       } as never,
@@ -636,6 +653,8 @@ describe('AuthenticationService confirmation transitions', () => {
           id: 'pending-user',
           status: UserStatus.PENDING_CONFIRMATION,
           cognitoSubject: 'subject-1',
+          providerRegistrationStartedAt: null,
+          role: { type: RoleType.PATIENT },
         }),
         transitionProvisioningStatus,
       } as never,
@@ -657,6 +676,8 @@ describe('AuthenticationService confirmation transitions', () => {
           id: 'pending-user',
           status: UserStatus.PENDING_CONFIRMATION,
           cognitoSubject: null,
+          providerRegistrationStartedAt: new Date(),
+          role: { type: RoleType.PATIENT },
         }),
       } as never,
       new ConfigService({ AUTH_PROVIDER: 'cognito' }),

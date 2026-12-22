@@ -113,6 +113,7 @@ export class UsersRepository {
         firstName: parameters.firstName,
         lastName: parameters.lastName,
         phone: parameters.phone,
+        providerRegistrationStartedAt: new Date(),
         status: UserStatus.PENDING_PROVIDER_REGISTRATION,
         role: {
           connect: {
@@ -267,6 +268,8 @@ export class UsersRepository {
     if (
       user.deletedAt !== null ||
       user.status !== UserStatus.PENDING_PROVIDER_REGISTRATION ||
+      user.providerRegistrationStartedAt === null ||
+      user.role.type !== RoleType.PATIENT ||
       user.email !== parameters.registrationEmail
     ) {
       throw new CognitoIdentityConflictError(
@@ -287,6 +290,8 @@ export class UsersRepository {
           email: parameters.registrationEmail,
           status: UserStatus.PENDING_PROVIDER_REGISTRATION,
           deletedAt: null,
+          providerRegistrationStartedAt: { not: null },
+          role: { is: { type: RoleType.PATIENT } },
           cognitoSubject: null,
         },
         data: { cognitoSubject: parameters.cognitoSubject },
@@ -457,6 +462,8 @@ export class UsersRepository {
     userId: string,
     from: UserStatus,
     to: UserStatus,
+    roleType: RoleType,
+    expectedCognitoSubject: string,
   ): Promise<boolean> {
     const validTransition =
       (from === UserStatus.PENDING_PROVIDER_REGISTRATION &&
@@ -466,7 +473,14 @@ export class UsersRepository {
     if (!validTransition) throw new Error('Invalid provisioning status transition.');
 
     const result = await this.database.user.updateMany({
-      where: { id: userId, status: from, deletedAt: null },
+      where: {
+        id: userId,
+        status: from,
+        deletedAt: null,
+        cognitoSubject: expectedCognitoSubject,
+        providerRegistrationStartedAt: { not: null },
+        role: { is: { type: roleType } },
+      },
       data: { status: to },
     });
 

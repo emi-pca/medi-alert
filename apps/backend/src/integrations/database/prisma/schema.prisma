@@ -58,6 +58,8 @@ model User {
     passwordHash      String?
     phone             String     @unique
     profilePictureUrl String?
+    // Set only when the backend creates a controlled provider-registration attempt.
+    providerRegistrationStartedAt DateTime?
     status            UserStatus
     updatedAt         DateTime   @updatedAt
 

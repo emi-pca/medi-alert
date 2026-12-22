@@ -52,6 +52,7 @@ describeIntegration('MAB-42 PostgreSQL reconciliation integration', () => {
           lastName: 'First',
           phone: '+57000004201',
           status: UserStatus.PENDING_PROVIDER_REGISTRATION,
+          providerRegistrationStartedAt: new Date(),
           roleId: patientRole.id,
         },
         {
@@ -61,6 +62,7 @@ describeIntegration('MAB-42 PostgreSQL reconciliation integration', () => {
           lastName: 'Second',
           phone: '+57000004202',
           status: UserStatus.PENDING_PROVIDER_REGISTRATION,
+          providerRegistrationStartedAt: new Date(),
           roleId: patientRole.id,
         },
         {
@@ -70,6 +72,7 @@ describeIntegration('MAB-42 PostgreSQL reconciliation integration', () => {
           lastName: 'LinkFirst',
           phone: '+57000004203',
           status: UserStatus.PENDING_PROVIDER_REGISTRATION,
+          providerRegistrationStartedAt: new Date(),
           roleId: patientRole.id,
         },
         {
@@ -79,6 +82,7 @@ describeIntegration('MAB-42 PostgreSQL reconciliation integration', () => {
           lastName: 'LinkSecond',
           phone: '+57000004204',
           status: UserStatus.PENDING_PROVIDER_REGISTRATION,
+          providerRegistrationStartedAt: new Date(),
           roleId: patientRole.id,
         },
         {
@@ -111,16 +115,24 @@ describeIntegration('MAB-42 PostgreSQL reconciliation integration', () => {
   });
 
   it('allows one concurrent provisioning transition and preserves the final state', async () => {
+    await database.user.update({
+      where: { id: ids.first },
+      data: { cognitoSubject: 'mab42-first-subject' },
+    });
     const results = await Promise.all([
       repository.transitionProvisioningStatus(
         ids.first,
         UserStatus.PENDING_PROVIDER_REGISTRATION,
         UserStatus.PENDING_CONFIRMATION,
+        RoleType.PATIENT,
+        'mab42-first-subject',
       ),
       repository.transitionProvisioningStatus(
         ids.first,
         UserStatus.PENDING_PROVIDER_REGISTRATION,
         UserStatus.PENDING_CONFIRMATION,
+        RoleType.PATIENT,
+        'mab42-first-subject',
       ),
     ]);
 
@@ -167,10 +179,16 @@ describeIntegration('MAB-42 PostgreSQL reconciliation integration', () => {
   });
 
   it('allows one concurrent confirmation transition and activates only once', async () => {
+    await database.user.update({
+      where: { id: ids.second },
+      data: { cognitoSubject: 'mab42-second-subject' },
+    });
     await repository.transitionProvisioningStatus(
       ids.second,
       UserStatus.PENDING_PROVIDER_REGISTRATION,
       UserStatus.PENDING_CONFIRMATION,
+      RoleType.PATIENT,
+      'mab42-second-subject',
     );
 
     const results = await Promise.all([
@@ -178,11 +196,15 @@ describeIntegration('MAB-42 PostgreSQL reconciliation integration', () => {
         ids.second,
         UserStatus.PENDING_CONFIRMATION,
         UserStatus.ACTIVE,
+        RoleType.PATIENT,
+        'mab42-second-subject',
       ),
       repository.transitionProvisioningStatus(
         ids.second,
         UserStatus.PENDING_CONFIRMATION,
         UserStatus.ACTIVE,
+        RoleType.PATIENT,
+        'mab42-second-subject',
       ),
     ]);
 
@@ -198,6 +220,8 @@ describeIntegration('MAB-42 PostgreSQL reconciliation integration', () => {
         ids.inactive,
         UserStatus.PENDING_CONFIRMATION,
         UserStatus.ACTIVE,
+        RoleType.PATIENT,
+        'inactive-subject',
       ),
     ).resolves.toBe(false);
     await expect(
@@ -205,6 +229,8 @@ describeIntegration('MAB-42 PostgreSQL reconciliation integration', () => {
         ids.deleted,
         UserStatus.PENDING_CONFIRMATION,
         UserStatus.ACTIVE,
+        RoleType.PATIENT,
+        'deleted-subject',
       ),
     ).resolves.toBe(false);
   });
