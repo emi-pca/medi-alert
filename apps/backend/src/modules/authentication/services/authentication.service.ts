@@ -345,8 +345,13 @@ export class AuthenticationService {
    * @throws An error when provider sign-up or database storage fails.
    */
   async signUp(parameters: SignupParametersDto): Promise<void> {
-    if (parameters.roleType === RoleType.ADMIN) {
-      throw new UnauthorizedError('Public registration does not allow ADMIN role.');
+    const provider = this.config.getOrThrow<'local' | 'cognito'>('AUTH_PROVIDER');
+    if (provider === 'local') {
+      throw new UnauthorizedError('Public registration is disabled in local mode.');
+    }
+
+    if (parameters.roleType !== RoleType.PATIENT) {
+      throw new UnauthorizedError('Public registration is limited to PATIENT.');
     }
 
     const email = parameters.email.trim().toLowerCase();
@@ -357,6 +362,13 @@ export class AuthenticationService {
     ]);
 
     if (existingUser) {
+      const existingUserWithRole = existingUser as typeof existingUser & {
+        role?: { type: RoleType } | null;
+      };
+      if (existingUserWithRole.role?.type !== RoleType.PATIENT) {
+        throw new UnauthorizedError('Public registration is limited to PATIENT.');
+      }
+
       if (existingUser.status === UserStatus.ACTIVE)
         throw new UserAlreadyRegisteredError('The user already exists');
 

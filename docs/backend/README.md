@@ -16,6 +16,9 @@ For MAB-43 logout and session revocation behavior, see
 For MAB-40 authorization guards and the role matrix, see
 [`mab-40-authorization.md`](mab-40-authorization.md).
 
+For MAB-41 public registration policy, see
+[`mab-41-registration-policy.md`](mab-41-registration-policy.md).
+
 API backend construida con NestJS para la gestión de usuarios, autenticación, emergencias, personal paramédico y operación de ambulancias.
 
 ## Requisitos

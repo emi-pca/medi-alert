@@ -1,7 +1,7 @@
 // Copyright (c) 2026, MediAlert
 
 import { ConfigService } from '@nestjs/config';
-import { UserStatus } from '@integrations/database';
+import { RoleType, UserStatus } from '@integrations/database';
 import type { AuthToken, AuthTokenPayload, Authenticatable } from '@integrations/auth';
 import { DecodeTokenError } from '@integrations/auth';
 import { AuthenticationService } from './authentication.service';
@@ -209,5 +209,94 @@ describe('AuthenticationService local logout', () => {
     );
     expect(revokeBySessionId).toHaveBeenCalledWith('session-a', 'refresh-session-b');
     expect(revokeRefreshToken).not.toHaveBeenCalled();
+  });
+});
+
+describe('AuthenticationService public registration policy', () => {
+  const parameters = {
+    roleType: RoleType.PATIENT,
+    email: 'new-patient@example.com',
+    firstName: 'New',
+    lastName: 'Patient',
+    password: 'ValidPass1!',
+    phone: '+57000000001',
+  };
+
+  function createRegistrationService(provider: 'local' | 'cognito') {
+    const signUp = jest.fn().mockResolvedValue(undefined);
+    const resendConfirmationCode = jest.fn().mockResolvedValue(undefined);
+    const authenticatable = {
+      signUp,
+      resendConfirmationCode,
+    } as unknown as Authenticatable;
+    const usersRepository = {
+      findByEmail: jest.fn().mockResolvedValue(null),
+      isPhoneRegistered: jest.fn().mockResolvedValue(false),
+      create: jest.fn().mockResolvedValue({ id: 'new-user' }),
+      updateStatus: jest.fn().mockResolvedValue(undefined),
+    };
+    const service = new AuthenticationService(
+      authenticatable,
+      usersRepository as never,
+      new ConfigService({ AUTH_PROVIDER: provider }),
+    );
+
+    return { service, signUp, resendConfirmationCode, usersRepository };
+  }
+
+  it('rejects local registration before touching PostgreSQL or the provider', async () => {
+    const { service, signUp, usersRepository } = createRegistrationService('local');
+
+    await expect(service.signUp(parameters)).rejects.toBeInstanceOf(UnauthorizedError);
+    expect(usersRepository.findByEmail).not.toHaveBeenCalled();
+    expect(usersRepository.create).not.toHaveBeenCalled();
+    expect(signUp).not.toHaveBeenCalled();
+  });
+
+  it.each([RoleType.PARAMEDIC, RoleType.DRIVER, RoleType.ADMIN])(
+    'rejects public %s registration before persistence or Cognito',
+    async (roleType) => {
+      const { service, signUp, usersRepository } = createRegistrationService('cognito');
+
+      await expect(service.signUp({ ...parameters, roleType })).rejects.toBeInstanceOf(
+        UnauthorizedError,
+      );
+      expect(usersRepository.findByEmail).not.toHaveBeenCalled();
+      expect(usersRepository.create).not.toHaveBeenCalled();
+      expect(signUp).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([RoleType.PARAMEDIC, RoleType.DRIVER, RoleType.ADMIN])(
+    'rejects a PATIENT registration request for a pending %s account before Cognito',
+    async (roleType) => {
+      const { service, signUp, resendConfirmationCode, usersRepository } =
+        createRegistrationService('cognito');
+      usersRepository.findByEmail.mockResolvedValue({
+        id: 'existing-user',
+        status: UserStatus.PENDING_CONFIRMATION,
+        deletedAt: null,
+        role: { type: roleType },
+      });
+
+      await expect(service.signUp(parameters)).rejects.toBeInstanceOf(UnauthorizedError);
+      expect(signUp).not.toHaveBeenCalled();
+      expect(resendConfirmationCode).not.toHaveBeenCalled();
+      expect(usersRepository.create).not.toHaveBeenCalled();
+      expect(usersRepository.updateStatus).not.toHaveBeenCalled();
+    },
+  );
+
+  it('allows only a patient registration through the controlled Cognito flow', async () => {
+    const { service, signUp, usersRepository } = createRegistrationService('cognito');
+
+    await expect(service.signUp(parameters)).resolves.toBeUndefined();
+    expect(usersRepository.create).toHaveBeenCalledWith(
+      expect.objectContaining({ roleType: RoleType.PATIENT }),
+    );
+    expect(signUp).toHaveBeenCalledWith({
+      username: parameters.email,
+      password: parameters.password,
+    });
   });
 });
