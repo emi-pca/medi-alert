@@ -130,7 +130,7 @@ export class AuthenticationService {
    * @returns A simplified payload containing expiration and username (email).
    */
   async decode(accessToken: string): Promise<AccessTokenPayload> {
-    const payload = await this.authenticatable.decode(accessToken);
+    const payload = await this.authenticatable.decode(accessToken, 'access');
 
     return {
       sub: payload.sub,
@@ -212,7 +212,7 @@ export class AuthenticationService {
     const provider = this.config.getOrThrow<'local' | 'cognito'>('AUTH_PROVIDER');
     const username =
       provider === 'cognito' && parameters.idToken
-        ? (await this.authenticatable.decode(parameters.idToken)).username
+        ? (await this.authenticatable.decode(parameters.idToken, 'id')).username
         : '';
 
     const refreshTokenParameters: RefreshTokenParameters = {
@@ -287,7 +287,7 @@ export class AuthenticationService {
   async signOut(accessToken: string): Promise<void> {
     const provider = this.config.getOrThrow<'local' | 'cognito'>('AUTH_PROVIDER');
     if (provider !== 'local') return;
-    const sessionId = (await this.authenticatable.decode(accessToken)).sessionId;
+    const sessionId = (await this.authenticatable.decode(accessToken, 'access')).sessionId;
     if (!sessionId) return;
     const localProvider = this.authenticatable as Authenticatable & {
       revokeBySessionId?: (id: string) => Promise<void>;

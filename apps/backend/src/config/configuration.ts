@@ -52,7 +52,7 @@ export function validateConfiguration(rawConfiguration: Record<string, unknown>)
     throw new Error('NODE_ENV must be one of development, test, demo, or production.');
   }
 
-  const authProvider = (optionalString(rawConfiguration.AUTH_PROVIDER) ?? 'cognito') as
+  const authProvider = requiredString(rawConfiguration.AUTH_PROVIDER, 'AUTH_PROVIDER') as
     'local' | 'cognito';
   if (authProvider !== 'local' && authProvider !== 'cognito') {
     throw new Error('AUTH_PROVIDER must be local or cognito.');

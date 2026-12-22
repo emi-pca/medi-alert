@@ -1,7 +1,10 @@
 // Copyright (c) 2026, MediAlert
 
 import { DecodeTokenError } from '../error/authenticatable-error';
-import { normalizeVerifiedCognitoClaims } from './cognito-authenticatable';
+import { generateKeyPairSync } from 'node:crypto';
+import jwt, { SignOptions } from 'jsonwebtoken';
+import { CognitoAuthenticatable, normalizeVerifiedCognitoClaims } from './cognito-authenticatable';
+import { JwksClient } from 'jwks-rsa';
 
 const options = { clientId: 'configured-client' };
 
@@ -30,6 +33,7 @@ describe('normalizeVerifiedCognitoClaims', () => {
       normalizeVerifiedCognitoClaims(
         claims({ token_use: 'id', aud: options.clientId, client_id: undefined }),
         options,
+        'id',
       ).sub,
     ).toBe('subject-1');
   });
@@ -43,5 +47,111 @@ describe('normalizeVerifiedCognitoClaims', () => {
     expect(() => normalizeVerifiedCognitoClaims(claims(override), options)).toThrow(
       DecodeTokenError,
     );
+  });
+});
+
+describe('CognitoAuthenticatable token verification', () => {
+  const cognitoOptions = {
+    clientId: 'configured-client',
+    clientPoolId: 'us-east-1_pool',
+    clientSecret: 'client-secret',
+    region: 'us-east-1',
+  };
+  const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const getSigningKey = jest.spyOn(JwksClient.prototype, 'getSigningKey');
+  getSigningKey.mockResolvedValue({
+    kid: 'test-key',
+    alg: 'RS256',
+    getPublicKey: () => publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+    publicKey: publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+  } as never);
+  const authentication = new CognitoAuthenticatable(cognitoOptions);
+  const issuer = 'https://cognito-idp.us-east-1.amazonaws.com/us-east-1_pool';
+
+  afterAll(() => getSigningKey.mockRestore());
+
+  function signedToken(
+    overrides: Record<string, unknown> = {},
+    expiresIn: SignOptions['expiresIn'] = '5m',
+  ) {
+    return jwt.sign(
+      {
+        sub: 'subject-1',
+        'cognito:username': 'user@example.com',
+        token_use: 'access',
+        client_id: cognitoOptions.clientId,
+        scope: 'openid',
+        ...overrides,
+      },
+      privateKey,
+      {
+        algorithm: 'RS256',
+        issuer,
+        expiresIn,
+        keyid: 'test-key',
+      },
+    );
+  }
+
+  it('accepts a signed access token and identifies its token purpose', async () => {
+    await expect(authentication.decode(signedToken(), 'access')).resolves.toMatchObject({
+      provider: 'cognito',
+      tokenUse: 'access',
+      sub: 'subject-1',
+    });
+  });
+
+  it('rejects an ID token when an access token is required', async () => {
+    const idToken = signedToken({ token_use: 'id', aud: cognitoOptions.clientId });
+
+    await expect(authentication.decode(idToken, 'access')).rejects.toBeInstanceOf(DecodeTokenError);
+  });
+
+  it('accepts an ID token only when explicitly requested', async () => {
+    const idToken = signedToken({
+      token_use: 'id',
+      aud: cognitoOptions.clientId,
+      client_id: undefined,
+    });
+
+    await expect(authentication.decode(idToken, 'id')).resolves.toMatchObject({
+      provider: 'cognito',
+      tokenUse: 'id',
+    });
+  });
+
+  it('rejects an expired ID token before Cognito refresh can use it', async () => {
+    const expiredIdToken = signedToken(
+      { token_use: 'id', aud: cognitoOptions.clientId, client_id: undefined },
+      -1,
+    );
+
+    await expect(authentication.decode(expiredIdToken, 'id')).rejects.toBeInstanceOf(
+      DecodeTokenError,
+    );
+  });
+
+  it.each([
+    { token_use: 'access', client_id: 'other-client' },
+    { token_use: 'id', aud: 'other-client' },
+    { sub: '' },
+  ])('rejects a signed token with an untrusted claim: %o', async (override) => {
+    const tokenUse = override.token_use === 'id' ? 'id' : 'access';
+    const token = signedToken({
+      ...override,
+      ...(tokenUse === 'id' ? { aud: override.aud ?? cognitoOptions.clientId } : {}),
+    });
+
+    await expect(authentication.decode(token, tokenUse)).rejects.toBeInstanceOf(DecodeTokenError);
+  });
+
+  it('rejects a token signed with an unsupported algorithm', async () => {
+    const token = jwt.sign(
+      { sub: 'subject-1', token_use: 'access', client_id: cognitoOptions.clientId },
+      'not-an-rsa-key',
+      { algorithm: 'HS256', issuer, expiresIn: '5m', keyid: 'test-key' },
+    );
+
+    await expect(authentication.decode(token, 'access')).rejects.toBeInstanceOf(DecodeTokenError);
   });
 });

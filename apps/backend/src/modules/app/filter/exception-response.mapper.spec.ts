@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { I18nService } from '@modules/i18n/i18n.service';
 import { BadRequestException, HttpStatus } from '@nestjs/common';
 import { DatabaseEntityConflictError } from '@integrations/database';
+import { DecodeTokenError } from '@integrations/auth';
 import { UserNotFoundError } from '@modules/users/service/error/user.error';
 import { ExceptionResponseMapper } from './exception-response.mapper';
 
@@ -86,6 +87,18 @@ describe('ExceptionResponseMapper', () => {
       },
       shouldLog: false,
     });
+  });
+
+  it('maps token validation failures to a generic 401 response', () => {
+    const mapping = mapper.map(new DecodeTokenError(new Error('invalid signature')));
+
+    expect(mapping.response).toEqual({
+      statusCode: HttpStatus.UNAUTHORIZED,
+      code: 'INVALID_CREDENTIALS',
+      error: 'Unauthorized',
+      messages: ['invalid credentials'],
+    });
+    expect(JSON.stringify(mapping.response)).not.toContain('invalid signature');
   });
 
   it('keeps the technical code stable when the localized message changes', () => {
