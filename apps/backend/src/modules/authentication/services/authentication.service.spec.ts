@@ -3,6 +3,7 @@
 import { ConfigService } from '@nestjs/config';
 import { UserStatus } from '@integrations/database';
 import type { AuthToken, AuthTokenPayload, Authenticatable } from '@integrations/auth';
+import { DecodeTokenError } from '@integrations/auth';
 import { AuthenticationService } from './authentication.service';
 import { UnauthorizedError } from './error/authentication-service-error';
 
@@ -77,6 +78,24 @@ describe('AuthenticationService Cognito refresh', () => {
       service.refreshToken({ refreshToken: 'opaque-refresh-token' }),
     ).rejects.toBeInstanceOf(UnauthorizedError);
     expect(usersRepository.findByCognitoSubject).not.toHaveBeenCalled();
+  });
+
+  it('rejects a renewed token when its cryptographic validation fails', async () => {
+    const { service, decode, usersRepository } = createService();
+    decode.mockRejectedValueOnce(new DecodeTokenError());
+
+    await expect(
+      service.refreshToken({ refreshToken: 'opaque-refresh-token' }),
+    ).rejects.toBeInstanceOf(DecodeTokenError);
+    expect(usersRepository.findByCognitoSubject).not.toHaveBeenCalled();
+  });
+
+  it('rejects a refresh whose renewed subject is not linked locally', async () => {
+    const { service } = createService(null);
+
+    await expect(
+      service.refreshToken({ refreshToken: 'opaque-refresh-token' }),
+    ).rejects.toBeInstanceOf(UnauthorizedError);
   });
 
   it('rejects a renewed token pair for an inactive linked user', async () => {

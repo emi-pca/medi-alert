@@ -206,4 +206,27 @@ describe('CognitoAuthenticatable token verification', () => {
     ).rejects.toBeInstanceOf(RefreshTokenError);
     send.mockRestore();
   });
+
+  it('preserves the submitted refresh token when Cognito does not rotate it', async () => {
+    const send = jest
+      .spyOn(
+        (authentication as unknown as { cognitoClient: { send: jest.Mock } }).cognitoClient,
+        'send',
+      )
+      .mockResolvedValueOnce({
+        AuthenticationResult: {
+          AccessToken: 'new-access-token',
+          IdToken: 'new-id-token',
+          ExpiresIn: 900,
+        },
+      });
+
+    const result = await authentication.refreshToken({
+      username: '',
+      refreshToken: 'unrotated-refresh-token',
+    });
+
+    expect(result.refreshToken).toBe('unrotated-refresh-token');
+    send.mockRestore();
+  });
 });

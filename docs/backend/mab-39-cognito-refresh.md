@@ -45,20 +45,23 @@ is preserved in the response contract.
 
 ## Compliance matrix
 
-| Requirement                                     | Status      | Evidence                                                                         |
-| ----------------------------------------------- | ----------- | -------------------------------------------------------------------------------- |
-| Refresh does not require a current ID token     | Implemented | `GetTokensFromRefreshTokenCommand`; service no longer decodes request `idToken`. |
-| Valid Cognito refresh token produces new tokens | Implemented | Cognito adapter validates and returns the provider result.                       |
-| Renewed access token validation                 | Implemented | Validated with `decode(..., 'access')`.                                          |
-| Renewed ID token validation                     | Implemented | Validated with `decode(..., 'id')`.                                              |
-| Access/ID subject consistency                   | Implemented | The two renewed `sub` values must match.                                         |
-| App Client validation                           | Preserved   | MAB-38 Cognito claim validation remains active.                                  |
-| `cognitoSubject` linkage                        | Implemented | PostgreSQL lookup uses `findByCognitoSubject`.                                   |
-| Active user validation                          | Implemented | Inactive or missing linked users receive unauthorized.                           |
-| Invalid/revoked refresh handling                | Preserved   | Provider errors remain mapped; local session checks remain unchanged.            |
-| Local rotation and reuse protection             | Preserved   | MAB-44 `LocalAuthenticatable` was not changed.                                   |
-| Mobile contract compatibility                   | Preserved   | `idToken` remains optional and response shape is unchanged.                      |
-| Concurrent refresh coverage                     | Preserved   | MAB-44 atomic concurrency tests remain active.                                   |
+| Requirement                                     | Status      | Evidence                                                                            |
+| ----------------------------------------------- | ----------- | ----------------------------------------------------------------------------------- |
+| Refresh does not require a current ID token     | Implemented | `GetTokensFromRefreshTokenCommand`; service no longer decodes request `idToken`.    |
+| Valid Cognito refresh token produces new tokens | Implemented | Cognito adapter exchanges the opaque refresh token and returns the provider result. |
+| Renewed access token validation                 | Implemented | Validated with `decode(..., 'access')`.                                             |
+| Renewed ID token validation                     | Implemented | Validated with `decode(..., 'id')`.                                                 |
+| Access/ID subject consistency                   | Implemented | The two renewed `sub` values must match.                                            |
+| App Client validation                           | Preserved   | MAB-38 Cognito claim validation remains active.                                     |
+| `cognitoSubject` linkage                        | Implemented | PostgreSQL lookup uses `findByCognitoSubject`.                                      |
+| Active user validation                          | Implemented | Inactive or missing linked users receive unauthorized.                              |
+| Invalid/revoked refresh handling                | Implemented | Provider errors remain mapped; local session checks remain unchanged.               |
+| Local rotation and reuse protection             | Preserved   | MAB-44 `LocalAuthenticatable` was not changed.                                      |
+| Mobile contract compatibility                   | Preserved   | `idToken` remains optional and response shape is unchanged.                         |
+| Concurrent refresh coverage                     | Preserved   | MAB-44 atomic concurrency tests remain active.                                      |
+| Unlinked user rejection                         | Implemented | Renewed `sub` must resolve through `cognitoSubject`.                                |
+| Invalid renewed token rejection                 | Implemented | Access/ID decode failures stop refresh before the PostgreSQL lookup.                |
+| Refresh without provider rotation               | Implemented | The submitted refresh token is preserved when Cognito omits a replacement.          |
 
 ## Test evidence
 
@@ -69,13 +72,13 @@ expired sessions, concurrent rotation, reuse detection, and revocation.
 
 ### Final validation evidence
 
-- Cognito synthetic refresh and identity tests: **19/19 passed**.
+- Cognito synthetic refresh and identity tests: **22/22 passed**.
 - MAB-44 PostgreSQL integration against an isolated `medi_alert_test` database:
   **5/5 passed**.
 - Local HTTP smoke with an omitted/invalid ID token field: patient and paramedic
   sign-in **201**, `users/me` **200**, refresh **200**, sign-out **204**, and
   post-logout access **401**.
-- Full Backend Jest suite: **14 suites passed, 106 tests passed**; the two
+- Full Backend Jest suite: **14 suites passed, 109 tests passed**; the two
   environment-dependent suites remained skipped by the default command.
 - Backend lint, typecheck, build, Prisma validation, and Prisma generation passed.
 
