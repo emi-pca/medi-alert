@@ -41,7 +41,15 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
     .addTag('Analytics', 'Administrative analytics')
     .build();
 
-  return SwaggerModule.createDocument(app, options, { deepScanRoutes: true });
+  const document = SwaggerModule.createDocument(app, options, { deepScanRoutes: true });
+  const signOut = document.paths['/api/v1/auth/sign-out']?.post;
+  if (signOut) {
+    // Bearer authentication is optional for local logout because a refresh
+    // token may identify the session by itself. Cognito still requires the
+    // refresh token, as documented on the request body and operation text.
+    signOut.security = [{ 'access-token': [] }, {}];
+  }
+  return document;
 }
 
 /** Enables Swagger only when explicitly allowed by validated configuration. */

@@ -315,7 +315,8 @@
         "security": [
           {
             "access-token": []
-          }
+          },
+          {}
         ],
         "summary": "Sign out and revoke the current session",
         "tags": [
@@ -445,7 +446,11 @@
                     "token": {
                       "$ref": "#/components/schemas/AuthenticationTokenResponseDto"
                     }
-                  }
+                  },
+                  "required": [
+                    "user",
+                    "token"
+                  ]
                 }
               }
             }
@@ -1142,7 +1147,8 @@
           "refreshToken": {
             "type": "string",
             "example": "<opaque-refresh-token>",
-            "format": "password"
+            "format": "password",
+            "description": "Optional for local access-token logout; required when AUTH_PROVIDER=cognito."
           }
         }
       },

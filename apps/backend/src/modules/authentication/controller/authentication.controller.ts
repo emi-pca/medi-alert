@@ -321,6 +321,7 @@ export class AuthenticationController {
         user: { $ref: getSchemaPath(UserResponseDto) },
         token: { $ref: getSchemaPath(AuthenticationTokenResponseDto) },
       },
+      required: ['user', 'token'],
     },
   })
   @ApiErrorResponses(400, 401, 409, 500)

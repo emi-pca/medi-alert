@@ -36,7 +36,10 @@ describe('OpenAPI contract', () => {
 
     const document = createOpenApiDocument(app);
     const paths = Object.keys(document.paths).sort();
-    const schemas = document.components?.schemas as Record<string, { required?: string[] }>;
+    const schemas = document.components?.schemas as Record<
+      string,
+      { required?: string[]; properties?: Record<string, { description?: string }> }
+    >;
     const responseSchema = (path: string, method: 'get' | 'post' | 'put', status: string) => {
       const operation = document.paths[path]?.[method] as unknown as {
         responses: Record<string, { content?: Record<string, { schema?: unknown }> }>;
@@ -98,6 +101,7 @@ describe('OpenAPI contract', () => {
         user: { $ref: '#/components/schemas/LoginUserResponse' },
         token: { $ref: '#/components/schemas/AuthenticationTokenResponseDto' },
       },
+      required: ['user', 'token'],
     });
     expect(responseSchema('/api/v1/users/me', 'get', '200')).toEqual({
       $ref: '#/components/schemas/UserProfileResponse',
@@ -110,6 +114,13 @@ describe('OpenAPI contract', () => {
     );
     expect(document.paths['/api/v1/auth/sign-out'].post?.description).toContain(
       'Cognito requires the body refreshToken',
+    );
+    expect(document.paths['/api/v1/auth/sign-out'].post?.security).toEqual([
+      { 'access-token': [] },
+      {},
+    ]);
+    expect(schemas.SignOutParametersDto.properties?.refreshToken?.description).toContain(
+      'required when AUTH_PROVIDER=cognito',
     );
     expect(document.paths['/api/v1/users/me'].get?.security).toEqual([{ 'access-token': [] }]);
     expect(document.paths['/api/v1/kpis/kpis'].get?.responses).toHaveProperty('403');

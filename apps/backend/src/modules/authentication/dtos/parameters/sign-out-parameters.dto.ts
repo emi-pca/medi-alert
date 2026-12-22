@@ -12,7 +12,11 @@ export class SignOutParametersDto {
    * can revoke a session using only its access-token session claim. Cognito
    * requires this field to perform provider-side revocation.
    */
-  @ApiPropertyOptional({ example: '<opaque-refresh-token>', format: 'password' })
+  @ApiPropertyOptional({
+    example: '<opaque-refresh-token>',
+    format: 'password',
+    description: 'Optional for local access-token logout; required when AUTH_PROVIDER=cognito.',
+  })
   @IsOptional()
   @IsString({ message: 'Refresh token must be a string.' })
   @IsNotEmpty({ message: 'Refresh token cannot be empty.' })
