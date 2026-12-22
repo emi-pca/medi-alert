@@ -96,6 +96,23 @@ describe('AuthenticatorGuard', () => {
     ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
+  it('rejects a logically deleted locally linked account', async () => {
+    const authenticatable = {
+      decode: jest.fn().mockResolvedValue(payload),
+    } as unknown as Authenticatable;
+    const usersRepository = {
+      findByCognitoSubject: jest.fn().mockResolvedValue({
+        ...createUser(),
+        deletedAt: new Date(),
+      }),
+    };
+    const guard = new AuthenticatorGuard(authenticatable, usersRepository as never, cognitoConfig);
+
+    await expect(
+      guard.canActivate(createContext({ headers: { authorization: 'Bearer token' } })),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
   it('rejects a token that is not an access token', async () => {
     const authenticatable = {
       decode: jest.fn().mockResolvedValue({ ...payload, tokenUse: 'id' }),

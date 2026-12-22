@@ -13,6 +13,9 @@ For the MAB-39 Cognito refresh flow and evidence matrix, see
 For MAB-43 logout and session revocation behavior, see
 [`mab-43-session-revocation.md`](mab-43-session-revocation.md).
 
+For MAB-40 authorization guards and the role matrix, see
+[`mab-40-authorization.md`](mab-40-authorization.md).
+
 API backend construida con NestJS para la gestión de usuarios, autenticación, emergencias, personal paramédico y operación de ambulancias.
 
 ## Requisitos

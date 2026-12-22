@@ -69,6 +69,7 @@ describe('versioned HTTP bootstrap', () => {
     ['GET', '/api/v1/users/phone/registered'],
     ['PUT', '/api/v1/users/me'],
     ['PATCH', '/api/v1/users/status'],
+    ['GET', '/api/v1/kpis/kpis'],
   ])('keeps the guard on %s %s', async (method, path) => {
     const response =
       method === 'GET'
@@ -80,10 +81,6 @@ describe('versioned HTTP bootstrap', () => {
     expect(response.status).toBe(401);
     const body = response.body as { messages?: unknown };
     expect(body.messages).toEqual(['Authorization token is required.']);
-  });
-
-  it('exposes GET /api/v1/kpis/kpis without changing the controller contract', async () => {
-    await request(server).get('/api/v1/kpis/kpis').expect(200).expect({});
   });
 
   it.each([
