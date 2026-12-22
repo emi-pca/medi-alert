@@ -53,24 +53,25 @@ export class AuthenticatorGuard implements CanActivate {
     const authHeader = request.headers.authorization ?? '';
     const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
 
-    if (!token) {
-      throw new UnauthorizedException('Authorization token is required.');
+    if (!token) throw new UnauthorizedException('Authentication is required.');
+
+    const provider = this.config?.get<'local' | 'cognito'>('AUTH_PROVIDER');
+    if (!provider) throw new UnauthorizedException('Authentication is required.');
+
+    const payload = await this.authenticatable.decode(token, 'access');
+    if (payload.provider !== provider || payload.tokenUse !== 'access') {
+      throw new UnauthorizedException('Authentication is required.');
     }
 
-    const payload = await this.authenticatable.decode(token);
-    const provider = this.config?.get<'local' | 'cognito'>('AUTH_PROVIDER') ?? 'cognito';
     const user =
       provider === 'local'
         ? await this.usersRepository.findById(payload.sub)
         : await this.usersRepository.findByCognitoSubject(payload.sub);
 
-    if (!user) {
-      throw new UnauthorizedException('Cognito identity is not linked to a local user.');
-    }
+    if (!user) throw new UnauthorizedException('Authentication is required.');
 
-    if (user.status !== UserStatus.ACTIVE) {
-      throw new UnauthorizedException('User account is not active.');
-    }
+    if (user.status !== UserStatus.ACTIVE)
+      throw new UnauthorizedException('Authentication is required.');
 
     if (provider === 'local') {
       const localProvider = this.authenticatable as Authenticatable & {
@@ -80,7 +81,7 @@ export class AuthenticatorGuard implements CanActivate {
         !payload.sessionId ||
         !(await localProvider.isSessionActive?.(payload.sessionId, user.id))
       ) {
-        throw new UnauthorizedException('Authentication session is not active.');
+        throw new UnauthorizedException('Authentication is required.');
       }
     }
 

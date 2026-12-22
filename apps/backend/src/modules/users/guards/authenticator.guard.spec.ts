@@ -4,6 +4,7 @@ import { UserStatus, type User } from '@integrations/database';
 import type { Authenticatable, AuthTokenPayload } from '@integrations/auth';
 import type { ExecutionContext } from '@nestjs/common';
 import { UnauthorizedException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { AuthenticatorGuard } from './authenticator.guard';
 
 function createContext(request: {
@@ -43,7 +44,11 @@ const payload: AuthTokenPayload = {
   email: 'user@example.com',
   username: 'user@example.com',
   exp: Date.now() + 60_000,
+  provider: 'cognito',
+  tokenUse: 'access',
 };
+
+const cognitoConfig = new ConfigService({ AUTH_PROVIDER: 'cognito' });
 
 describe('AuthenticatorGuard', () => {
   it('resolves the local user by Cognito subject', async () => {
@@ -57,7 +62,7 @@ describe('AuthenticatorGuard', () => {
     const usersRepository = {
       findByCognitoSubject: jest.fn().mockResolvedValue(user),
     };
-    const guard = new AuthenticatorGuard(authenticatable, usersRepository as never);
+    const guard = new AuthenticatorGuard(authenticatable, usersRepository as never, cognitoConfig);
 
     await expect(guard.canActivate(createContext(request))).resolves.toBe(true);
 
@@ -70,7 +75,7 @@ describe('AuthenticatorGuard', () => {
       decode: jest.fn().mockResolvedValue(payload),
     } as unknown as Authenticatable;
     const usersRepository = { findByCognitoSubject: jest.fn().mockResolvedValue(null) };
-    const guard = new AuthenticatorGuard(authenticatable, usersRepository as never);
+    const guard = new AuthenticatorGuard(authenticatable, usersRepository as never, cognitoConfig);
 
     await expect(
       guard.canActivate(createContext({ headers: { authorization: 'Bearer token' } })),
@@ -84,10 +89,35 @@ describe('AuthenticatorGuard', () => {
     const usersRepository = {
       findByCognitoSubject: jest.fn().mockResolvedValue(createUser(UserStatus.INACTIVE)),
     };
+    const guard = new AuthenticatorGuard(authenticatable, usersRepository as never, cognitoConfig);
+
+    await expect(
+      guard.canActivate(createContext({ headers: { authorization: 'Bearer token' } })),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('rejects a token that is not an access token', async () => {
+    const authenticatable = {
+      decode: jest.fn().mockResolvedValue({ ...payload, tokenUse: 'id' }),
+    } as unknown as Authenticatable;
+    const usersRepository = { findByCognitoSubject: jest.fn() };
+    const guard = new AuthenticatorGuard(authenticatable, usersRepository as never, cognitoConfig);
+
+    await expect(
+      guard.canActivate(createContext({ headers: { authorization: 'Bearer token' } })),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(usersRepository.findByCognitoSubject).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when provider configuration is unavailable', async () => {
+    const decode = jest.fn();
+    const authenticatable = { decode } as unknown as Authenticatable;
+    const usersRepository = { findByCognitoSubject: jest.fn() };
     const guard = new AuthenticatorGuard(authenticatable, usersRepository as never);
 
     await expect(
       guard.canActivate(createContext({ headers: { authorization: 'Bearer token' } })),
     ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(decode).not.toHaveBeenCalled();
   });
 });

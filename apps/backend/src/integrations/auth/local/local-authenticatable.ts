@@ -84,7 +84,10 @@ export class LocalAuthenticatable implements Authenticatable {
     return this.issueTokens(user.id, user.email, session.id, refreshToken);
   }
 
-  decode(accessToken: string): Promise<AuthTokenPayload> {
+  decode(
+    accessToken: string,
+    expectedTokenUse: 'access' | 'id' = 'access',
+  ): Promise<AuthTokenPayload> {
     try {
       const claims = jwt.verify(accessToken, this.accessSecret, {
         algorithms: ['HS256'],
@@ -93,7 +96,8 @@ export class LocalAuthenticatable implements Authenticatable {
       }) as LocalJwtClaims;
 
       if (
-        claims.typ !== 'access' ||
+        expectedTokenUse !== 'access' ||
+        claims.typ !== expectedTokenUse ||
         typeof claims.sub !== 'string' ||
         !claims.sid ||
         typeof claims.email !== 'string'
@@ -109,6 +113,7 @@ export class LocalAuthenticatable implements Authenticatable {
         username: email,
         exp: (claims.exp ?? 0) * 1000,
         provider: 'local',
+        tokenUse: 'access',
         sessionId: claims.sid,
       });
     } catch (error) {

@@ -13,6 +13,7 @@ import { I18nService } from '@modules/i18n/i18n.service';
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import {
   ConfirmSignupError,
+  DecodeTokenError,
   InvalidCodeError,
   InvalidCredentialsError,
   InvalidParametersError,
@@ -138,6 +139,7 @@ export class ExceptionResponseMapper {
       exception instanceof InvalidCodeError ||
       exception instanceof InvalidCredentialsError ||
       exception instanceof RefreshTokenError ||
+      exception instanceof DecodeTokenError ||
       exception instanceof UnauthorizedError
     ) {
       return this.response(

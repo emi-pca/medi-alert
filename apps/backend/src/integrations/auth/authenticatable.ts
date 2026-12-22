@@ -79,7 +79,11 @@ export interface AuthTokenPayload {
   exp: number;
 
   /** Selected authentication provider for strict token isolation. */
-  provider?: 'local' | 'cognito';
+  provider: 'local' | 'cognito';
+
+  /** Token purpose validated by the provider before the payload is returned. */
+  tokenUse: 'access' | 'id';
+
   sessionId?: string;
 }
 
@@ -340,7 +344,7 @@ export abstract class Authenticatable {
    * @param accessToken - A JWT token string (access or ID token).
    * @returns A normalized payload extracted from the token.
    */
-  abstract decode(accessToken: string): Promise<AuthTokenPayload>;
+  abstract decode(token: string, expectedTokenUse?: 'access' | 'id'): Promise<AuthTokenPayload>;
 
   /**
    * Initiates the password reset flow for a user.

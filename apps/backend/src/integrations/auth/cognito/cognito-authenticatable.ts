@@ -83,20 +83,23 @@ export type CognitoOptions = {
 export function normalizeVerifiedCognitoClaims(
   decodedToken: JwtPayload,
   options: Pick<CognitoOptions, 'clientId'>,
+  expectedTokenUse: 'access' | 'id' = 'access',
 ): AuthTokenPayload {
   const claims = decodedToken as unknown as Record<string, unknown>;
   const tokenUse = claims.token_use;
   const expectedAudience = tokenUse === 'access' ? claims.client_id : claims.aud;
   const sub = claims.sub;
-  const email = claims.email;
   const username = claims['cognito:username'] ?? claims.username ?? claims.sub;
+  const email = claims.email ?? username;
 
   if (
-    (tokenUse !== 'access' && tokenUse !== 'id') ||
+    tokenUse !== expectedTokenUse ||
     expectedAudience !== options.clientId ||
     typeof sub !== 'string' ||
     !sub ||
+    typeof decodedToken.exp !== 'number' ||
     typeof email !== 'string' ||
+    !email ||
     typeof username !== 'string'
   ) {
     throw new DecodeTokenError('Token payload is not valid for the configured Cognito client.');
@@ -107,6 +110,8 @@ export function normalizeVerifiedCognitoClaims(
     email,
     username,
     exp: (decodedToken.exp ?? 0) * 1000,
+    provider: 'cognito',
+    tokenUse: expectedTokenUse,
   };
 }
 
@@ -157,7 +162,15 @@ export class CognitoAuthenticatable implements Authenticatable {
    */
   constructor(private readonly options: CognitoOptions) {
     this.cognitoUri = `https://cognito-idp.${options.region}.amazonaws.com/${options.clientPoolId}`;
-    this.jwksClient = new JwksClient({ jwksUri: `${this.cognitoUri}/.well-known/jwks.json` });
+    this.jwksClient = new JwksClient({
+      jwksUri: `${this.cognitoUri}/.well-known/jwks.json`,
+      cache: true,
+      cacheMaxEntries: 5,
+      cacheMaxAge: 10 * 60 * 1000,
+      rateLimit: true,
+      jwksRequestsPerMinute: 10,
+      timeout: 5_000,
+    });
     this.cognitoClient = new CognitoIdentityProviderClient({
       region: options.region,
       credentials: {
@@ -255,7 +268,10 @@ export class CognitoAuthenticatable implements Authenticatable {
    * @param accessToken - A JWT token string (access or ID token).
    * @returns A normalized payload extracted from the token.
    */
-  async decode(accessToken: string): Promise<AuthTokenPayload> {
+  async decode(
+    accessToken: string,
+    expectedTokenUse: 'access' | 'id' = 'access',
+  ): Promise<AuthTokenPayload> {
     try {
       const decodedHeader = jwt.decode(accessToken, { complete: true }) as {
         header?: { kid?: string };
@@ -270,9 +286,10 @@ export class CognitoAuthenticatable implements Authenticatable {
       const decodedToken = jwt.verify(accessToken, key.getPublicKey(), {
         algorithms: ['RS256'],
         issuer: this.cognitoUri,
+        ...(expectedTokenUse === 'id' ? { audience: this.options.clientId } : {}),
       }) as JwtPayload;
 
-      return normalizeVerifiedCognitoClaims(decodedToken, this.options);
+      return normalizeVerifiedCognitoClaims(decodedToken, this.options, expectedTokenUse);
     } catch (exception) {
       throw ErrorMapper.map({ error: exception, fallback: new DecodeTokenError(exception) });
     }

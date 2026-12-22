@@ -7,6 +7,7 @@ describe('validateConfiguration', () => {
     NODE_ENV: 'test',
     PORT: '3001',
     DATABASE_URL: 'postgresql://user:password@localhost:5432/medi_alert_test',
+    AUTH_PROVIDER: 'cognito',
     COGNITO_CLIENT_ID: 'local-client-id',
     COGNITO_USER_POOL_ID: 'us-east-1_localpool',
     COGNITO_CLIENT_SECRET: 'local-client-secret',
@@ -16,7 +17,6 @@ describe('validateConfiguration', () => {
   it('returns typed and normalized configuration for valid values', () => {
     expect(validateConfiguration(validConfiguration)).toEqual({
       ...validConfiguration,
-      AUTH_PROVIDER: 'cognito',
       PORT: 3001,
     });
   });
@@ -49,6 +49,12 @@ describe('validateConfiguration', () => {
     expect(() => validateConfiguration({ ...validConfiguration, AUTH_PROVIDER: 'other' })).toThrow(
       'AUTH_PROVIDER must be local or cognito.',
     );
+  });
+
+  it('rejects a missing provider instead of selecting Cognito implicitly', () => {
+    const withoutProvider = { ...validConfiguration, AUTH_PROVIDER: undefined };
+
+    expect(() => validateConfiguration(withoutProvider)).toThrow('AUTH_PROVIDER is required.');
   });
 
   it.each([
