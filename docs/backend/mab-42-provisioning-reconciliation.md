@@ -31,16 +31,16 @@ destination state. It never activates an account from an unexpected state.
 4. PostgreSQL moves the user to `PENDING_CONFIRMATION`.
 5. If Cognito or the database transition fails, the local row is preserved in
    its current pending state. No compensating delete is attempted.
-6. A retry resumes a `PENDING_PROVIDER_REGISTRATION` row only when
-   `providerRegistrationStartedAt` proves that the backend initiated the
-   original operation. If Cognito reports that the provider user already
-   exists, the supplied credentials are verified by Cognito, the returned
-   access and ID token subjects must match, and only that verified subject may
-   be linked before the state transition. Without persisted evidence, the
-   backend does not retry, link, resend, or associate by email; the row remains
-   pending administrative reconciliation. If the provider user is still
-   unconfirmed after a verified retry, the backend only resends the
-   confirmation code and keeps the local row pending.
+6. A retry resumes a `PENDING_PROVIDER_REGISTRATION` row only when it already
+   has a `cognitoSubject` linked by verifiable provider evidence. The
+   `providerRegistrationStartedAt` marker alone is not identity evidence. If
+   Cognito reports that the provider user already exists, the supplied
+   credentials are verified by Cognito, the returned access and ID token
+   subjects must match each other and the persisted subject exactly, and only
+   then may the state transition continue. Without a persisted subject, or
+   when verification is unavailable or mismatched, the backend does not retry,
+   link, resend, or associate by email; the row remains pending administrative
+   reconciliation.
 
 The database unique constraints on email, phone, and `cognitoSubject` remain
 the final duplicate protection. A concurrent create may lose with a database
@@ -126,12 +126,12 @@ unchanged.
 | Requirement                                           | Status   | Evidence                                                                             |
 | ----------------------------------------------------- | -------- | ------------------------------------------------------------------------------------ |
 | Valid provisioning transitions                        | Verified | Atomic compare-and-set repository tests and PostgreSQL concurrency test              |
-| Persisted evidence required for retries               | Verified | `providerRegistrationStartedAt` guard and no-evidence regression test                |
+| Persisted subject required for retries                | Verified | Existing-subject guard and no-subject retry regression test                          |
 | Role and subject protected atomically                 | Verified | CAS filters require `PATIENT` and the expected `cognitoSubject`                      |
 | Concurrent registration recovery                      | Verified | Concurrent provider-registration transition test; pending-provider retry tests       |
 | Concurrent identity linking                           | Verified | PostgreSQL race test; unique `cognitoSubject` conflict handling                      |
 | Concurrent confirmation                               | Verified | PostgreSQL race test; only one `PENDING_CONFIRMATION → ACTIVE` transition succeeds   |
-| Partial Cognito/PostgreSQL failure recovery           | Verified | Provider failure preservation, retry, resend, and local transition-race tests        |
+| Partial Cognito/PostgreSQL failure recovery           | Verified | Provider failure preservation, exact-subject retry, and local transition-race tests  |
 | No email-based identity linking                       | Verified | Cognito login resolves only by `cognitoSubject`; unlinked-email regression test      |
 | No activation without linked subject and confirmation | Verified | Unlinked confirmation, provider failure, and `UserAlreadyConfirmedError` regressions |
 | Inactive/deleted account protection                   | Verified | PostgreSQL tests reject reactivation transitions                                     |
@@ -141,6 +141,6 @@ The isolated PostgreSQL run used `medi_alert_test` on loopback with
 `MAB42_DATABASE_CONFIRMATION=YES`; MAB-28 target validation passed before test
 setup. The MAB-42, local-authentication, authorization, and MAB-30 identity
 integration suites passed with 21 tests. The complete backend suite passed with
-20 suites and 173 tests. No real AWS credentials were used;
+20 suites and 174 tests. No real AWS credentials were used;
 Cognito behavior was covered with synthetic fixtures and provider error
 mappings.

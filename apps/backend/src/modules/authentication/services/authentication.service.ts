@@ -428,8 +428,16 @@ export class AuthenticationService {
       }
 
       if (existingUser.status === UserStatus.PENDING_PROVIDER_REGISTRATION) {
-        if (!existingUser.providerRegistrationStartedAt) throw new UnauthorizedError();
-        await this.completeProviderRegistration(existingUser.id, email, parameters.password, true);
+        if (!existingUser.providerRegistrationStartedAt || !existingUser.cognitoSubject) {
+          throw new UnauthorizedError();
+        }
+        await this.completeProviderRegistration(
+          existingUser.id,
+          email,
+          parameters.password,
+          true,
+          existingUser.cognitoSubject,
+        );
         return;
       }
 
@@ -457,9 +465,9 @@ export class AuthenticationService {
     email: string,
     password: string,
     recoverExistingProviderUser: boolean,
+    expectedCognitoSubject?: string,
   ): Promise<void> {
     let cognitoSubject: string | undefined;
-    let providerAlreadyPendingConfirmation = false;
 
     try {
       const evidence = await this.authenticatable.signUp({ username: email, password });
@@ -479,36 +487,36 @@ export class AuthenticationService {
         const idPayload = await this.authenticatable.decode(token.idToken, 'id');
         if (
           accessPayload.sub !== idPayload.sub ||
-          accessPayload.email.toLowerCase() !== email.toLowerCase()
+          accessPayload.email.toLowerCase() !== email.toLowerCase() ||
+          !expectedCognitoSubject ||
+          accessPayload.sub !== expectedCognitoSubject
         ) {
           throw new UnauthorizedError();
         }
         cognitoSubject = accessPayload.sub;
       } catch (signInError) {
-        if (!(signInError instanceof UserIsNotConfirmedError)) throw signInError;
-        await this.authenticatable.resendConfirmationCode(email);
-        providerAlreadyPendingConfirmation = true;
+        if (signInError instanceof UserIsNotConfirmedError) throw new UnauthorizedError();
+        throw signInError;
       }
     }
 
-    if (!cognitoSubject && !providerAlreadyPendingConfirmation) {
+    if (!cognitoSubject) {
       throw new SignUpError('The provider did not return a subject.');
     }
 
-    if (cognitoSubject) {
+    if (cognitoSubject && !expectedCognitoSubject) {
       await this.usersRepository.linkVerifiedCognitoSubject({
         userId,
         cognitoSubject,
         registrationEmail: email,
       });
     }
-    if (providerAlreadyPendingConfirmation) return;
     const transitioned = await this.usersRepository.transitionProvisioningStatus(
       userId,
       UserStatus.PENDING_PROVIDER_REGISTRATION,
       UserStatus.PENDING_CONFIRMATION,
       RoleType.PATIENT,
-      cognitoSubject!,
+      cognitoSubject,
     );
     if (transitioned) return;
 

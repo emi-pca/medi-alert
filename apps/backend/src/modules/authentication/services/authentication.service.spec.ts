@@ -435,6 +435,7 @@ describe('AuthenticationService provisioning recovery', () => {
         status: UserStatus.PENDING_PROVIDER_REGISTRATION,
         deletedAt: null,
         providerRegistrationStartedAt: new Date(),
+        cognitoSubject: accessPayload.sub,
         role: { type: RoleType.PATIENT },
       }),
       isPhoneRegistered: jest.fn().mockResolvedValue(true),
@@ -452,6 +453,7 @@ describe('AuthenticationService provisioning recovery', () => {
       service,
       signUp,
       signIn,
+      decode,
       linkVerifiedCognitoSubject,
       transitionProvisioningStatus,
       usersRepository,
@@ -464,11 +466,7 @@ describe('AuthenticationService provisioning recovery', () => {
 
     await expect(service.signUp(parameters)).resolves.toBeUndefined();
     expect(signIn).toHaveBeenCalledWith(expect.any(UsernameAndPasswordCredential));
-    expect(linkVerifiedCognitoSubject).toHaveBeenCalledWith({
-      userId: 'pending-user',
-      cognitoSubject: accessPayload.sub,
-      registrationEmail: parameters.email,
-    });
+    expect(linkVerifiedCognitoSubject).not.toHaveBeenCalled();
     expect(transitionProvisioningStatus).toHaveBeenCalledWith(
       'pending-user',
       UserStatus.PENDING_PROVIDER_REGISTRATION,
@@ -502,7 +500,7 @@ describe('AuthenticationService provisioning recovery', () => {
     expect(usersRepository.linkVerifiedCognitoSubject).not.toHaveBeenCalled();
   });
 
-  it('leaves provider retries pending when registration evidence is absent', async () => {
+  it('rejects a registered provider retry without a previously linked subject', async () => {
     const signUp = jest.fn().mockRejectedValue(new UserAlreadyRegisteredError());
     const signIn = jest.fn().mockRejectedValue(new UserIsNotConfirmedError());
     const resendConfirmationCode = jest.fn().mockResolvedValue(undefined);
@@ -534,6 +532,19 @@ describe('AuthenticationService provisioning recovery', () => {
     await expect(service.signUp(parameters)).rejects.toBeInstanceOf(UnauthorizedError);
     expect(signIn).not.toHaveBeenCalled();
     expect(resendConfirmationCode).not.toHaveBeenCalled();
+    expect(linkVerifiedCognitoSubject).not.toHaveBeenCalled();
+    expect(transitionProvisioningStatus).not.toHaveBeenCalled();
+  });
+
+  it('rejects a recovered identity with a different subject', async () => {
+    const { service, decode, linkVerifiedCognitoSubject, transitionProvisioningStatus } =
+      createServiceWithPendingUser();
+    decode
+      .mockReset()
+      .mockResolvedValueOnce({ ...accessPayload, sub: 'different-subject' })
+      .mockResolvedValueOnce({ ...idPayload, sub: 'different-subject' });
+
+    await expect(service.signUp(parameters)).rejects.toBeInstanceOf(UnauthorizedError);
     expect(linkVerifiedCognitoSubject).not.toHaveBeenCalled();
     expect(transitionProvisioningStatus).not.toHaveBeenCalled();
   });
