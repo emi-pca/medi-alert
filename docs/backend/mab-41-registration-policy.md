@@ -22,6 +22,17 @@ no local record and no provider identity.
 Rejected registration requests use the existing MAB-35 unauthorized mapping;
 they do not disclose whether a database user or Cognito identity exists.
 
+## Validation versus service rejection
+
+- `400 Bad Request` is returned when the request payload fails DTO validation,
+  including a missing, invalid, or non-`PATIENT` `roleType`. The service is not
+  entered and neither PostgreSQL nor Cognito is called.
+- `401 Unauthorized` is returned when a structurally valid `PATIENT` request
+  conflicts with the persisted account policy, such as an existing
+  `PARAMEDIC`, `DRIVER`, or `ADMIN` account in `PENDING_CONFIRMATION` status.
+  The service rejects the request before resending a confirmation code, calling
+  Cognito, creating a user, or changing persistence.
+
 ## Role and profile protection
 
 Public registration does not accept a privileged role. Profile updates continue
@@ -51,6 +62,6 @@ Tests cover:
 - profile DTO rejection of privileged fields through the existing MAB-40
   validation boundary.
 
-The focused registration and DTO suites pass with 25 tests. The complete
-Backend suite passes with 16 suites and 132 tests (3 suites and 16 tests remain
+The focused registration and DTO suites pass with 28 tests. The complete
+Backend suite passes with 16 suites and 135 tests (3 suites and 16 tests remain
 skipped by the existing test configuration).

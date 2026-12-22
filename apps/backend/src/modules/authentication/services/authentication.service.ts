@@ -362,6 +362,13 @@ export class AuthenticationService {
     ]);
 
     if (existingUser) {
+      const existingUserWithRole = existingUser as typeof existingUser & {
+        role?: { type: RoleType } | null;
+      };
+      if (existingUserWithRole.role?.type !== RoleType.PATIENT) {
+        throw new UnauthorizedError('Public registration is limited to PATIENT.');
+      }
+
       if (existingUser.status === UserStatus.ACTIVE)
         throw new UserAlreadyRegisteredError('The user already exists');
 

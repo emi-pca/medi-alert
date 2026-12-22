@@ -224,9 +224,10 @@ describe('AuthenticationService public registration policy', () => {
 
   function createRegistrationService(provider: 'local' | 'cognito') {
     const signUp = jest.fn().mockResolvedValue(undefined);
+    const resendConfirmationCode = jest.fn().mockResolvedValue(undefined);
     const authenticatable = {
       signUp,
-      resendConfirmationCode: jest.fn().mockResolvedValue(undefined),
+      resendConfirmationCode,
     } as unknown as Authenticatable;
     const usersRepository = {
       findByEmail: jest.fn().mockResolvedValue(null),
@@ -240,7 +241,7 @@ describe('AuthenticationService public registration policy', () => {
       new ConfigService({ AUTH_PROVIDER: provider }),
     );
 
-    return { service, signUp, usersRepository };
+    return { service, signUp, resendConfirmationCode, usersRepository };
   }
 
   it('rejects local registration before touching PostgreSQL or the provider', async () => {
@@ -263,6 +264,26 @@ describe('AuthenticationService public registration policy', () => {
       expect(usersRepository.findByEmail).not.toHaveBeenCalled();
       expect(usersRepository.create).not.toHaveBeenCalled();
       expect(signUp).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([RoleType.PARAMEDIC, RoleType.DRIVER, RoleType.ADMIN])(
+    'rejects a PATIENT registration request for a pending %s account before Cognito',
+    async (roleType) => {
+      const { service, signUp, resendConfirmationCode, usersRepository } =
+        createRegistrationService('cognito');
+      usersRepository.findByEmail.mockResolvedValue({
+        id: 'existing-user',
+        status: UserStatus.PENDING_CONFIRMATION,
+        deletedAt: null,
+        role: { type: roleType },
+      });
+
+      await expect(service.signUp(parameters)).rejects.toBeInstanceOf(UnauthorizedError);
+      expect(signUp).not.toHaveBeenCalled();
+      expect(resendConfirmationCode).not.toHaveBeenCalled();
+      expect(usersRepository.create).not.toHaveBeenCalled();
+      expect(usersRepository.updateStatus).not.toHaveBeenCalled();
     },
   );
 
