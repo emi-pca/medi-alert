@@ -35,7 +35,7 @@ function createUser(status: UserStatus = UserStatus.ACTIVE): User {
     profilePictureUrl: null,
     createdAt: new Date(),
     updatedAt: new Date(),
-  } as User;
+  } as unknown as User;
 }
 
 const payload: AuthTokenPayload = {

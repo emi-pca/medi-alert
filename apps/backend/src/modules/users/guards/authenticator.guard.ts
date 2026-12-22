@@ -5,7 +5,14 @@ import { UserStatus } from '@integrations/database';
 import type { Request } from 'express';
 import { UsersRepository } from '@modules/users/repository/users.repository';
 import type { AuthenticatedUser } from '../types/authenticated-user';
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  Optional,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 
 /**
  * Request shape augmented with the authenticated user.
@@ -28,6 +35,7 @@ export class AuthenticatorGuard implements CanActivate {
   constructor(
     private readonly authenticatable: Authenticatable,
     private readonly usersRepository: UsersRepository,
+    @Optional() private readonly config?: ConfigService,
   ) {}
 
   /**
@@ -50,7 +58,11 @@ export class AuthenticatorGuard implements CanActivate {
     }
 
     const payload = await this.authenticatable.decode(token);
-    const user = await this.usersRepository.findByCognitoSubject(payload.sub);
+    const provider = this.config?.get<'local' | 'cognito'>('AUTH_PROVIDER') ?? 'cognito';
+    const user =
+      provider === 'local'
+        ? await this.usersRepository.findById(payload.sub)
+        : await this.usersRepository.findByCognitoSubject(payload.sub);
 
     if (!user) {
       throw new UnauthorizedException('Cognito identity is not linked to a local user.');
@@ -58,6 +70,18 @@ export class AuthenticatorGuard implements CanActivate {
 
     if (user.status !== UserStatus.ACTIVE) {
       throw new UnauthorizedException('User account is not active.');
+    }
+
+    if (provider === 'local') {
+      const localProvider = this.authenticatable as Authenticatable & {
+        isSessionActive?: (sessionId: string, userId: string) => Promise<boolean>;
+      };
+      if (
+        !payload.sessionId ||
+        !(await localProvider.isSessionActive?.(payload.sessionId, user.id))
+      ) {
+        throw new UnauthorizedException('Authentication session is not active.');
+      }
     }
 
     request.user = user as AuthenticatedUser;

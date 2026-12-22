@@ -2,6 +2,7 @@
 
 import { RoleType, UserStatus } from '@integrations/database';
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { SignInResult } from './types/sign-in-result';
 import { AccessTokenPayload } from './types/access-token-payload';
 import {
@@ -9,6 +10,7 @@ import {
   AuthToken,
   RefreshTokenParameters,
   UsernameAndPasswordCredential,
+  DocumentAndPasswordCredential,
 } from '@integrations/auth';
 
 import {
@@ -64,6 +66,7 @@ export class AuthenticationService {
   constructor(
     private readonly authenticatable: Authenticatable,
     private readonly usersRepository: UsersRepository,
+    private readonly config: ConfigService,
   ) {}
 
   // MARK: - Instance methods
@@ -133,6 +136,7 @@ export class AuthenticationService {
       sub: payload.sub,
       expiresIn: new Date(payload.exp).toISOString(),
       username: payload.email,
+      sessionId: payload.sessionId,
     };
   }
 
@@ -205,10 +209,14 @@ export class AuthenticationService {
    * @throws An error when the provider rejects the refresh token.
    */
   async refreshToken(parameters: RefreshTokenParametersDto): Promise<AuthToken> {
-    const payload = await this.authenticatable.decode(parameters.idToken);
+    const provider = this.config.getOrThrow<'local' | 'cognito'>('AUTH_PROVIDER');
+    const username =
+      provider === 'cognito' && parameters.idToken
+        ? (await this.authenticatable.decode(parameters.idToken)).username
+        : '';
 
     const refreshTokenParameters: RefreshTokenParameters = {
-      username: payload.username,
+      username,
       refreshToken: parameters.refreshToken,
     };
 
@@ -233,7 +241,19 @@ export class AuthenticationService {
    * or other mapped authentication failures.
    */
   async signIn(credential: EmailAndPasswordCredentialDto): Promise<SignInResult> {
-    const user = await this.usersRepository.findByEmail(credential.email);
+    const provider = this.config.getOrThrow<'local' | 'cognito'>('AUTH_PROVIDER');
+    if (
+      provider === 'local' &&
+      (!credential.documentType || !credential.documentNumber || !credential.role)
+    ) {
+      throw new UnauthorizedError();
+    }
+    const user = credential.email
+      ? await this.usersRepository.findByEmail(credential.email)
+      : await this.usersRepository.findByDocument(
+          credential.documentType,
+          credential.documentNumber,
+        );
 
     if (!user) throw new UnauthorizedError();
 
@@ -241,14 +261,38 @@ export class AuthenticationService {
 
     if (user.status === UserStatus.PENDING_CONFIRMATION) throw new PendingUserConfirmationError();
 
-    const usernameAndPasswordCredential = new UsernameAndPasswordCredential(
-      credential.email,
-      credential.password,
-    );
+    const userWithRole = user as typeof user & { role: { type: RoleType } };
+    if (
+      provider === 'local' &&
+      String(userWithRole.role.type).toLowerCase() !== String(credential.role)
+    ) {
+      throw new UnauthorizedError();
+    }
 
-    const token = await this.authenticatable.signIn(usernameAndPasswordCredential);
+    const providerCredential =
+      provider === 'local'
+        ? new DocumentAndPasswordCredential(
+            credential.documentType,
+            credential.documentNumber,
+            credential.role,
+            credential.password,
+          )
+        : new UsernameAndPasswordCredential(user.email, credential.password);
+
+    const token = await this.authenticatable.signIn(providerCredential);
 
     return { user, token };
+  }
+
+  async signOut(accessToken: string): Promise<void> {
+    const provider = this.config.getOrThrow<'local' | 'cognito'>('AUTH_PROVIDER');
+    if (provider !== 'local') return;
+    const sessionId = (await this.authenticatable.decode(accessToken)).sessionId;
+    if (!sessionId) return;
+    const localProvider = this.authenticatable as Authenticatable & {
+      revokeBySessionId?: (id: string) => Promise<void>;
+    };
+    await localProvider.revokeBySessionId?.(sessionId);
   }
 
   /**

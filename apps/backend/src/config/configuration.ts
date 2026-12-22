@@ -13,10 +13,17 @@ export type AppConfiguration = {
   NODE_ENV: AppEnvironment;
   PORT: number;
   DATABASE_URL: string;
-  COGNITO_CLIENT_ID: string;
-  COGNITO_USER_POOL_ID: string;
-  COGNITO_CLIENT_SECRET: string;
-  COGNITO_REGION: string;
+  AUTH_PROVIDER: 'local' | 'cognito';
+  COGNITO_CLIENT_ID?: string;
+  COGNITO_USER_POOL_ID?: string;
+  COGNITO_CLIENT_SECRET?: string;
+  COGNITO_REGION?: string;
+  JWT_ACCESS_SECRET?: string;
+  JWT_ID_SECRET?: string;
+  JWT_ISSUER?: string;
+  JWT_AUDIENCE?: string;
+  JWT_ACCESS_TTL_SECONDS?: number;
+  JWT_REFRESH_TTL_SECONDS?: number;
 };
 
 const ALLOWED_ENVIRONMENTS: readonly AppEnvironment[] = [
@@ -45,10 +52,39 @@ export function validateConfiguration(rawConfiguration: Record<string, unknown>)
     throw new Error('NODE_ENV must be one of development, test, demo, or production.');
   }
 
-  return {
+  const authProvider = (optionalString(rawConfiguration.AUTH_PROVIDER) ?? 'cognito') as
+    'local' | 'cognito';
+  if (authProvider !== 'local' && authProvider !== 'cognito') {
+    throw new Error('AUTH_PROVIDER must be local or cognito.');
+  }
+
+  const common = {
     NODE_ENV: environment as AppEnvironment,
     PORT: parsePort(rawConfiguration.PORT),
     DATABASE_URL: parseDatabaseUrl(rawConfiguration.DATABASE_URL),
+    AUTH_PROVIDER: authProvider,
+  };
+
+  if (authProvider === 'local') {
+    return {
+      ...common,
+      JWT_ACCESS_SECRET: requiredString(rawConfiguration.JWT_ACCESS_SECRET, 'JWT_ACCESS_SECRET'),
+      JWT_ID_SECRET: requiredString(rawConfiguration.JWT_ID_SECRET, 'JWT_ID_SECRET'),
+      JWT_ISSUER: requiredString(rawConfiguration.JWT_ISSUER, 'JWT_ISSUER'),
+      JWT_AUDIENCE: requiredString(rawConfiguration.JWT_AUDIENCE, 'JWT_AUDIENCE'),
+      JWT_ACCESS_TTL_SECONDS: parsePositiveInteger(
+        rawConfiguration.JWT_ACCESS_TTL_SECONDS ?? '900',
+        'JWT_ACCESS_TTL_SECONDS',
+      ),
+      JWT_REFRESH_TTL_SECONDS: parsePositiveInteger(
+        rawConfiguration.JWT_REFRESH_TTL_SECONDS ?? '2592000',
+        'JWT_REFRESH_TTL_SECONDS',
+      ),
+    };
+  }
+
+  return {
+    ...common,
     COGNITO_CLIENT_ID: requiredString(rawConfiguration.COGNITO_CLIENT_ID, 'COGNITO_CLIENT_ID'),
     COGNITO_USER_POOL_ID: requiredString(
       rawConfiguration.COGNITO_USER_POOL_ID,
@@ -112,4 +148,11 @@ function parseRegion(value: unknown): string {
   }
 
   return region;
+}
+
+function parsePositiveInteger(value: unknown, key: string): number {
+  const parsed = Number(requiredString(value, key));
+  if (!Number.isInteger(parsed) || parsed <= 0)
+    throw new Error(`${key} must be a positive integer.`);
+  return parsed;
 }

@@ -77,6 +77,10 @@ export interface AuthTokenPayload {
    * The token expiration time (milliseconds since epoch).
    */
   exp: number;
+
+  /** Selected authentication provider for strict token isolation. */
+  provider?: 'local' | 'cognito';
+  sessionId?: string;
 }
 
 /**
@@ -246,6 +250,20 @@ export class UsernameAndPasswordCredential extends Credential {
    */
   constructor(
     public readonly username: string,
+    public readonly password: string,
+  ) {
+    super();
+  }
+}
+
+/** Document-based credential used by the local PostgreSQL provider. */
+export class DocumentAndPasswordCredential extends Credential {
+  readonly type = 'DOCUMENT_PASSWORD';
+
+  constructor(
+    public readonly documentType: string,
+    public readonly documentNumber: string,
+    public readonly role: string,
     public readonly password: string,
   ) {
     super();

@@ -8,11 +8,12 @@ import { UsersRepository } from './repository/users.repository';
 import { UserController } from './controller/user.controller';
 import { UserService } from './service/user.service';
 import { AuthenticatorGuard } from './guards/authenticator.guard';
+import { ConfigModule } from '@nestjs/config';
 
 @Module({
   controllers: [UserController],
-  imports: [AuthModule, DatabaseModule, I18nModule],
-  exports: [UsersRepository, UserService],
+  imports: [AuthModule, DatabaseModule, I18nModule, ConfigModule],
+  exports: [UsersRepository, UserService, AuthenticatorGuard],
   providers: [UsersRepository, UserService, AuthenticatorGuard],
 })
 export class UsersModule {}

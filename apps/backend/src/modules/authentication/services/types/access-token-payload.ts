@@ -18,4 +18,6 @@ export type AccessTokenPayload = {
    * Username representation used by the application (email).
    */
   username: string;
+
+  sessionId?: string;
 };

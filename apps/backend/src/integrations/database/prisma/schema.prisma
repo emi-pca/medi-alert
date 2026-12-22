@@ -20,6 +20,18 @@ enum UserStatus {
     PENDING_CONFIRMATION
 }
 
+enum DocumentType {
+    CC
+    TI
+    CE
+    PPT
+}
+
+enum SessionProvider {
+    LOCAL
+    COGNITO
+}
+
 model Role {
     id        String   @id @default(uuid())
     type      RoleType @unique
@@ -36,11 +48,14 @@ model User {
     createdAt         DateTime   @default(now())
     deletedAt         DateTime?
     email             String     @unique
+    documentType      DocumentType?
+    documentNumber    String?
     // Unique within the configured Cognito User Pool issuer. Nullable during migration.
     cognitoSubject    String?    @unique
     firstName         String
     lastName          String
     passwordUpdatedAt DateTime?
+    passwordHash      String?
     phone             String     @unique
     profilePictureUrl String?
     status            UserStatus
@@ -52,13 +67,34 @@ model User {
     patient   Patient?
     paramedic Paramedic?
     driver    Driver?
+    sessions  Session[]
 
     companyId String?  @db.Uuid
     company   Company? @relation(fields: [companyId], references: [id])
 
     @@index([roleId])
     @@index([companyId])
+    @@unique([documentType, documentNumber])
     @@map("users")
+}
+
+model Session {
+    id                       String         @id @default(uuid()) @db.Uuid
+    userId                   String         @db.Uuid
+    provider                 SessionProvider
+    refreshTokenHash         String
+    previousRefreshTokenHash String?
+    expiresAt                DateTime
+    revokedAt                DateTime?
+    lastUsedAt               DateTime?
+    createdAt                DateTime       @default(now())
+    updatedAt                DateTime       @updatedAt
+
+    user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+    @@index([userId, revokedAt])
+    @@index([expiresAt])
+    @@map("sessions")
 }
 
 model Address {

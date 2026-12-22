@@ -1,6 +1,26 @@
 // Copyright (c) 2026, MediAlert
 
-import { IsEmail, IsDefined, IsNotEmpty, IsString, Matches } from 'class-validator';
+import {
+  IsDefined,
+  IsEmail,
+  IsEnum,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+} from 'class-validator';
+
+export enum LocalDocumentTypeDto {
+  CC = 'CC',
+  TI = 'TI',
+  CE = 'CE',
+  PPT = 'PPT',
+}
+
+export enum SignInRoleDto {
+  PATIENT = 'patient',
+  PARAMEDIC = 'paramedic',
+}
 
 /**
  * Data Transfer Object representing credentials supplied for
@@ -23,15 +43,24 @@ export class EmailAndPasswordCredentialDto {
    * normalized (e.g. lowercased and trimmed) by the application
    * before further processing.
    */
-  @IsDefined({ message: 'Email address is required.' })
-  @IsString({ message: 'Email address must be a string.' })
-  @IsEmail(
-    {},
-    {
-      message: 'Please enter a valid email address.',
-    },
-  )
-  email: string;
+  @IsOptional()
+  @IsEnum(LocalDocumentTypeDto, { message: 'Document type is invalid.' })
+  documentType: LocalDocumentTypeDto;
+
+  @IsOptional()
+  @IsString({ message: 'Document number must be a string.' })
+  @IsNotEmpty({ message: 'Document number cannot be empty.' })
+  @Matches(/^\d+$/, { message: 'Document number must contain only digits.' })
+  documentNumber: string;
+
+  @IsOptional()
+  @IsEnum(SignInRoleDto, { message: 'Role is invalid.' })
+  role: SignInRoleDto;
+
+  /** Legacy Cognito username accepted only when AUTH_PROVIDER=cognito. */
+  @IsOptional()
+  @IsEmail({}, { message: 'Email address must be valid.' })
+  email?: string;
 
   /**
    * The plaintext password provided by the user.

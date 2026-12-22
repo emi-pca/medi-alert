@@ -1,6 +1,6 @@
 // Copyright (c) 2026, MediAlert
 
-import { IsDefined, IsNotEmpty, IsString, Matches } from 'class-validator';
+import { IsDefined, IsNotEmpty, IsOptional, IsString, Matches } from 'class-validator';
 
 /**
  * Data Transfer Object representing the parameters required to
@@ -20,11 +20,11 @@ export class RefreshTokenParametersDto {
    * This token is decoded to extract the provider username required
    * to refresh the session with Cognito.
    */
-  @IsDefined({ message: 'ID token is required.' })
+  @IsOptional()
   @IsString({ message: 'ID token must be a string.' })
   @IsNotEmpty({ message: 'ID token cannot be empty.' })
   @Matches(/\S/, { message: 'ID token cannot contain only whitespace.' })
-  idToken: string;
+  idToken?: string;
 
   /**
    * The refresh token issued to the client during authentication.

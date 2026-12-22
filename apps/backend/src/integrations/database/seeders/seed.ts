@@ -28,6 +28,13 @@ async function runSeeders() {
       confirmation: process.env.DEMO_SEED_CONFIRMATION,
       confirmationName: 'DEMO_SEED_CONFIRMATION',
     });
+    if (process.env.AUTH_PROVIDER === 'local') {
+      if (!process.env.DEMO_PATIENT_PASSWORD || !process.env.DEMO_PARAMEDIC_PASSWORD) {
+        throw new Error(
+          'DEMO_PATIENT_PASSWORD and DEMO_PARAMEDIC_PASSWORD are required in local mode.',
+        );
+      }
+    }
   }
 
   const configService = new ConfigService({ DATABASE_URL: databaseUrl });
