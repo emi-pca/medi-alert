@@ -19,6 +19,9 @@ For MAB-40 authorization guards and the role matrix, see
 For MAB-41 public registration policy, see
 [`mab-41-registration-policy.md`](mab-41-registration-policy.md).
 
+For MAB-42 provisioning reconciliation and state transitions, see
+[`mab-42-provisioning-reconciliation.md`](mab-42-provisioning-reconciliation.md).
+
 API backend construida con NestJS para la gestión de usuarios, autenticación, emergencias, personal paramédico y operación de ambulancias.
 
 ## Requisitos

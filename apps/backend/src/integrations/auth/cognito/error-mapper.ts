@@ -20,6 +20,7 @@ import {
   InvalidPasswordError,
   NewPasswordRequiredError,
   UserIsNotConfirmedError,
+  UserAlreadyConfirmedError,
 } from '../error/authenticatable-error';
 import {
   UserAlreadyRegisteredError,
@@ -85,6 +86,13 @@ export class ErrorMapper {
 
     if (error instanceof InvalidPasswordException) {
       return new InvalidPasswordError();
+    }
+
+    if (
+      error instanceof NotAuthorizedException &&
+      /already confirmed|current status is confirmed/i.test(error.message)
+    ) {
+      return new UserAlreadyConfirmedError(error);
     }
 
     if (error instanceof NotAuthorizedException) {

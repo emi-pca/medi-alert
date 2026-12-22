@@ -9,6 +9,9 @@ import {
   Authenticatable,
   AuthToken,
   DecodeTokenError,
+  SignUpError,
+  UserAlreadyConfirmedError,
+  UserIsNotConfirmedError,
   RefreshTokenParameters,
   UsernameAndPasswordCredential,
   DocumentAndPasswordCredential,
@@ -112,13 +115,43 @@ export class AuthenticationService {
     const user = await this.usersRepository.findByEmail(parameters.email);
 
     if (!user) throw new UserNotFoundError();
+    if (user.status === UserStatus.ACTIVE) return;
+    if (
+      user.status !== UserStatus.PENDING_CONFIRMATION ||
+      !user.cognitoSubject ||
+      !user.providerRegistrationStartedAt ||
+      (user as typeof user & { role: { type: RoleType } }).role.type !== RoleType.PATIENT
+    ) {
+      throw new UnauthorizedError();
+    }
 
-    await this.authenticatable.confirmSignUp({
-      username: parameters.email,
-      confirmationCode: parameters.confirmationCode,
-    });
+    try {
+      await this.authenticatable.confirmSignUp({
+        username: parameters.email,
+        confirmationCode: parameters.confirmationCode,
+      });
+    } catch (error) {
+      if (error instanceof UserAlreadyConfirmedError) throw new UnauthorizedError();
+      throw error;
+    }
 
-    await this.usersRepository.updateStatus(user.id, UserStatus.ACTIVE);
+    const transitioned = await this.usersRepository.transitionProvisioningStatus(
+      user.id,
+      UserStatus.PENDING_CONFIRMATION,
+      UserStatus.ACTIVE,
+      RoleType.PATIENT,
+      user.cognitoSubject,
+    );
+    if (transitioned) return;
+
+    const currentUser = await this.usersRepository.findByEmail(parameters.email);
+    if (
+      currentUser?.status === UserStatus.ACTIVE &&
+      currentUser.deletedAt === null &&
+      currentUser.cognitoSubject === user.cognitoSubject
+    )
+      return;
+    throw new SignUpError('The account could not be activated after confirmation.');
   }
 
   /**
@@ -256,6 +289,29 @@ export class AuthenticationService {
     ) {
       throw new UnauthorizedError();
     }
+    if (provider === 'cognito') {
+      if (!credential.email) throw new UnauthorizedError();
+
+      const token = await this.authenticatable.signIn(
+        new UsernameAndPasswordCredential(credential.email, credential.password),
+      );
+      const accessPayload = await this.authenticatable.decode(token.accessToken, 'access');
+      const idPayload = await this.authenticatable.decode(token.idToken, 'id');
+      if (accessPayload.sub !== idPayload.sub) throw new UnauthorizedError();
+
+      const user = await this.usersRepository.findByCognitoSubject(accessPayload.sub);
+      if (!user || user.email.toLowerCase() !== accessPayload.email.toLowerCase()) {
+        throw new UnauthorizedError();
+      }
+      if (user.deletedAt !== null) throw new UnauthorizedError();
+      if (user.status === UserStatus.INACTIVE) throw new InactiveUserError();
+      if (user.status === UserStatus.PENDING_CONFIRMATION) {
+        throw new PendingUserConfirmationError();
+      }
+      if (user.status !== UserStatus.ACTIVE) throw new UnauthorizedError();
+      return { user, token };
+    }
+
     const user = credential.email
       ? await this.usersRepository.findByEmail(credential.email)
       : await this.usersRepository.findByDocument(
@@ -264,33 +320,24 @@ export class AuthenticationService {
         );
 
     if (!user) throw new UnauthorizedError();
-
     if (user.deletedAt !== null) throw new UnauthorizedError();
-
     if (user.status === UserStatus.INACTIVE) throw new InactiveUserError();
-
     if (user.status === UserStatus.PENDING_CONFIRMATION) throw new PendingUserConfirmationError();
+    if (user.status !== UserStatus.ACTIVE) throw new UnauthorizedError();
 
     const userWithRole = user as typeof user & { role: { type: RoleType } };
-    if (
-      provider === 'local' &&
-      String(userWithRole.role.type).toLowerCase() !== String(credential.role)
-    ) {
+    if (String(userWithRole.role.type).toLowerCase() !== String(credential.role)) {
       throw new UnauthorizedError();
     }
 
-    const providerCredential =
-      provider === 'local'
-        ? new DocumentAndPasswordCredential(
-            credential.documentType,
-            credential.documentNumber,
-            credential.role,
-            credential.password,
-          )
-        : new UsernameAndPasswordCredential(user.email, credential.password);
-
-    const token = await this.authenticatable.signIn(providerCredential);
-
+    const token = await this.authenticatable.signIn(
+      new DocumentAndPasswordCredential(
+        credential.documentType,
+        credential.documentNumber,
+        credential.role,
+        credential.password,
+      ),
+    );
     return { user, token };
   }
 
@@ -335,7 +382,7 @@ export class AuthenticationService {
    * 2. Registers the user with the authentication provider.
    *
    * If provider registration fails after the user record is created, the user
-   * record is rolled back to maintain consistency.
+   * remains in PENDING_PROVIDER_REGISTRATION for a non-destructive retry.
    *
    * This operation assumes that all input parameters have already been validated
    * and normalized at the API boundary.
@@ -373,9 +420,28 @@ export class AuthenticationService {
         throw new UserAlreadyRegisteredError('The user already exists');
 
       if (existingUser.status === UserStatus.PENDING_CONFIRMATION) {
+        if (!existingUser.cognitoSubject || !existingUser.providerRegistrationStartedAt) {
+          throw new UnauthorizedError();
+        }
         await this.authenticatable.resendConfirmationCode(email);
         return;
       }
+
+      if (existingUser.status === UserStatus.PENDING_PROVIDER_REGISTRATION) {
+        if (!existingUser.providerRegistrationStartedAt || !existingUser.cognitoSubject) {
+          throw new UnauthorizedError();
+        }
+        await this.completeProviderRegistration(
+          existingUser.id,
+          email,
+          parameters.password,
+          true,
+          existingUser.cognitoSubject,
+        );
+        return;
+      }
+
+      throw new UnauthorizedError();
     }
 
     if (isPhoneRegistered)
@@ -391,14 +457,71 @@ export class AuthenticationService {
 
     const user = await this.usersRepository.create(createUserParameters);
 
+    await this.completeProviderRegistration(user.id, email, parameters.password, false);
+  }
+
+  private async completeProviderRegistration(
+    userId: string,
+    email: string,
+    password: string,
+    recoverExistingProviderUser: boolean,
+    expectedCognitoSubject?: string,
+  ): Promise<void> {
+    let cognitoSubject: string | undefined;
+
     try {
-      await this.authenticatable.signUp({ username: email, password: parameters.password });
+      const evidence = await this.authenticatable.signUp({ username: email, password });
+      if (evidence?.username !== email)
+        throw new SignUpError('Invalid provider registration evidence.');
+      cognitoSubject = evidence?.cognitoSubject;
     } catch (error) {
-      if (!(error instanceof UserAlreadyRegisteredError)) {
+      if (!recoverExistingProviderUser || !(error instanceof UserAlreadyRegisteredError)) {
         throw error;
+      }
+
+      try {
+        const token = await this.authenticatable.signIn(
+          new UsernameAndPasswordCredential(email, password),
+        );
+        const accessPayload = await this.authenticatable.decode(token.accessToken, 'access');
+        const idPayload = await this.authenticatable.decode(token.idToken, 'id');
+        if (
+          accessPayload.sub !== idPayload.sub ||
+          accessPayload.email.toLowerCase() !== email.toLowerCase() ||
+          !expectedCognitoSubject ||
+          accessPayload.sub !== expectedCognitoSubject
+        ) {
+          throw new UnauthorizedError();
+        }
+        cognitoSubject = accessPayload.sub;
+      } catch (signInError) {
+        if (signInError instanceof UserIsNotConfirmedError) throw new UnauthorizedError();
+        throw signInError;
       }
     }
 
-    await this.usersRepository.updateStatus(user.id, UserStatus.PENDING_CONFIRMATION);
+    if (!cognitoSubject) {
+      throw new SignUpError('The provider did not return a subject.');
+    }
+
+    if (cognitoSubject && !expectedCognitoSubject) {
+      await this.usersRepository.linkVerifiedCognitoSubject({
+        userId,
+        cognitoSubject,
+        registrationEmail: email,
+      });
+    }
+    const transitioned = await this.usersRepository.transitionProvisioningStatus(
+      userId,
+      UserStatus.PENDING_PROVIDER_REGISTRATION,
+      UserStatus.PENDING_CONFIRMATION,
+      RoleType.PATIENT,
+      cognitoSubject,
+    );
+    if (transitioned) return;
+
+    const currentUser = await this.usersRepository.findById(userId);
+    if (currentUser?.status === UserStatus.PENDING_CONFIRMATION) return;
+    throw new SignUpError('The account could not be moved to confirmation state.');
   }
 }

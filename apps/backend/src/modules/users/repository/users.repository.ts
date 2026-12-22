@@ -16,6 +16,12 @@ export type LinkCognitoSubjectParameters = {
   authorizedByUserId: string;
 };
 
+export type VerifiedCognitoSubjectParameters = {
+  userId: string;
+  cognitoSubject: string;
+  registrationEmail: string;
+};
+
 /**
  * Repository responsible for persisting and querying {@link User} entities.
  *
@@ -107,6 +113,7 @@ export class UsersRepository {
         firstName: parameters.firstName,
         lastName: parameters.lastName,
         phone: parameters.phone,
+        providerRegistrationStartedAt: new Date(),
         status: UserStatus.PENDING_PROVIDER_REGISTRATION,
         role: {
           connect: {
@@ -245,6 +252,78 @@ export class UsersRepository {
   }
 
   /**
+   * Links a provider-issued subject after the authentication provider has
+   * cryptographically validated the corresponding token or returned the
+   * subject during the same sign-up operation. The operation is idempotent,
+   * requires a pending non-deleted provisioning row, and never resolves an
+   * identity by email.
+   */
+  async linkVerifiedCognitoSubject(parameters: VerifiedCognitoSubjectParameters): Promise<User> {
+    const user = await this.database.user.findUnique({
+      where: { id: parameters.userId },
+      include: { address: true, role: true },
+    });
+
+    if (!user) throw new UserNotFoundError();
+    if (
+      user.deletedAt !== null ||
+      user.status !== UserStatus.PENDING_PROVIDER_REGISTRATION ||
+      user.providerRegistrationStartedAt === null ||
+      user.role.type !== RoleType.PATIENT ||
+      user.email !== parameters.registrationEmail
+    ) {
+      throw new CognitoIdentityConflictError(
+        'The user is not eligible for provider identity reconciliation.',
+      );
+    }
+    if (user.cognitoSubject === parameters.cognitoSubject) return user;
+    if (user.cognitoSubject) {
+      throw new CognitoIdentityConflictError(
+        'The local user is already linked to another Cognito identity.',
+      );
+    }
+
+    try {
+      const updateResult = await this.database.user.updateMany({
+        where: {
+          id: user.id,
+          email: parameters.registrationEmail,
+          status: UserStatus.PENDING_PROVIDER_REGISTRATION,
+          deletedAt: null,
+          providerRegistrationStartedAt: { not: null },
+          role: { is: { type: RoleType.PATIENT } },
+          cognitoSubject: null,
+        },
+        data: { cognitoSubject: parameters.cognitoSubject },
+      });
+
+      if (updateResult.count === 0) {
+        const currentUser = await this.database.user.findUnique({
+          where: { id: user.id },
+          include: { address: true, role: true },
+        });
+
+        if (currentUser?.cognitoSubject === parameters.cognitoSubject) return currentUser;
+        throw new CognitoIdentityConflictError(
+          'The local user is already linked to another Cognito identity.',
+        );
+      }
+
+      return (await this.database.user.findUnique({
+        where: { id: user.id },
+        include: { address: true, role: true },
+      })) as User;
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new CognitoIdentityConflictError(
+          'The Cognito identity is already linked to another user.',
+        );
+      }
+      throw error;
+    }
+  }
+
+  /**
    * Finds a user by unique identifier.
    *
    * @param userId - The user ID to look up.
@@ -372,5 +451,39 @@ export class UsersRepository {
       data: { status },
       include: { address: true },
     });
+  }
+
+  /**
+   * Atomically applies one of the two provisioning transitions owned by MAB-42.
+   * Returns false when another request already moved the row or when the
+   * expected source state no longer matches.
+   */
+  async transitionProvisioningStatus(
+    userId: string,
+    from: UserStatus,
+    to: UserStatus,
+    roleType: RoleType,
+    expectedCognitoSubject: string,
+  ): Promise<boolean> {
+    const validTransition =
+      (from === UserStatus.PENDING_PROVIDER_REGISTRATION &&
+        to === UserStatus.PENDING_CONFIRMATION) ||
+      (from === UserStatus.PENDING_CONFIRMATION && to === UserStatus.ACTIVE);
+
+    if (!validTransition) throw new Error('Invalid provisioning status transition.');
+
+    const result = await this.database.user.updateMany({
+      where: {
+        id: userId,
+        status: from,
+        deletedAt: null,
+        cognitoSubject: expectedCognitoSubject,
+        providerRegistrationStartedAt: { not: null },
+        role: { is: { type: roleType } },
+      },
+      data: { status: to },
+    });
+
+    return result.count === 1;
   }
 }
