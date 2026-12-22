@@ -70,7 +70,7 @@ export class AuthenticatorGuard implements CanActivate {
 
     if (!user) throw new UnauthorizedException('Authentication is required.');
 
-    if (user.status !== UserStatus.ACTIVE)
+    if (user.status !== UserStatus.ACTIVE || user.deletedAt !== null)
       throw new UnauthorizedException('Authentication is required.');
 
     if (provider === 'local') {

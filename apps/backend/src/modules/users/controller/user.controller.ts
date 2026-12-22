@@ -1,10 +1,12 @@
 // Copyright (c) 2026, MediAlert
 
+import { RoleType, type User } from '@integrations/database';
 import { Body, Controller, Get, HttpCode, Patch, Put, Req, UseGuards } from '@nestjs/common';
-import type { User } from '@integrations/database';
 import type { Request } from 'express';
 import { UserService } from '../service/user.service';
 import { AuthenticatorGuard } from '../guards/authenticator.guard';
+import { RolesGuard } from '../guards/roles.guard';
+import { Roles } from '../decorators';
 import {
   IsPhoneRegisteredDto,
   UpdateUserParametersDto,
@@ -22,6 +24,7 @@ type AuthenticatedRequest = Request & { user: User };
  * {@link UserService}.
  */
 @Controller({ path: 'users', version: '1' })
+@UseGuards(AuthenticatorGuard, RolesGuard)
 export class UserController {
   // MARK: - Constructor
 
@@ -44,7 +47,7 @@ export class UserController {
    * @throws HttpException when the user cannot be found or
    * the request cannot be processed.
    */
-  @UseGuards(AuthenticatorGuard)
+  @Roles(RoleType.PATIENT, RoleType.PARAMEDIC, RoleType.DRIVER, RoleType.ADMIN)
   @HttpCode(200)
   @Get('me')
   async findByEmail(@Req() req: AuthenticatedRequest): Promise<UserResponseDto> {
@@ -61,7 +64,7 @@ export class UserController {
    * @param phone - The phone number to validate.
    * @returns A status object indicating whether the phone is registered.
    */
-  @UseGuards(AuthenticatorGuard)
+  @Roles(RoleType.PATIENT, RoleType.PARAMEDIC, RoleType.DRIVER, RoleType.ADMIN)
   @HttpCode(200)
   @Get('phone/registered')
   async isPhoneRegistered(@Body() body: IsPhoneRegisteredDto): Promise<{ message: string }> {
@@ -75,7 +78,7 @@ export class UserController {
    * @param body - The profile fields to update.
    * @returns The updated user entity.
    */
-  @UseGuards(AuthenticatorGuard)
+  @Roles(RoleType.PATIENT, RoleType.PARAMEDIC, RoleType.DRIVER, RoleType.ADMIN)
   @HttpCode(200)
   @Put('me')
   async update(
@@ -96,7 +99,7 @@ export class UserController {
    * @param body - The new status payload.
    * @returns The updated user entity.
    */
-  @UseGuards(AuthenticatorGuard)
+  @Roles(RoleType.ADMIN)
   @HttpCode(200)
   @Patch('status')
   async updateStatus(
