@@ -25,20 +25,22 @@
         },
         "url": "{{baseUrl}}/auth/sign-in"
       },
-      "event": [{
-        "listen": "test",
-        "script": {
-          "type": "text/javascript",
-          "exec": [
-            "if (pm.response.code === 201) {",
-            "  const body = pm.response.json();",
-            "  pm.environment.set('accessToken', body.token.accessToken);",
-            "  pm.environment.set('idToken', body.token.idToken);",
-            "  pm.environment.set('refreshToken', body.token.refreshToken);",
-            "}"
-          ]
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "  const body = pm.response.json();",
+              "  pm.environment.set('accessToken', body.token.accessToken);",
+              "  pm.environment.set('idToken', body.token.idToken);",
+              "  pm.environment.set('refreshToken', body.token.refreshToken);",
+              "}"
+            ]
+          }
         }
-      }]
+      ]
     },
     {
       "name": "POST sign-in — paramedic",
@@ -51,26 +53,30 @@
         },
         "url": "{{baseUrl}}/auth/sign-in"
       },
-      "event": [{
-        "listen": "test",
-        "script": {
-          "type": "text/javascript",
-          "exec": [
-            "if (pm.response.code === 201) {",
-            "  const body = pm.response.json();",
-            "  pm.environment.set('accessToken', body.token.accessToken);",
-            "  pm.environment.set('idToken', body.token.idToken);",
-            "  pm.environment.set('refreshToken', body.token.refreshToken);",
-            "}"
-          ]
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "  const body = pm.response.json();",
+              "  pm.environment.set('accessToken', body.token.accessToken);",
+              "  pm.environment.set('idToken', body.token.idToken);",
+              "  pm.environment.set('refreshToken', body.token.refreshToken);",
+              "}"
+            ]
+          }
         }
-      }]
+      ]
     },
     {
       "name": "GET users/me",
       "request": {
         "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+        ],
         "url": "{{baseUrl}}/users/me"
       }
     },
@@ -85,26 +91,35 @@
         },
         "url": "{{baseUrl}}/auth/refresh-token"
       },
-      "event": [{
-        "listen": "test",
-        "script": {
-          "type": "text/javascript",
-          "exec": [
-            "if (pm.response.code === 200) {",
-            "  const body = pm.response.json();",
-            "  pm.environment.set('accessToken', body.accessToken);",
-            "  pm.environment.set('idToken', body.idToken);",
-            "  pm.environment.set('refreshToken', body.refreshToken);",
-            "}"
-          ]
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "  const body = pm.response.json();",
+              "  pm.environment.set('accessToken', body.accessToken);",
+              "  pm.environment.set('idToken', body.idToken);",
+              "  pm.environment.set('refreshToken', body.refreshToken);",
+              "}"
+            ]
+          }
         }
-      }]
+      ]
     },
     {
       "name": "POST sign-out",
       "request": {
         "method": "POST",
-        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
         "url": "{{baseUrl}}/auth/sign-out"
       }
     }

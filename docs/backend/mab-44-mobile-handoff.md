@@ -28,12 +28,12 @@ Errors are returned as:
 }
 ```
 
-| Status | Code | Meaning |
-|---:|---|---|
-| 400 | `VALIDATION_ERROR` | Request shape or scalar validation failed |
-| 401 | `INVALID_CREDENTIALS` | Sign-in, refresh, role, inactive account, or revoked refresh failure |
-| 401 | `UNAUTHENTICATED` | Missing, malformed, invalid, expired, wrong-provider, or revoked access token |
-| 500 | `INTERNAL_ERROR` | Unexpected server failure |
+| Status | Code                  | Meaning                                                                       |
+| -----: | --------------------- | ----------------------------------------------------------------------------- |
+|    400 | `VALIDATION_ERROR`    | Request shape or scalar validation failed                                     |
+|    401 | `INVALID_CREDENTIALS` | Sign-in, refresh, role, inactive account, or revoked refresh failure          |
+|    401 | `UNAUTHENTICATED`     | Missing, malformed, invalid, expired, wrong-provider, or revoked access token |
+|    500 | `INTERNAL_ERROR`      | Unexpected server failure                                                     |
 
 Clients should branch on `code` and `statusCode`, not localized `messages`.
 
@@ -55,12 +55,12 @@ Content-Type: application/json
 }
 ```
 
-| Field | Type | Local-mode requirement | Allowed values / format |
-|---|---|---|---|
-| `role` | string | Required by local service | `patient`, `paramedic` |
-| `documentType` | string | Required by local service | `CC`, `TI`, `CE`, `PPT` |
-| `documentNumber` | string | Required by local service | Digits only |
-| `password` | string | Required | Non-empty and not whitespace-only |
+| Field            | Type   | Local-mode requirement    | Allowed values / format           |
+| ---------------- | ------ | ------------------------- | --------------------------------- |
+| `role`           | string | Required by local service | `patient`, `paramedic`            |
+| `documentType`   | string | Required by local service | `CC`, `TI`, `CE`, `PPT`           |
+| `documentNumber` | string | Required by local service | Digits only                       |
+| `password`       | string | Required                  | Non-empty and not whitespace-only |
 
 The transport DTO keeps document fields optional for Cognito compatibility; local mode rejects a request that omits any local identity field with `401 INVALID_CREDENTIALS`. The legacy `email` field is accepted only for Cognito mode.
 
@@ -169,7 +169,21 @@ Status: `200 OK`. The response is the same `token` object returned by sign-in. A
 ```http
 POST /api/v1/auth/sign-out
 Authorization: Bearer <accessToken>
+Content-Type: application/json
 ```
+
+Optional body:
+
+```json
+{ "refreshToken": "<opaque-token>" }
+```
+
+The body is optional for local authentication, which can revoke the session
+using the access-token session claim. Cognito requires `refreshToken` for
+provider-side revocation and returns `401 INVALID_CREDENTIALS` when it is
+absent. If both access and refresh tokens are provided in local mode, they must
+belong to the same session; otherwise neither token is revoked and the request
+returns `401 INVALID_CREDENTIALS`.
 
 ### Success
 

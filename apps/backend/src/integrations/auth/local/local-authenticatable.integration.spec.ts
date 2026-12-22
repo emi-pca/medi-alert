@@ -164,4 +164,43 @@ describeIntegration('Local authentication PostgreSQL integration', () => {
       authentication.refreshToken({ username: '', refreshToken: tokens.refreshToken }),
     ).rejects.toBeInstanceOf(RefreshTokenError);
   });
+
+  it('revokes a refresh token idempotently and rejects renewal afterward', async () => {
+    const tokens = await authentication.signIn(
+      new DocumentAndPasswordCredential('CC', '6000000001', 'patient', 'PatientPass1!'),
+    );
+
+    await authentication.revoke(tokens.refreshToken);
+    await authentication.revoke(tokens.refreshToken);
+
+    await expect(
+      authentication.refreshToken({ username: '', refreshToken: tokens.refreshToken }),
+    ).rejects.toBeInstanceOf(RefreshTokenError);
+  });
+
+  it('does not revoke a different session when access and refresh tokens mismatch', async () => {
+    const first = await authentication.signIn(
+      new DocumentAndPasswordCredential('CC', '6000000001', 'patient', 'PatientPass1!'),
+    );
+    const second = await authentication.signIn(
+      new DocumentAndPasswordCredential('CC', '6000000001', 'patient', 'PatientPass1!'),
+    );
+    const firstPayload = await authentication.decode(first.accessToken, 'access');
+    const secondPayload = await authentication.decode(second.accessToken, 'access');
+
+    expect(firstPayload.sessionId).not.toBe(secondPayload.sessionId);
+    await expect(
+      authentication.revokeBySessionId(firstPayload.sessionId!, second.refreshToken),
+    ).resolves.toBe(false);
+    const firstRefresh = await authentication.refreshToken({
+      username: '',
+      refreshToken: first.refreshToken,
+    });
+    const secondRefresh = await authentication.refreshToken({
+      username: '',
+      refreshToken: second.refreshToken,
+    });
+    expect(firstRefresh.accessToken).toEqual(expect.any(String));
+    expect(secondRefresh.accessToken).toEqual(expect.any(String));
+  });
 });

@@ -171,22 +171,45 @@ export class LocalAuthenticatable implements Authenticatable {
   }
 
   async revoke(refreshToken: string): Promise<void> {
+    await this.revokeRefreshToken(refreshToken);
+  }
+
+  async revokeRefreshToken(refreshToken: string): Promise<boolean> {
     const tokenHash = hashRefreshToken(refreshToken);
-    await this.database.session.updateMany({
+    const session = await this.database.session.findFirst({
       where: {
         provider: SessionProvider.LOCAL,
         OR: [{ refreshTokenHash: tokenHash }, { previousRefreshTokenHash: tokenHash }],
-        revokedAt: null,
       },
-      data: { revokedAt: new Date() },
+      select: { id: true },
     });
+    if (!session) return false;
+
+    await this.revokeBySessionId(session.id);
+    return true;
   }
 
-  async revokeBySessionId(sessionId: string): Promise<void> {
+  async revokeBySessionId(sessionId: string, refreshToken?: string): Promise<boolean> {
+    const session = await this.database.session.findFirst({
+      where: { id: sessionId, provider: SessionProvider.LOCAL },
+      select: { refreshTokenHash: true, previousRefreshTokenHash: true },
+    });
+    if (!session) return false;
+
+    if (
+      refreshToken &&
+      ![session.refreshTokenHash, session.previousRefreshTokenHash].includes(
+        hashRefreshToken(refreshToken),
+      )
+    ) {
+      return false;
+    }
+
     await this.database.session.updateMany({
       where: { id: sessionId, provider: SessionProvider.LOCAL, revokedAt: null },
       data: { revokedAt: new Date() },
     });
+    return true;
   }
 
   async isSessionActive(sessionId: string, userId: string): Promise<boolean> {
