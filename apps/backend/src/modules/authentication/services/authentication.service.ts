@@ -290,7 +290,7 @@ export class AuthenticationService {
     return { user, token };
   }
 
-  async signOut(accessToken: string, refreshToken?: string): Promise<void> {
+  async signOut(accessToken?: string, refreshToken?: string): Promise<void> {
     const provider = this.config.getOrThrow<'local' | 'cognito'>('AUTH_PROVIDER');
     if (provider === 'cognito') {
       if (!refreshToken) throw new UnauthorizedError();
@@ -298,23 +298,29 @@ export class AuthenticationService {
       return;
     }
 
-    try {
-      const sessionId = (await this.authenticatable.decode(accessToken, 'access')).sessionId;
-      if (sessionId) {
-        const localProvider = this.authenticatable as Authenticatable & {
-          revokeBySessionId?: (id: string) => Promise<void>;
-        };
-        await localProvider.revokeBySessionId?.(sessionId);
-      }
-    } catch (error) {
-      if (!(error instanceof DecodeTokenError)) throw error;
+    const localProvider = this.authenticatable as Authenticatable & {
+      revokeBySessionId?: (id: string, token?: string) => Promise<boolean>;
+      revokeRefreshToken?: (token: string) => Promise<boolean>;
+    };
+
+    if (!accessToken) {
+      if (!refreshToken) throw new UnauthorizedError();
+      const revoked = await localProvider.revokeRefreshToken?.(refreshToken);
+      if (!revoked) throw new UnauthorizedError();
+      return;
     }
 
-    if (!refreshToken) return;
-    const localProvider = this.authenticatable as Authenticatable & {
-      revoke?: (token: string) => Promise<void>;
-    };
-    await localProvider.revoke?.(refreshToken);
+    try {
+      const sessionId = (await this.authenticatable.decode(accessToken, 'access')).sessionId;
+      if (!sessionId) throw new UnauthorizedError();
+
+      const revoked = await localProvider.revokeBySessionId?.(sessionId, refreshToken);
+      if (!revoked) throw new UnauthorizedError();
+      return;
+    } catch (error) {
+      if (error instanceof DecodeTokenError) throw new UnauthorizedError();
+      throw error;
+    }
   }
 
   /**

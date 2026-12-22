@@ -8,8 +8,10 @@ MAB-44.
 
 ## `POST /api/v1/auth/sign-out`
 
-The endpoint remains protected by the current access-token guard and returns
-`204 No Content` on every successful or repeated logout.
+The endpoint is revocation-only and returns `204 No Content` for a valid or
+repeated logout. It is intentionally not protected by `AuthenticatorGuard`, so
+a session can be closed repeatedly after its first revocation. Other protected
+endpoints remain guarded.
 
 ```http
 POST /api/v1/auth/sign-out
@@ -26,11 +28,13 @@ Optional request body:
 ```
 
 The body is optional to preserve the existing Mobile request in local mode.
-Local mode revokes the PostgreSQL session identified by the access token and
-also revokes the optional refresh token. Cognito mode requires the opaque
-refresh token and sends it to Cognito using `RevokeTokenCommand`; without it,
-the endpoint returns the existing MAB-35 unauthorized response because no
-provider-side revocation can be performed.
+Local mode revokes the PostgreSQL session identified by the access token. If a
+refresh token is also supplied, it must belong to that same session; otherwise
+neither token is revoked and the endpoint returns the existing MAB-35
+unauthorized response. Cognito mode requires the opaque refresh token and sends
+it to Cognito using `RevokeTokenCommand`; without it, the endpoint returns the
+same unauthorized response because no provider-side revocation can be
+performed.
 
 ## Provider behavior
 
@@ -55,19 +59,20 @@ provider-side revocation can be performed.
 - Revoking a refresh token does not invalidate access tokens that Cognito already
   issued. Those access tokens remain usable until their `exp` claim, subject to
   the existing JWT validation rules. New refresh operations fail after revocation.
-- If Mobile sends no refresh token, local logout remains successful, while
-  Cognito returns `401 INVALID_CREDENTIALS` rather than reporting a revocation
-  that did not occur.
+- If Mobile sends no refresh token, local logout remains successful when a valid
+  access token identifies the session, while Cognito returns
+  `401 INVALID_CREDENTIALS` rather than reporting a revocation that did not
+  occur.
 
 ## Security and compatibility
 
 - Refresh tokens are never logged or persisted by the logout flow.
-- Logout is a revocation-only endpoint and is intentionally idempotent: it does
-  not require the access token to still be valid, so a repeated logout can
-  return `204` after the session has already been revoked. Other protected
-  endpoints still require a valid access token and active session.
-- `refreshToken` is optional and additive; the existing header-only request remains
-  valid.
+- Logout is a revocation-only endpoint. Repeating logout for the same valid
+  session is idempotent and returns `204`; a request with no valid access or
+  refresh credential returns `401 INVALID_CREDENTIALS`. Other protected
+  endpoints remain guarded by `AuthenticatorGuard` and require a valid access
+  token and active session.
+- `refreshToken` is optional for local mode and required for Cognito revocation.
 - No Mobile code, AWS infrastructure, Prisma schema, or migration was changed.
 
 ## Compliance matrix
@@ -86,10 +91,10 @@ provider-side revocation can be performed.
 
 ## Final validation evidence
 
-- Cognito revocation and logout tests: **26/26 focused tests passed**.
-- Isolated PostgreSQL local revocation suite: **6/6 tests passed**, including
+- Focused authentication, guard, and logout tests: **34/34 passed**.
+- Isolated PostgreSQL local revocation suite: **7/7 tests passed**, including
   repeated revocation and refresh rejection after revocation.
-- Full Backend Jest suite: **14 suites passed, 113 tests passed**; two
+- Full Backend Jest suite: **14 suites passed, 116 tests passed**; two
   environment-dependent suites remain skipped by the default command.
 - Backend lint, typecheck, build, Prisma validation, and Prisma generation passed.
 

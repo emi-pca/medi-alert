@@ -125,3 +125,54 @@ describe('AuthenticationService Cognito refresh', () => {
     expect(revoke).not.toHaveBeenCalled();
   });
 });
+
+describe('AuthenticationService local logout', () => {
+  function createLocalService() {
+    const decode = jest.fn().mockResolvedValue({ sessionId: 'session-a' });
+    const revokeBySessionId = jest.fn().mockResolvedValue(true);
+    const revokeRefreshToken = jest.fn().mockResolvedValue(true);
+    const authenticatable = {
+      decode,
+      revokeBySessionId,
+      revokeRefreshToken,
+    } as unknown as Authenticatable;
+    const service = new AuthenticationService(
+      authenticatable,
+      {} as never,
+      new ConfigService({ AUTH_PROVIDER: 'local' }),
+    );
+
+    return { service, decode, revokeBySessionId, revokeRefreshToken };
+  }
+
+  it('rejects logout when no valid credential is provided', async () => {
+    const { service, decode, revokeBySessionId, revokeRefreshToken } = createLocalService();
+
+    await expect(service.signOut()).rejects.toBeInstanceOf(UnauthorizedError);
+    expect(decode).not.toHaveBeenCalled();
+    expect(revokeBySessionId).not.toHaveBeenCalled();
+    expect(revokeRefreshToken).not.toHaveBeenCalled();
+  });
+
+  it('rejects logout when an invalid access token is supplied without refresh', async () => {
+    const { service, decode, revokeBySessionId, revokeRefreshToken } = createLocalService();
+    decode.mockRejectedValueOnce(new DecodeTokenError());
+
+    await expect(service.signOut('expired-or-invalid-access-token')).rejects.toBeInstanceOf(
+      UnauthorizedError,
+    );
+    expect(revokeBySessionId).not.toHaveBeenCalled();
+    expect(revokeRefreshToken).not.toHaveBeenCalled();
+  });
+
+  it('does not revoke a refresh token from a different local session', async () => {
+    const { service, revokeBySessionId, revokeRefreshToken } = createLocalService();
+    revokeBySessionId.mockResolvedValue(false);
+
+    await expect(service.signOut('access-session-a', 'refresh-session-b')).rejects.toBeInstanceOf(
+      UnauthorizedError,
+    );
+    expect(revokeBySessionId).toHaveBeenCalledWith('session-a', 'refresh-session-b');
+    expect(revokeRefreshToken).not.toHaveBeenCalled();
+  });
+});

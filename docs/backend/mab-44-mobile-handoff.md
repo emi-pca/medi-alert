@@ -98,20 +98,7 @@ Failures: `400 VALIDATION_ERROR` for invalid document type, non-digit document n
 ```http
 GET /api/v1/users/me
 Authorization: Bearer <accessToken>
-Content-Type: application/json
 ```
-
-An optional body may include the opaque `refreshToken` for Cognito revocation:
-
-```json
-{ "refreshToken": "<opaque-token>" }
-```
-
-The body is optional for compatibility with local mode. Local mode revokes the
-PostgreSQL session from the access token and also revokes the supplied refresh
-token when present. Cognito requires the refresh token for provider-side
-revocation and returns `401 INVALID_CREDENTIALS` when it is absent. Previously
-issued Cognito access tokens remain valid until their expiration.
 
 Only `accessToken` is valid in this header. `idToken` is rejected.
 
@@ -182,7 +169,21 @@ Status: `200 OK`. The response is the same `token` object returned by sign-in. A
 ```http
 POST /api/v1/auth/sign-out
 Authorization: Bearer <accessToken>
+Content-Type: application/json
 ```
+
+Optional body:
+
+```json
+{ "refreshToken": "<opaque-token>" }
+```
+
+The body is optional for local authentication, which can revoke the session
+using the access-token session claim. Cognito requires `refreshToken` for
+provider-side revocation and returns `401 INVALID_CREDENTIALS` when it is
+absent. If both access and refresh tokens are provided in local mode, they must
+belong to the same session; otherwise neither token is revoked and the request
+returns `401 INVALID_CREDENTIALS`.
 
 ### Success
 
