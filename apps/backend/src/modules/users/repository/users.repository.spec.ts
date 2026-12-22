@@ -45,6 +45,7 @@ function createDatabase(rows: { users: Row[] }) {
 function user(id: string, overrides: Row = {}): Row {
   return {
     id,
+    email: `${id}@example.com`,
     cognitoSubject: null,
     deletedAt: null,
     status: UserStatus.ACTIVE,
@@ -55,7 +56,9 @@ function user(id: string, overrides: Row = {}): Row {
 
 describe('UsersRepository Cognito identity linking', () => {
   it('links a verified provider subject without using email and is idempotent', async () => {
-    const rows = { users: [user('target')] };
+    const rows = {
+      users: [user('target', { status: UserStatus.PENDING_PROVIDER_REGISTRATION })],
+    };
     const database = createDatabase(rows);
     const repository = new UsersRepository(database as never);
 
@@ -63,6 +66,7 @@ describe('UsersRepository Cognito identity linking', () => {
       repository.linkVerifiedCognitoSubject({
         userId: 'target',
         cognitoSubject: 'verified-subject',
+        registrationEmail: 'target@example.com',
       }),
     ).resolves.toMatchObject({ id: 'target', cognitoSubject: 'verified-subject' });
 
@@ -70,6 +74,7 @@ describe('UsersRepository Cognito identity linking', () => {
       repository.linkVerifiedCognitoSubject({
         userId: 'target',
         cognitoSubject: 'verified-subject',
+        registrationEmail: 'target@example.com',
       }),
     ).resolves.toMatchObject({ id: 'target', cognitoSubject: 'verified-subject' });
   });
@@ -83,6 +88,7 @@ describe('UsersRepository Cognito identity linking', () => {
       repository.linkVerifiedCognitoSubject({
         userId: 'target',
         cognitoSubject: 'new-subject',
+        registrationEmail: 'target@example.com',
       }),
     ).rejects.toBeInstanceOf(CognitoIdentityConflictError);
   });

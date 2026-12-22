@@ -19,6 +19,7 @@ export type LinkCognitoSubjectParameters = {
 export type VerifiedCognitoSubjectParameters = {
   userId: string;
   cognitoSubject: string;
+  registrationEmail: string;
 };
 
 /**
@@ -252,8 +253,9 @@ export class UsersRepository {
   /**
    * Links a provider-issued subject after the authentication provider has
    * cryptographically validated the corresponding token or returned the
-   * subject during sign-up. The operation is idempotent and never uses email
-   * as an identity-linking key.
+   * subject during the same sign-up operation. The operation is idempotent,
+   * requires a pending non-deleted provisioning row, and never resolves an
+   * identity by email.
    */
   async linkVerifiedCognitoSubject(parameters: VerifiedCognitoSubjectParameters): Promise<User> {
     const user = await this.database.user.findUnique({
@@ -262,6 +264,15 @@ export class UsersRepository {
     });
 
     if (!user) throw new UserNotFoundError();
+    if (
+      user.deletedAt !== null ||
+      user.status !== UserStatus.PENDING_PROVIDER_REGISTRATION ||
+      user.email !== parameters.registrationEmail
+    ) {
+      throw new CognitoIdentityConflictError(
+        'The user is not eligible for provider identity reconciliation.',
+      );
+    }
     if (user.cognitoSubject === parameters.cognitoSubject) return user;
     if (user.cognitoSubject) {
       throw new CognitoIdentityConflictError(
@@ -271,7 +282,13 @@ export class UsersRepository {
 
     try {
       const updateResult = await this.database.user.updateMany({
-        where: { id: user.id, cognitoSubject: null },
+        where: {
+          id: user.id,
+          email: parameters.registrationEmail,
+          status: UserStatus.PENDING_PROVIDER_REGISTRATION,
+          deletedAt: null,
+          cognitoSubject: null,
+        },
         data: { cognitoSubject: parameters.cognitoSubject },
       });
 

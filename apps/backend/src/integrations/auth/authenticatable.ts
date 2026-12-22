@@ -37,6 +37,12 @@ export interface AuthToken {
   refreshToken: string;
 }
 
+/** Evidence returned by Cognito for the exact registration operation. */
+export type SignUpEvidence = {
+  cognitoSubject: string;
+  username: string;
+};
+
 /**
  * Represents the normalized payload extracted from an authentication access token.
  *
@@ -437,5 +443,5 @@ export abstract class Authenticatable {
    * required security or complexity rules.
    * @throws SignUpError for any other sign-up failure.
    */
-  abstract signUp({ username, password }: SignupParameters): Promise<string | undefined>;
+  abstract signUp({ username, password }: SignupParameters): Promise<SignUpEvidence | undefined>;
 }

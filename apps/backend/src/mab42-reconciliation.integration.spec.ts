@@ -12,8 +12,10 @@ const describeIntegration = integrationDatabaseUrl ? describe : describe.skip;
 const ids = {
   first: '42000000-0000-4000-8000-000000000001',
   second: '42000000-0000-4000-8000-000000000002',
-  inactive: '42000000-0000-4000-8000-000000000003',
-  deleted: '42000000-0000-4000-8000-000000000004',
+  linkFirst: '42000000-0000-4000-8000-000000000003',
+  linkSecond: '42000000-0000-4000-8000-000000000004',
+  inactive: '42000000-0000-4000-8000-000000000005',
+  deleted: '42000000-0000-4000-8000-000000000006',
 };
 
 describeIntegration('MAB-42 PostgreSQL reconciliation integration', () => {
@@ -62,11 +64,29 @@ describeIntegration('MAB-42 PostgreSQL reconciliation integration', () => {
           roleId: patientRole.id,
         },
         {
+          id: ids.linkFirst,
+          email: 'mab42-linkfirst@local.test',
+          firstName: 'MAB42',
+          lastName: 'LinkFirst',
+          phone: '+57000004203',
+          status: UserStatus.PENDING_PROVIDER_REGISTRATION,
+          roleId: patientRole.id,
+        },
+        {
+          id: ids.linkSecond,
+          email: 'mab42-linksecond@local.test',
+          firstName: 'MAB42',
+          lastName: 'LinkSecond',
+          phone: '+57000004204',
+          status: UserStatus.PENDING_PROVIDER_REGISTRATION,
+          roleId: patientRole.id,
+        },
+        {
           id: ids.inactive,
           email: 'mab42-inactive@local.test',
           firstName: 'MAB42',
           lastName: 'Inactive',
-          phone: '+57000004203',
+          phone: '+57000004205',
           status: UserStatus.INACTIVE,
           roleId: patientRole.id,
         },
@@ -75,7 +95,7 @@ describeIntegration('MAB-42 PostgreSQL reconciliation integration', () => {
           email: 'mab42-deleted@local.test',
           firstName: 'MAB42',
           lastName: 'Deleted',
-          phone: '+57000004204',
+          phone: '+57000004206',
           status: UserStatus.PENDING_CONFIRMATION,
           deletedAt: new Date(),
           roleId: patientRole.id,
@@ -113,12 +133,14 @@ describeIntegration('MAB-42 PostgreSQL reconciliation integration', () => {
   it('allows only one owner for a concurrent verified subject link', async () => {
     const results = await Promise.allSettled([
       repository.linkVerifiedCognitoSubject({
-        userId: ids.first,
+        userId: ids.linkFirst,
         cognitoSubject: 'mab42-concurrent-subject',
+        registrationEmail: 'mab42-linkfirst@local.test',
       }),
       repository.linkVerifiedCognitoSubject({
-        userId: ids.second,
+        userId: ids.linkSecond,
         cognitoSubject: 'mab42-concurrent-subject',
+        registrationEmail: 'mab42-linksecond@local.test',
       }),
     ]);
 
@@ -139,6 +161,7 @@ describeIntegration('MAB-42 PostgreSQL reconciliation integration', () => {
       repository.linkVerifiedCognitoSubject({
         userId: owner.id,
         cognitoSubject: 'mab42-concurrent-subject',
+        registrationEmail: owner.email,
       }),
     ).resolves.toMatchObject({ id: owner.id, cognitoSubject: 'mab42-concurrent-subject' });
   });

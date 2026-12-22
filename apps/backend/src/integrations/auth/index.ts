@@ -3,6 +3,7 @@ export {
   Authenticatable,
   type AuthToken,
   type AuthTokenPayload,
+  type SignUpEvidence,
   type RefreshTokenParameters,
   DocumentAndPasswordCredential,
   UsernameAndPasswordCredential,

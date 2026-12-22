@@ -208,7 +208,10 @@ describe('CognitoAuthenticatable token verification', () => {
 
     await expect(
       authentication.signUp({ username: 'user@example.com', password: 'ValidPass1!' }),
-    ).resolves.toBe('provider-subject-1');
+    ).resolves.toEqual({
+      cognitoSubject: 'provider-subject-1',
+      username: 'user@example.com',
+    });
     send.mockRestore();
   });
 

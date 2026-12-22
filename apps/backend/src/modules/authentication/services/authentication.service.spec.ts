@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { RoleType, UserStatus } from '@integrations/database';
 import {
   DecodeTokenError,
+  UserAlreadyConfirmedError,
   UsernameAndPasswordCredential,
   UserIsNotConfirmedError,
   type AuthToken,
@@ -131,9 +132,14 @@ describe('AuthenticationService Cognito refresh', () => {
   });
 
   it('rejects Cognito login for a logically deleted user', async () => {
-    const signIn = jest.fn();
+    const signIn = jest.fn().mockResolvedValue(refreshedToken);
+    const decode = jest
+      .fn()
+      .mockResolvedValueOnce({ ...accessPayload, email: 'deleted@example.com' })
+      .mockResolvedValueOnce({ ...idPayload, email: 'deleted@example.com' });
     const userRepository = {
-      findByEmail: jest.fn().mockResolvedValue({
+      findByCognitoSubject: jest.fn().mockResolvedValue({
+        cognitoSubject: accessPayload.sub,
         email: 'deleted@example.com',
         status: UserStatus.ACTIVE,
         deletedAt: new Date(),
@@ -141,7 +147,7 @@ describe('AuthenticationService Cognito refresh', () => {
       }),
     };
     const service = new AuthenticationService(
-      { signIn } as unknown as Authenticatable,
+      { signIn, decode } as unknown as Authenticatable,
       userRepository as never,
       new ConfigService({ AUTH_PROVIDER: 'cognito' }),
     );
@@ -149,25 +155,24 @@ describe('AuthenticationService Cognito refresh', () => {
     await expect(
       service.signIn({ email: 'deleted@example.com', password: 'ValidPass1!' } as never),
     ).rejects.toBeInstanceOf(UnauthorizedError);
-    expect(signIn).not.toHaveBeenCalled();
+    expect(signIn).toHaveBeenCalledTimes(1);
   });
 
-  it('links a Cognito identity only after the returned token subjects match', async () => {
+  it('resolves Cognito login only through a previously linked subject', async () => {
     const signIn = jest.fn().mockResolvedValue(refreshedToken);
     const decode = jest
       .fn()
       .mockResolvedValueOnce({ ...accessPayload, email: 'user@example.com' })
       .mockResolvedValueOnce({ ...idPayload, email: 'user@example.com' });
-    const linkVerifiedCognitoSubject = jest.fn().mockResolvedValue({ id: 'local-user' });
     const usersRepository = {
-      findByEmail: jest.fn().mockResolvedValue({
+      findByCognitoSubject: jest.fn().mockResolvedValue({
         id: 'local-user',
         email: 'user@example.com',
+        cognitoSubject: accessPayload.sub,
         status: UserStatus.ACTIVE,
         deletedAt: null,
         role: { type: RoleType.PATIENT },
       }),
-      linkVerifiedCognitoSubject,
     };
     const service = new AuthenticationService(
       { signIn, decode } as unknown as Authenticatable,
@@ -178,30 +183,21 @@ describe('AuthenticationService Cognito refresh', () => {
     await expect(
       service.signIn({ email: 'user@example.com', password: 'ValidPass1!' } as never),
     ).resolves.toMatchObject({ token: refreshedToken });
-    expect(linkVerifiedCognitoSubject).toHaveBeenCalledWith({
-      userId: 'local-user',
-      cognitoSubject: accessPayload.sub,
-    });
   });
 
-  it('rejects Cognito identity linking when access and ID subjects differ', async () => {
+  it('rejects an unlinked Cognito subject without falling back to email', async () => {
     const signIn = jest.fn().mockResolvedValue(refreshedToken);
     const decode = jest
       .fn()
       .mockResolvedValueOnce({ ...accessPayload, email: 'user@example.com' })
-      .mockResolvedValueOnce({ ...idPayload, sub: 'different-subject', email: 'user@example.com' });
-    const linkVerifiedCognitoSubject = jest.fn();
+      .mockResolvedValueOnce({ ...idPayload, email: 'user@example.com' });
+    const findByEmail = jest.fn();
+    const findByCognitoSubject = jest.fn().mockResolvedValue(null);
     const service = new AuthenticationService(
       { signIn, decode } as unknown as Authenticatable,
       {
-        findByEmail: jest.fn().mockResolvedValue({
-          id: 'local-user',
-          email: 'user@example.com',
-          status: UserStatus.ACTIVE,
-          deletedAt: null,
-          role: { type: RoleType.PATIENT },
-        }),
-        linkVerifiedCognitoSubject,
+        findByEmail,
+        findByCognitoSubject,
       } as never,
       new ConfigService({ AUTH_PROVIDER: 'cognito' }),
     );
@@ -209,7 +205,27 @@ describe('AuthenticationService Cognito refresh', () => {
     await expect(
       service.signIn({ email: 'user@example.com', password: 'ValidPass1!' } as never),
     ).rejects.toBeInstanceOf(UnauthorizedError);
-    expect(linkVerifiedCognitoSubject).not.toHaveBeenCalled();
+    expect(findByCognitoSubject).toHaveBeenCalledWith(accessPayload.sub);
+    expect(findByEmail).not.toHaveBeenCalled();
+  });
+
+  it('rejects Cognito tokens whose access and ID subjects differ', async () => {
+    const signIn = jest.fn().mockResolvedValue(refreshedToken);
+    const decode = jest
+      .fn()
+      .mockResolvedValueOnce({ ...accessPayload, email: 'user@example.com' })
+      .mockResolvedValueOnce({ ...idPayload, sub: 'different-subject', email: 'user@example.com' });
+    const findByCognitoSubject = jest.fn();
+    const service = new AuthenticationService(
+      { signIn, decode } as unknown as Authenticatable,
+      { findByCognitoSubject } as never,
+      new ConfigService({ AUTH_PROVIDER: 'cognito' }),
+    );
+
+    await expect(
+      service.signIn({ email: 'user@example.com', password: 'ValidPass1!' } as never),
+    ).rejects.toBeInstanceOf(UnauthorizedError);
+    expect(findByCognitoSubject).not.toHaveBeenCalled();
   });
 
   it('revokes Cognito refresh tokens idempotently when sign-out repeats', async () => {
@@ -292,7 +308,10 @@ describe('AuthenticationService public registration policy', () => {
   };
 
   function createRegistrationService(provider: 'local' | 'cognito') {
-    const signUp = jest.fn().mockResolvedValue('cognito-subject');
+    const signUp = jest.fn().mockResolvedValue({
+      cognitoSubject: 'cognito-subject',
+      username: parameters.email,
+    });
     const resendConfirmationCode = jest.fn().mockResolvedValue(undefined);
     const authenticatable = {
       signUp,
@@ -373,6 +392,7 @@ describe('AuthenticationService public registration policy', () => {
     expect(usersRepository.linkVerifiedCognitoSubject).toHaveBeenCalledWith({
       userId: 'new-user',
       cognitoSubject: 'cognito-subject',
+      registrationEmail: parameters.email,
     });
     expect(usersRepository.transitionProvisioningStatus).toHaveBeenCalledWith(
       'new-user',
@@ -444,6 +464,7 @@ describe('AuthenticationService provisioning recovery', () => {
     expect(linkVerifiedCognitoSubject).toHaveBeenCalledWith({
       userId: 'pending-user',
       cognitoSubject: accessPayload.sub,
+      registrationEmail: parameters.email,
     });
     expect(transitionProvisioningStatus).toHaveBeenCalledWith(
       'pending-user',
@@ -507,11 +528,7 @@ describe('AuthenticationService provisioning recovery', () => {
     await expect(service.signUp(parameters)).resolves.toBeUndefined();
     expect(resendConfirmationCode).toHaveBeenCalledWith(parameters.email);
     expect(linkVerifiedCognitoSubject).not.toHaveBeenCalled();
-    expect(transitionProvisioningStatus).toHaveBeenCalledWith(
-      'pending-user',
-      UserStatus.PENDING_PROVIDER_REGISTRATION,
-      UserStatus.PENDING_CONFIRMATION,
-    );
+    expect(transitionProvisioningStatus).not.toHaveBeenCalled();
   });
 });
 
@@ -539,6 +556,7 @@ describe('AuthenticationService confirmation transitions', () => {
         findByEmail: jest.fn().mockResolvedValue({
           id: 'pending-user',
           status: UserStatus.PENDING_CONFIRMATION,
+          cognitoSubject: 'subject-1',
         }),
         transitionProvisioningStatus,
       } as never,
@@ -560,8 +578,17 @@ describe('AuthenticationService confirmation transitions', () => {
     const confirmSignUp = jest.fn().mockResolvedValue(undefined);
     const findByEmail = jest
       .fn()
-      .mockResolvedValueOnce({ id: 'pending-user', status: UserStatus.PENDING_CONFIRMATION })
-      .mockResolvedValueOnce({ id: 'pending-user', status: UserStatus.ACTIVE });
+      .mockResolvedValueOnce({
+        id: 'pending-user',
+        status: UserStatus.PENDING_CONFIRMATION,
+        cognitoSubject: 'subject-1',
+      })
+      .mockResolvedValueOnce({
+        id: 'pending-user',
+        status: UserStatus.ACTIVE,
+        cognitoSubject: 'subject-1',
+        deletedAt: null,
+      });
     const transitionProvisioningStatus = jest.fn().mockResolvedValue(false);
     const service = new AuthenticationService(
       { confirmSignUp } as unknown as Authenticatable,
@@ -586,6 +613,7 @@ describe('AuthenticationService confirmation transitions', () => {
         findByEmail: jest.fn().mockResolvedValue({
           id: 'pending-user',
           status: UserStatus.PENDING_CONFIRMATION,
+          cognitoSubject: 'subject-1',
         }),
         transitionProvisioningStatus,
       } as never,
@@ -596,5 +624,47 @@ describe('AuthenticationService confirmation transitions', () => {
       service.confirmSignUp({ email: 'pending@example.com', confirmationCode: '123456' }),
     ).rejects.toBe(providerError);
     expect(transitionProvisioningStatus).not.toHaveBeenCalled();
+  });
+
+  it('does not activate a linked account from UserAlreadyConfirmedError alone', async () => {
+    const confirmSignUp = jest.fn().mockRejectedValue(new UserAlreadyConfirmedError());
+    const transitionProvisioningStatus = jest.fn();
+    const service = new AuthenticationService(
+      { confirmSignUp } as unknown as Authenticatable,
+      {
+        findByEmail: jest.fn().mockResolvedValue({
+          id: 'pending-user',
+          status: UserStatus.PENDING_CONFIRMATION,
+          cognitoSubject: 'subject-1',
+        }),
+        transitionProvisioningStatus,
+      } as never,
+      new ConfigService({ AUTH_PROVIDER: 'cognito' }),
+    );
+
+    await expect(
+      service.confirmSignUp({ email: 'pending@example.com', confirmationCode: '123456' }),
+    ).rejects.toBeInstanceOf(UnauthorizedError);
+    expect(transitionProvisioningStatus).not.toHaveBeenCalled();
+  });
+
+  it('rejects confirmation when the pending account has no linked subject', async () => {
+    const confirmSignUp = jest.fn();
+    const service = new AuthenticationService(
+      { confirmSignUp } as unknown as Authenticatable,
+      {
+        findByEmail: jest.fn().mockResolvedValue({
+          id: 'pending-user',
+          status: UserStatus.PENDING_CONFIRMATION,
+          cognitoSubject: null,
+        }),
+      } as never,
+      new ConfigService({ AUTH_PROVIDER: 'cognito' }),
+    );
+
+    await expect(
+      service.confirmSignUp({ email: 'pending@example.com', confirmationCode: '123456' }),
+    ).rejects.toBeInstanceOf(UnauthorizedError);
+    expect(confirmSignUp).not.toHaveBeenCalled();
   });
 });

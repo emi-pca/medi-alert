@@ -33,8 +33,8 @@ state.
    verified by Cognito, the returned access and ID token subjects must match,
    and only that verified subject may be linked before the state transition.
    If the provider user is still unconfirmed, the backend only resends the
-   confirmation code and moves the local row to `PENDING_CONFIRMATION`; it
-   does not infer or link a subject from the email address.
+   confirmation code and keeps the local row pending for administrative
+   reconciliation; it does not infer or link a subject from the email address.
 
 The database unique constraints on email, phone, and `cognitoSubject` remain
 the final duplicate protection. A concurrent create may lose with a database
@@ -42,20 +42,25 @@ conflict, but it cannot create a second local identity.
 
 ## Confirmation reconciliation
 
-Confirmation is accepted only for a local `PENDING_CONFIRMATION` row. The
-provider confirmation is attempted first, then PostgreSQL atomically moves the
-row to `ACTIVE`. A repeated request for an already active row is a no-op. If
-the provider succeeds but the local transition races or is temporarily
-unavailable, the row remains non-active and a retry can recover it. An invalid
-provider confirmation never changes the local state.
+Confirmation is accepted only for a local `PENDING_CONFIRMATION` row with a
+subject linked during the authorized provisioning operation. The provider
+confirmation is attempted first, then PostgreSQL atomically moves the row to
+`ACTIVE`. A repeated request for an already active row is a no-op. If the
+provider succeeds but the local transition races or is temporarily unavailable,
+the row remains non-active and is left for safe reconciliation. An invalid
+provider confirmation never changes the local state. A provider response that
+only says the account is already confirmed is not sufficient evidence to
+activate the local account and is rejected.
 
 ## Identity-linking rule
 
 Existing rows without `cognitoSubject` are not associated automatically by
-email. When a Cognito sign-in returns tokens, the backend validates the access
-and ID tokens, requires matching `sub` values and the expected email claim,
-then performs an atomic subject-only link. A subject already linked to another
-user or a local user already linked to a different subject is rejected.
+email. Cognito login validates the access and ID tokens, requires matching
+`sub` values, and resolves the local user exclusively with
+`findByCognitoSubject`. An unlinked email account, including a privileged role,
+is rejected and remains available only for explicit administrative
+reconciliation. A subject already linked to another user or a local user
+already linked to a different subject is rejected.
 
 ## Editable sequence diagram
 
@@ -109,20 +114,21 @@ No Prisma migration is required: MAB-42 reuses the existing status enum,
 
 ## Compliance matrix and executed evidence
 
-| Requirement                                 | Status   | Evidence                                                                           |
-| ------------------------------------------- | -------- | ---------------------------------------------------------------------------------- |
-| Valid provisioning transitions              | Verified | Atomic compare-and-set repository tests and PostgreSQL concurrency test            |
-| Concurrent registration recovery            | Verified | Concurrent provider-registration transition test; pending-provider retry tests     |
-| Concurrent identity linking                 | Verified | PostgreSQL race test; unique `cognitoSubject` conflict handling                    |
-| Concurrent confirmation                     | Verified | PostgreSQL race test; only one `PENDING_CONFIRMATION → ACTIVE` transition succeeds |
-| Partial Cognito/PostgreSQL failure recovery | Verified | Provider failure preservation, retry, resend, and local transition-race tests      |
-| No email-based identity linking             | Verified | Existing-provider retry test and token-subject linking tests                       |
-| No activation without confirmation          | Verified | Provider confirmation failure test and pending-state integration assertions        |
-| Inactive/deleted account protection         | Verified | PostgreSQL tests reject reactivation transitions                                   |
-| Local authentication regression             | Verified | MAB-44 local PostgreSQL integration and MAB-40 HTTP authorization integration      |
+| Requirement                                           | Status   | Evidence                                                                             |
+| ----------------------------------------------------- | -------- | ------------------------------------------------------------------------------------ |
+| Valid provisioning transitions                        | Verified | Atomic compare-and-set repository tests and PostgreSQL concurrency test              |
+| Concurrent registration recovery                      | Verified | Concurrent provider-registration transition test; pending-provider retry tests       |
+| Concurrent identity linking                           | Verified | PostgreSQL race test; unique `cognitoSubject` conflict handling                      |
+| Concurrent confirmation                               | Verified | PostgreSQL race test; only one `PENDING_CONFIRMATION → ACTIVE` transition succeeds   |
+| Partial Cognito/PostgreSQL failure recovery           | Verified | Provider failure preservation, retry, resend, and local transition-race tests        |
+| No email-based identity linking                       | Verified | Cognito login resolves only by `cognitoSubject`; unlinked-email regression test      |
+| No activation without linked subject and confirmation | Verified | Unlinked confirmation, provider failure, and `UserAlreadyConfirmedError` regressions |
+| Inactive/deleted account protection                   | Verified | PostgreSQL tests reject reactivation transitions                                     |
+| Local authentication regression                       | Verified | MAB-44 local PostgreSQL integration and MAB-40 HTTP authorization integration        |
 
 The isolated PostgreSQL run used `medi_alert_test` on loopback with
 `MAB42_DATABASE_CONFIRMATION=YES`; MAB-28 target validation passed before test
-setup. The MAB-42, local-authentication, and authorization integration suites
-passed with 17 tests. No real AWS credentials were used; Cognito behavior was
-covered with synthetic fixtures and provider error mappings.
+setup. The MAB-42, local-authentication, authorization, and MAB-30 identity
+integration suites passed with 21 tests. No real AWS credentials were used;
+Cognito behavior was covered with synthetic fixtures and provider error
+mappings.
