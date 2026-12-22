@@ -19,6 +19,7 @@ import {
   InvalidPasswordError,
   NewPasswordRequiredError,
   UserIsNotConfirmedError,
+  RefreshTokenError,
 } from '@integrations/auth';
 import {
   InactiveUserError as AuthenticationInactiveUserError,
@@ -136,6 +137,7 @@ export class ExceptionResponseMapper {
     if (
       exception instanceof InvalidCodeError ||
       exception instanceof InvalidCredentialsError ||
+      exception instanceof RefreshTokenError ||
       exception instanceof UnauthorizedError
     ) {
       return this.response(

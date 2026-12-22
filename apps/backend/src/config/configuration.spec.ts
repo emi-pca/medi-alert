@@ -16,6 +16,7 @@ describe('validateConfiguration', () => {
   it('returns typed and normalized configuration for valid values', () => {
     expect(validateConfiguration(validConfiguration)).toEqual({
       ...validConfiguration,
+      AUTH_PROVIDER: 'cognito',
       PORT: 3001,
     });
   });
@@ -25,6 +26,29 @@ describe('validateConfiguration', () => {
 
     expect(() => validateConfiguration(configuration)).toThrow('DATABASE_URL is required.');
     expect(() => validateConfiguration(configuration)).not.toThrow('password');
+  });
+
+  it('accepts local mode without Cognito variables and requires local JWT settings', () => {
+    const local = validateConfiguration({
+      NODE_ENV: 'test',
+      PORT: '3001',
+      DATABASE_URL: 'postgresql://user:password@localhost:5432/medi_alert_test',
+      AUTH_PROVIDER: 'local',
+      JWT_ACCESS_SECRET: 'access-secret',
+      JWT_ID_SECRET: 'id-secret',
+      JWT_ISSUER: 'medi-alert-api',
+      JWT_AUDIENCE: 'medi-alert-mobile',
+    });
+
+    expect(local.AUTH_PROVIDER).toBe('local');
+    expect(local.COGNITO_CLIENT_ID).toBeUndefined();
+    expect(local.JWT_ACCESS_TTL_SECONDS).toBe(900);
+  });
+
+  it('rejects an invalid provider instead of falling back', () => {
+    expect(() => validateConfiguration({ ...validConfiguration, AUTH_PROVIDER: 'other' })).toThrow(
+      'AUTH_PROVIDER must be local or cognito.',
+    );
   });
 
   it.each([

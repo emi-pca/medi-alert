@@ -1,5 +1,6 @@
 import { SeederDatabase } from '../base.seeder';
 import { demoFixtures, DEMO_COMPANY_NAME, DEMO_INSURANCE_PROVIDER_NIT } from './demo-fixtures';
+import { hashLocalPassword } from '@integrations/auth/local/local-authenticatable';
 
 type DemoRecord = { id: string };
 
@@ -244,6 +245,20 @@ export class DemoSeeder {
         phone: fixture.phone,
         status: fixture.status,
         roleId,
+        documentType: fixture.documentType,
+        documentNumber: fixture.documentNumber,
+        ...(fixture.role === 'PATIENT' && process.env.DEMO_PATIENT_PASSWORD
+          ? {
+              passwordHash: await hashLocalPassword(process.env.DEMO_PATIENT_PASSWORD),
+              passwordUpdatedAt: new Date(),
+            }
+          : {}),
+        ...(fixture.role === 'PARAMEDIC' && process.env.DEMO_PARAMEDIC_PASSWORD
+          ? {
+              passwordHash: await hashLocalPassword(process.env.DEMO_PARAMEDIC_PASSWORD),
+              passwordUpdatedAt: new Date(),
+            }
+          : {}),
       },
     });
   }

@@ -1,6 +1,6 @@
 // Copyright (c) 2026, MediAlert
 
-import { Database, RoleType, User } from '@integrations/database';
+import { Database, DocumentType, RoleType, User } from '@integrations/database';
 import { Injectable } from '@nestjs/common';
 import { Prisma, UserStatus } from '@prisma/client';
 import { CreateUserParametersDto, UpdateUserParametersDto } from '../dtos/parameters/';
@@ -141,6 +141,15 @@ export class UsersRepository {
     });
   }
 
+  async findByDocument(documentType: string, documentNumber: string): Promise<User | null> {
+    return this.database.user.findUnique({
+      where: {
+        documentType_documentNumber: { documentType: documentType as DocumentType, documentNumber },
+      },
+      include: { address: true, role: true },
+    });
+  }
+
   /**
    * Resolves a local user by the validated Cognito subject claim.
    *
@@ -244,6 +253,7 @@ export class UsersRepository {
   async findById(userId: string): Promise<User | null> {
     return this.database.user.findUnique({
       where: { id: userId },
+      include: { address: true, role: true },
     });
   }
 

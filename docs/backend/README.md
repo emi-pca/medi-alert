@@ -1,5 +1,9 @@
 # MediAlert API
 
+For the implemented local authentication contract, Mobile setup, security
+handoff, and Postman assets, see [`mab-44-mobile-handoff.md`](mab-44-mobile-handoff.md)
+and [`postman/`](postman/).
+
 API backend construida con NestJS para la gestión de usuarios, autenticación, emergencias, personal paramédico y operación de ambulancias.
 
 ## Requisitos

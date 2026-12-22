@@ -4,5 +4,6 @@ export {
   type AuthToken,
   type AuthTokenPayload,
   type RefreshTokenParameters,
+  DocumentAndPasswordCredential,
   UsernameAndPasswordCredential,
 } from './authenticatable';

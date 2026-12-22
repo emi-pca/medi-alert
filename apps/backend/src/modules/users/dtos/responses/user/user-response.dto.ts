@@ -1,6 +1,6 @@
 // Copyright (c) 2026, MediAlert
 
-import type { Address, User } from '@integrations/database';
+import type { Address, RoleType, User } from '@integrations/database';
 import { AddressResponseDto } from '../index';
 
 /**
@@ -68,10 +68,15 @@ export class UserResponseDto {
    */
   readonly updatedAt: string;
 
+  /** Role resolved from PostgreSQL for the authenticated user. */
+  readonly roleType: RoleType | '';
+
   /**
    * Creates a {@link UserResponseDto} from a domain user entity.
    */
-  static from(user: User & { address?: Address | null }): UserResponseDto {
+  static from(
+    user: User & { address?: Address | null; role?: { type: RoleType } | null },
+  ): UserResponseDto {
     return {
       id: user.id,
       address: user.address ? AddressResponseDto.from(user.address) : null,
@@ -85,6 +90,7 @@ export class UserResponseDto {
       profilePictureUrl: user.profilePictureUrl ?? '',
       status: user.status ?? '',
       updatedAt: user.updatedAt?.toISOString() ?? '',
+      roleType: user.role?.type ?? '',
     };
   }
 }

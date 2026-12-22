@@ -1,6 +1,16 @@
 // Copyright (c) 2026, MediAlert
 
-import { Body, Controller, HttpCode, Post, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  Post,
+  Req,
+  UnauthorizedException,
+  UseGuards,
+} from '@nestjs/common';
+import type { Request } from 'express';
+import { AuthenticatorGuard } from '@modules/users/guards/authenticator.guard';
 import { AuthenticationService } from '../services/authentication.service';
 import {
   ConfirmForgotPasswordParametersDto,
@@ -158,6 +168,16 @@ export class AuthenticationController {
     const token = await this.authenticationService.refreshToken(parameters);
 
     return AuthenticationTokenResponseDto.from(token);
+  }
+
+  @UseGuards(AuthenticatorGuard)
+  @HttpCode(204)
+  @Post('sign-out')
+  async signOut(@Req() req: Request): Promise<void> {
+    const authorization = req.headers.authorization ?? '';
+    const accessToken = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
+    if (!accessToken) throw new UnauthorizedException();
+    await this.authenticationService.signOut(accessToken);
   }
 
   /**
