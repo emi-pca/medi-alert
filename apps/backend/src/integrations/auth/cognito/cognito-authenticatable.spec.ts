@@ -1,6 +1,6 @@
 // Copyright (c) 2026, MediAlert
 
-import { DecodeTokenError } from '../error/authenticatable-error';
+import { DecodeTokenError, RefreshTokenError } from '../error/authenticatable-error';
 import { generateKeyPairSync } from 'node:crypto';
 import jwt, { SignOptions } from 'jsonwebtoken';
 import { CognitoAuthenticatable, normalizeVerifiedCognitoClaims } from './cognito-authenticatable';
@@ -153,5 +153,80 @@ describe('CognitoAuthenticatable token verification', () => {
     );
 
     await expect(authentication.decode(token, 'access')).rejects.toBeInstanceOf(DecodeTokenError);
+  });
+
+  it('refreshes with the opaque refresh token without requiring an ID token', async () => {
+    const accessToken = signedToken();
+    const idToken = signedToken({
+      token_use: 'id',
+      aud: cognitoOptions.clientId,
+      client_id: undefined,
+    });
+    const send = jest
+      .spyOn(
+        (authentication as unknown as { cognitoClient: { send: jest.Mock } }).cognitoClient,
+        'send',
+      )
+      .mockResolvedValueOnce({
+        AuthenticationResult: {
+          AccessToken: accessToken,
+          IdToken: idToken,
+          RefreshToken: 'rotated-refresh-token',
+          ExpiresIn: 900,
+        },
+      });
+
+    const result = await authentication.refreshToken({
+      username: '',
+      refreshToken: 'opaque-token',
+    });
+    const command = send.mock.calls[0][0] as { input: Record<string, unknown> };
+
+    expect(result.refreshToken).toBe('rotated-refresh-token');
+    expect(command.input).toMatchObject({
+      RefreshToken: 'opaque-token',
+      ClientId: cognitoOptions.clientId,
+      ClientSecret: cognitoOptions.clientSecret,
+    });
+    expect(command.input).not.toHaveProperty('USERNAME');
+    expect(command.input).not.toHaveProperty('SECRET_HASH');
+    send.mockRestore();
+  });
+
+  it('normalizes an invalid Cognito refresh response', async () => {
+    const send = jest
+      .spyOn(
+        (authentication as unknown as { cognitoClient: { send: jest.Mock } }).cognitoClient,
+        'send',
+      )
+      .mockRejectedValueOnce(new Error('provider refresh details'));
+
+    await expect(
+      authentication.refreshToken({ username: '', refreshToken: 'invalid-token' }),
+    ).rejects.toBeInstanceOf(RefreshTokenError);
+    send.mockRestore();
+  });
+
+  it('preserves the submitted refresh token when Cognito does not rotate it', async () => {
+    const send = jest
+      .spyOn(
+        (authentication as unknown as { cognitoClient: { send: jest.Mock } }).cognitoClient,
+        'send',
+      )
+      .mockResolvedValueOnce({
+        AuthenticationResult: {
+          AccessToken: 'new-access-token',
+          IdToken: 'new-id-token',
+          ExpiresIn: 900,
+        },
+      });
+
+    const result = await authentication.refreshToken({
+      username: '',
+      refreshToken: 'unrotated-refresh-token',
+    });
+
+    expect(result.refreshToken).toBe('unrotated-refresh-token');
+    send.mockRestore();
   });
 });
