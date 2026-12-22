@@ -1,0 +1,89 @@
+// Copyright (c) 2026, MediAlert
+
+import { ConfigService } from '@nestjs/config';
+import { UserStatus } from '@integrations/database';
+import type { AuthToken, AuthTokenPayload, Authenticatable } from '@integrations/auth';
+import { AuthenticationService } from './authentication.service';
+import { UnauthorizedError } from './error/authentication-service-error';
+
+const refreshedToken: AuthToken = {
+  accessToken: 'new-access-token',
+  idToken: 'new-id-token',
+  refreshToken: 'refresh-token',
+  expiresIn: '2030-01-01T00:00:00.000Z',
+};
+
+const accessPayload: AuthTokenPayload = {
+  sub: 'cognito-subject-1',
+  email: 'user@example.com',
+  username: 'user@example.com',
+  exp: Date.now() + 60_000,
+  provider: 'cognito',
+  tokenUse: 'access',
+};
+
+const idPayload: AuthTokenPayload = {
+  ...accessPayload,
+  tokenUse: 'id',
+};
+
+function createService(user: { status: UserStatus } | null = { status: UserStatus.ACTIVE }) {
+  const refreshToken = jest.fn().mockResolvedValue(refreshedToken);
+  const decode = jest
+    .fn()
+    .mockImplementation((_token: string, tokenUse: 'access' | 'id') =>
+      Promise.resolve(tokenUse === 'access' ? accessPayload : idPayload),
+    );
+  const authenticatable = {
+    refreshToken,
+    decode,
+  } as unknown as Authenticatable;
+  const usersRepository = {
+    findByCognitoSubject: jest.fn().mockResolvedValue(user),
+  };
+  const service = new AuthenticationService(
+    authenticatable,
+    usersRepository as never,
+    new ConfigService({ AUTH_PROVIDER: 'cognito' }),
+  );
+
+  return { service, authenticatable, usersRepository, refreshToken, decode };
+}
+
+describe('AuthenticationService Cognito refresh', () => {
+  it('does not decode the previous ID token and validates the renewed identity', async () => {
+    const { service, usersRepository, refreshToken, decode } = createService();
+
+    await expect(service.refreshToken({ refreshToken: 'opaque-refresh-token' })).resolves.toBe(
+      refreshedToken,
+    );
+
+    expect(refreshToken).toHaveBeenCalledWith({
+      username: '',
+      refreshToken: 'opaque-refresh-token',
+    });
+    expect(decode).toHaveBeenNthCalledWith(1, 'new-access-token', 'access');
+    expect(decode).toHaveBeenNthCalledWith(2, 'new-id-token', 'id');
+    expect(usersRepository.findByCognitoSubject).toHaveBeenCalledWith('cognito-subject-1');
+  });
+
+  it('rejects a renewed token pair whose identities do not match', async () => {
+    const { service, usersRepository, decode } = createService();
+    decode
+      .mockResolvedValueOnce(accessPayload)
+      .mockResolvedValueOnce({ ...idPayload, sub: 'different-subject' });
+
+    await expect(
+      service.refreshToken({ refreshToken: 'opaque-refresh-token' }),
+    ).rejects.toBeInstanceOf(UnauthorizedError);
+    expect(usersRepository.findByCognitoSubject).not.toHaveBeenCalled();
+  });
+
+  it('rejects a renewed token pair for an inactive linked user', async () => {
+    const { service } = createService({ status: UserStatus.INACTIVE });
+
+    await expect(
+      service.refreshToken({ refreshToken: 'opaque-refresh-token' }),
+    ).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+});

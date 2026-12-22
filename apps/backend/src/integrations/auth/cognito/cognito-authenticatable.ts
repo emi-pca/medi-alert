@@ -23,6 +23,8 @@ import {
   ConfirmForgotPasswordCommand,
   ConfirmSignUpCommand,
   ForgotPasswordCommand,
+  GetTokensFromRefreshTokenCommand,
+  GetTokensFromRefreshTokenCommandOutput,
   InitiateAuthCommand,
   InitiateAuthCommandOutput,
   ResendConfirmationCodeCommand,
@@ -338,29 +340,21 @@ export class CognitoAuthenticatable implements Authenticatable {
    * @throws RefreshTokenError when the refresh token is expired, revoked,
    * or otherwise invalid, or when an underlying provider failure occurs.
    */
-  async refreshToken({ username, refreshToken }: RefreshTokenParameters): Promise<AuthToken> {
-    let response: InitiateAuthCommandOutput;
+  async refreshToken({ refreshToken }: RefreshTokenParameters): Promise<AuthToken> {
+    let response: GetTokensFromRefreshTokenCommandOutput;
 
     try {
-      const parameters: Record<string, string> = {
-        REFRESH_TOKEN: refreshToken,
-        USERNAME: username,
-      };
-
-      parameters.SECRET_HASH = this.hashForUsername(username);
-
-      const command = new InitiateAuthCommand({
-        AuthFlow: 'REFRESH_TOKEN_AUTH',
-        AuthParameters: parameters,
+      const command = new GetTokensFromRefreshTokenCommand({
+        RefreshToken: refreshToken,
         ClientId: this.options.clientId,
+        ClientSecret: this.options.clientSecret,
       });
 
       response = await this.cognitoClient.send(command);
-    } catch (exception) {
-      throw ErrorMapper.map({ error: exception, fallback: new RefreshTokenError(exception) });
-    }
+      if (!response.AuthenticationResult || !this.isValid(response.AuthenticationResult)) {
+        throw new RefreshTokenError('Token refresh failed: invalid response from provider.');
+      }
 
-    if (response.AuthenticationResult && this.isValid(response.AuthenticationResult)) {
       const expiresInSeconds = response.AuthenticationResult.ExpiresIn!;
       const expiresAt = new Date(Date.now() + expiresInSeconds * 1000).toISOString();
 
@@ -368,11 +362,11 @@ export class CognitoAuthenticatable implements Authenticatable {
         accessToken: response.AuthenticationResult.AccessToken!,
         expiresIn: expiresAt,
         idToken: response.AuthenticationResult.IdToken!,
-        refreshToken: refreshToken,
+        refreshToken: response.AuthenticationResult.RefreshToken ?? refreshToken,
       };
+    } catch (exception) {
+      throw ErrorMapper.map({ error: exception, fallback: new RefreshTokenError(exception) });
     }
-
-    throw new RefreshTokenError('Token refresh failed: invalid response from provider.');
   }
 
   /**

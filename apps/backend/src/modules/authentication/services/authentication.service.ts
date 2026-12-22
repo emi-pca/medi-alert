@@ -196,9 +196,9 @@ export class AuthenticationService {
   /**
    * Refreshes authentication tokens using a previously issued refresh token.
    *
-   * This method decodes the ID token to resolve the provider username,
-   * validates that the user exists and is in an active state, then
-   * delegates the refresh operation to the authentication provider.
+   * Cognito refresh uses the provider-managed opaque refresh token and does not
+   * require the previous ID token to remain valid. Newly issued Cognito tokens
+   * are validated before the linked local user and account status are checked.
    *
    * @param parameters - The parameters required to refresh the auth session.
    * @returns A new authentication token bundle.
@@ -210,17 +210,22 @@ export class AuthenticationService {
    */
   async refreshToken(parameters: RefreshTokenParametersDto): Promise<AuthToken> {
     const provider = this.config.getOrThrow<'local' | 'cognito'>('AUTH_PROVIDER');
-    const username =
-      provider === 'cognito' && parameters.idToken
-        ? (await this.authenticatable.decode(parameters.idToken, 'id')).username
-        : '';
-
     const refreshTokenParameters: RefreshTokenParameters = {
-      username,
+      username: '',
       refreshToken: parameters.refreshToken,
     };
 
-    return await this.authenticatable.refreshToken(refreshTokenParameters);
+    const token = await this.authenticatable.refreshToken(refreshTokenParameters);
+    if (provider !== 'cognito') return token;
+
+    const accessPayload = await this.authenticatable.decode(token.accessToken, 'access');
+    const idPayload = await this.authenticatable.decode(token.idToken, 'id');
+    if (accessPayload.sub !== idPayload.sub) throw new UnauthorizedError();
+
+    const user = await this.usersRepository.findByCognitoSubject(accessPayload.sub);
+    if (!user || user.status !== UserStatus.ACTIVE) throw new UnauthorizedError();
+
+    return token;
   }
 
   /**

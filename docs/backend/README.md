@@ -7,6 +7,9 @@ and [`postman/`](postman/).
 For the MAB-38 JWT security rules and compliance matrix, see
 [`mab-38-jwt-security.md`](mab-38-jwt-security.md).
 
+For the MAB-39 Cognito refresh flow and evidence matrix, see
+[`mab-39-cognito-refresh.md`](mab-39-cognito-refresh.md).
+
 API backend construida con NestJS para la gestión de usuarios, autenticación, emergencias, personal paramédico y operación de ambulancias.
 
 ## Requisitos

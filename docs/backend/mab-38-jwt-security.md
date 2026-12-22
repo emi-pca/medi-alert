@@ -29,11 +29,10 @@ RSA keys and do not require AWS credentials or an active User Pool.
 - ID tokens require `token_use=id` and `aud` equal to the configured App Client
   ID.
 - The protected-resource guard requests and accepts only access tokens.
-- The refresh flow requests and accepts an ID token only for the Cognito username
-  lookup; the refresh token itself remains provider-managed and opaque.
-- An expired Cognito ID token supplied to refresh is rejected by the current
-  validation boundary. The expired-ID-token renewal flow is tracked by MAB-39 and
-  is intentionally not implemented in MAB-38.
+- Cognito refresh uses the provider-managed opaque refresh token. The renewed
+  access and ID tokens are validated after the provider response.
+- The previous ID token is not required to be present or valid. Expired-ID-token
+  refresh behavior is implemented by MAB-39.
 - JWKS signing keys are resolved by `kid` with caching, rate limiting, and a
   bounded request timeout. The JWKS URI is derived internally and is not supplied
   by a client.
@@ -55,25 +54,25 @@ Provider-specific causes remain internal diagnostics only.
 
 ## Compliance matrix
 
-| Requirement | Status | Evidence |
-| --- | --- | --- |
-| RS256 signature validation | Implemented | `CognitoAuthenticatable` verifies against the JWKS key for `kid`. |
-| Algorithm allow-list | Implemented | Cognito permits only `RS256`; local permits only `HS256`. |
-| Issuer validation | Implemented | JWT verification uses the exact derived issuer. |
-| Expiration and subject validation | Implemented | `exp` is required and `sub` must be non-empty. |
-| Access token type enforcement | Implemented | Guard requests `access` and checks the validated token purpose. |
-| ID token type enforcement | Implemented | Refresh requests `id`; an ID token cannot authorize protected routes. |
-| Access `client_id` validation | Implemented | Access claims must match the configured App Client ID. |
-| ID `aud` validation | Implemented | ID claims must match the configured App Client ID. |
-| JWKS rotation support | Implemented | `kid` lookup plus bounded cache, rate limit, and timeout. |
-| Local/Cognito isolation | Implemented | Required provider configuration and provider marker checks. |
-| Local sessions and revocation | Preserved | MAB-44 PostgreSQL session checks remain unchanged. |
-| Mobile response contracts | Preserved | No Mobile code or public token response shape changed. |
-| Generic authentication errors | Implemented | Decode failures map to the existing MAB-35 unauthorized response. |
-| Synthetic Cognito fixtures | Implemented | RSA keys are generated in tests; no AWS access is required. |
-| MAB-44 PostgreSQL integration | Verified | 5/5 local authentication integration tests passed against isolated PostgreSQL. |
-| MAB-44 HTTP contract smoke | Verified | Patient/paramedic sign-in, `users/me`, refresh, logout, and post-logout rejection passed. |
-| Expired Cognito ID token renewal | Deferred to MAB-39 | MAB-38 rejects the expired token; renewal behavior is not changed here. |
+| Requirement                       | Status             | Evidence                                                                                  |
+| --------------------------------- | ------------------ | ----------------------------------------------------------------------------------------- |
+| RS256 signature validation        | Implemented        | `CognitoAuthenticatable` verifies against the JWKS key for `kid`.                         |
+| Algorithm allow-list              | Implemented        | Cognito permits only `RS256`; local permits only `HS256`.                                 |
+| Issuer validation                 | Implemented        | JWT verification uses the exact derived issuer.                                           |
+| Expiration and subject validation | Implemented        | `exp` is required and `sub` must be non-empty.                                            |
+| Access token type enforcement     | Implemented        | Guard requests `access` and checks the validated token purpose.                           |
+| ID token type enforcement         | Implemented        | Refresh requests `id`; an ID token cannot authorize protected routes.                     |
+| Access `client_id` validation     | Implemented        | Access claims must match the configured App Client ID.                                    |
+| ID `aud` validation               | Implemented        | ID claims must match the configured App Client ID.                                        |
+| JWKS rotation support             | Implemented        | `kid` lookup plus bounded cache, rate limit, and timeout.                                 |
+| Local/Cognito isolation           | Implemented        | Required provider configuration and provider marker checks.                               |
+| Local sessions and revocation     | Preserved          | MAB-44 PostgreSQL session checks remain unchanged.                                        |
+| Mobile response contracts         | Preserved          | No Mobile code or public token response shape changed.                                    |
+| Generic authentication errors     | Implemented        | Decode failures map to the existing MAB-35 unauthorized response.                         |
+| Synthetic Cognito fixtures        | Implemented        | RSA keys are generated in tests; no AWS access is required.                               |
+| MAB-44 PostgreSQL integration     | Verified           | 5/5 local authentication integration tests passed against isolated PostgreSQL.            |
+| MAB-44 HTTP contract smoke        | Verified           | Patient/paramedic sign-in, `users/me`, refresh, logout, and post-logout rejection passed. |
+| Expired Cognito ID token renewal  | Deferred to MAB-39 | MAB-38 rejects the expired token; renewal behavior is not changed here.                   |
 
 ## Deferred dependency
 

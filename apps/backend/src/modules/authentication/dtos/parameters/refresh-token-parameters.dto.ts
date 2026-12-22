@@ -10,15 +10,16 @@ import { IsDefined, IsNotEmpty, IsOptional, IsString, Matches } from 'class-vali
  * new access token and related session metadata.
  *
  * Validation is intentionally strict to:
- * - ensure the refresh token and ID token are present,
+ * - ensure the refresh token is present,
  * - prevent malformed input from reaching the authentication layer.
  */
 export class RefreshTokenParametersDto {
   /**
-   * A valid ID token issued during the authentication process.
+   * Legacy-compatible ID token field.
    *
-   * This token is decoded to extract the provider username required
-   * to refresh the session with Cognito.
+   * Cognito refresh no longer depends on this token being present or valid;
+   * the provider-managed refresh token is sufficient. The field remains
+   * optional to preserve the Mobile request contract.
    */
   @IsOptional()
   @IsString({ message: 'ID token must be a string.' })
