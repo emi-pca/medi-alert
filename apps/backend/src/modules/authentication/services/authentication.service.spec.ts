@@ -30,6 +30,7 @@ const idPayload: AuthTokenPayload = {
 
 function createService(user: { status: UserStatus } | null = { status: UserStatus.ACTIVE }) {
   const refreshToken = jest.fn().mockResolvedValue(refreshedToken);
+  const revoke = jest.fn().mockResolvedValue(undefined);
   const decode = jest
     .fn()
     .mockImplementation((_token: string, tokenUse: 'access' | 'id') =>
@@ -37,6 +38,7 @@ function createService(user: { status: UserStatus } | null = { status: UserStatu
     );
   const authenticatable = {
     refreshToken,
+    revoke,
     decode,
   } as unknown as Authenticatable;
   const usersRepository = {
@@ -48,7 +50,7 @@ function createService(user: { status: UserStatus } | null = { status: UserStatu
     new ConfigService({ AUTH_PROVIDER: 'cognito' }),
   );
 
-  return { service, authenticatable, usersRepository, refreshToken, decode };
+  return { service, authenticatable, usersRepository, refreshToken, revoke, decode };
 }
 
 describe('AuthenticationService Cognito refresh', () => {
@@ -104,5 +106,22 @@ describe('AuthenticationService Cognito refresh', () => {
     await expect(
       service.refreshToken({ refreshToken: 'opaque-refresh-token' }),
     ).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+
+  it('revokes Cognito refresh tokens idempotently when sign-out repeats', async () => {
+    const { service, revoke } = createService();
+
+    await service.signOut('current-access-token', 'opaque-refresh-token');
+    await service.signOut('current-access-token', 'opaque-refresh-token');
+
+    expect(revoke).toHaveBeenCalledTimes(2);
+    expect(revoke).toHaveBeenLastCalledWith('opaque-refresh-token');
+  });
+
+  it('rejects Cognito logout when the refresh token is unavailable', async () => {
+    const { service, revoke } = createService();
+
+    await expect(service.signOut('current-access-token')).rejects.toBeInstanceOf(UnauthorizedError);
+    expect(revoke).not.toHaveBeenCalled();
   });
 });

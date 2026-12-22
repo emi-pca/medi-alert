@@ -8,6 +8,7 @@ import { AccessTokenPayload } from './types/access-token-payload';
 import {
   Authenticatable,
   AuthToken,
+  DecodeTokenError,
   RefreshTokenParameters,
   UsernameAndPasswordCredential,
   DocumentAndPasswordCredential,
@@ -289,15 +290,31 @@ export class AuthenticationService {
     return { user, token };
   }
 
-  async signOut(accessToken: string): Promise<void> {
+  async signOut(accessToken: string, refreshToken?: string): Promise<void> {
     const provider = this.config.getOrThrow<'local' | 'cognito'>('AUTH_PROVIDER');
-    if (provider !== 'local') return;
-    const sessionId = (await this.authenticatable.decode(accessToken, 'access')).sessionId;
-    if (!sessionId) return;
+    if (provider === 'cognito') {
+      if (!refreshToken) throw new UnauthorizedError();
+      await this.authenticatable.revoke(refreshToken);
+      return;
+    }
+
+    try {
+      const sessionId = (await this.authenticatable.decode(accessToken, 'access')).sessionId;
+      if (sessionId) {
+        const localProvider = this.authenticatable as Authenticatable & {
+          revokeBySessionId?: (id: string) => Promise<void>;
+        };
+        await localProvider.revokeBySessionId?.(sessionId);
+      }
+    } catch (error) {
+      if (!(error instanceof DecodeTokenError)) throw error;
+    }
+
+    if (!refreshToken) return;
     const localProvider = this.authenticatable as Authenticatable & {
-      revokeBySessionId?: (id: string) => Promise<void>;
+      revoke?: (token: string) => Promise<void>;
     };
-    await localProvider.revokeBySessionId?.(sessionId);
+    await localProvider.revoke?.(refreshToken);
   }
 
   /**

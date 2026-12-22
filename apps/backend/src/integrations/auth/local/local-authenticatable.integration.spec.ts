@@ -164,4 +164,17 @@ describeIntegration('Local authentication PostgreSQL integration', () => {
       authentication.refreshToken({ username: '', refreshToken: tokens.refreshToken }),
     ).rejects.toBeInstanceOf(RefreshTokenError);
   });
+
+  it('revokes a refresh token idempotently and rejects renewal afterward', async () => {
+    const tokens = await authentication.signIn(
+      new DocumentAndPasswordCredential('CC', '6000000001', 'patient', 'PatientPass1!'),
+    );
+
+    await authentication.revoke(tokens.refreshToken);
+    await authentication.revoke(tokens.refreshToken);
+
+    await expect(
+      authentication.refreshToken({ username: '', refreshToken: tokens.refreshToken }),
+    ).rejects.toBeInstanceOf(RefreshTokenError);
+  });
 });

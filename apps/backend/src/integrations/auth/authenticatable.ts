@@ -379,6 +379,9 @@ export abstract class Authenticatable {
    */
   abstract refreshToken({ username, refreshToken }: RefreshTokenParameters): Promise<AuthToken>;
 
+  /** Revokes the provider-managed refresh token for a session. */
+  abstract revoke(refreshToken: string): Promise<void>;
+
   /**
    * Resends an account confirmation code to the user.
    *

@@ -27,7 +27,9 @@ import {
   GetTokensFromRefreshTokenCommandOutput,
   InitiateAuthCommand,
   InitiateAuthCommandOutput,
+  NotAuthorizedException,
   ResendConfirmationCodeCommand,
+  RevokeTokenCommand,
   SignUpCommand,
 } from '@aws-sdk/client-cognito-identity-provider';
 
@@ -365,6 +367,23 @@ export class CognitoAuthenticatable implements Authenticatable {
         refreshToken: response.AuthenticationResult.RefreshToken ?? refreshToken,
       };
     } catch (exception) {
+      throw ErrorMapper.map({ error: exception, fallback: new RefreshTokenError(exception) });
+    }
+  }
+
+  async revoke(refreshToken: string): Promise<void> {
+    try {
+      await this.cognitoClient.send(
+        new RevokeTokenCommand({
+          Token: refreshToken,
+          ClientId: this.options.clientId,
+          ClientSecret: this.options.clientSecret,
+        }),
+      );
+    } catch (exception) {
+      // Cognito treats an already revoked/expired token as an authorization
+      // failure. Logout is intentionally idempotent, so this is success.
+      if (exception instanceof NotAuthorizedException) return;
       throw ErrorMapper.map({ error: exception, fallback: new RefreshTokenError(exception) });
     }
   }

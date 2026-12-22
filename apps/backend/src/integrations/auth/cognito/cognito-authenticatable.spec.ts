@@ -5,6 +5,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import jwt, { SignOptions } from 'jsonwebtoken';
 import { CognitoAuthenticatable, normalizeVerifiedCognitoClaims } from './cognito-authenticatable';
 import { JwksClient } from 'jwks-rsa';
+import { NotAuthorizedException } from '@aws-sdk/client-cognito-identity-provider';
 
 const options = { clientId: 'configured-client' };
 
@@ -227,6 +228,33 @@ describe('CognitoAuthenticatable token verification', () => {
     });
 
     expect(result.refreshToken).toBe('unrotated-refresh-token');
+    send.mockRestore();
+  });
+
+  it('treats an already revoked Cognito token as an idempotent logout', async () => {
+    const alreadyRevoked = Object.create(
+      NotAuthorizedException.prototype,
+    ) as NotAuthorizedException;
+    const send = jest
+      .spyOn(
+        (authentication as unknown as { cognitoClient: { send: jest.Mock } }).cognitoClient,
+        'send',
+      )
+      .mockRejectedValueOnce(alreadyRevoked);
+
+    await expect(authentication.revoke('already-revoked-token')).resolves.toBeUndefined();
+    send.mockRestore();
+  });
+
+  it('does not hide transient Cognito revocation failures', async () => {
+    const send = jest
+      .spyOn(
+        (authentication as unknown as { cognitoClient: { send: jest.Mock } }).cognitoClient,
+        'send',
+      )
+      .mockRejectedValueOnce(new Error('temporary provider outage'));
+
+    await expect(authentication.revoke('opaque-token')).rejects.toBeInstanceOf(RefreshTokenError);
     send.mockRestore();
   });
 });
