@@ -2,13 +2,14 @@
 
 import { RoleType } from '@integrations/database';
 import type { Address, User } from '@integrations/database';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { AddressResponseDto } from '../index';
 
 /**
  * Data Transfer Object representing a user response with
  * null values normalized to empty strings.
  */
+@ApiSchema({ name: 'UserProfileResponse' })
 export class UserResponseDto {
   /**
    * Unique identifier of the user.

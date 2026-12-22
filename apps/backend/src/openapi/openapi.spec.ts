@@ -36,6 +36,13 @@ describe('OpenAPI contract', () => {
 
     const document = createOpenApiDocument(app);
     const paths = Object.keys(document.paths).sort();
+    const schemas = document.components?.schemas as Record<string, { required?: string[] }>;
+    const responseSchema = (path: string, method: 'get' | 'post' | 'put', status: string) => {
+      const operation = document.paths[path]?.[method] as unknown as {
+        responses: Record<string, { content?: Record<string, { schema?: unknown }> }>;
+      };
+      return operation.responses[status].content?.['application/json']?.schema;
+    };
 
     expect(paths).toEqual([
       '/api/v1/auth/confirm-forgot-password',
@@ -59,6 +66,51 @@ describe('OpenAPI contract', () => {
     expect(paths).toHaveLength(12);
     expect(methods).toHaveLength(13);
     expect(document.components?.securitySchemes).toHaveProperty('access-token');
+    expect(document.components?.schemas).toHaveProperty('LoginUserResponse');
+    expect(document.components?.schemas).toHaveProperty('UserProfileResponse');
+    expect(document.components?.schemas).not.toHaveProperty('UserResponseDto');
+    expect(schemas.LoginUserResponse.required).toEqual([
+      'id',
+      'email',
+      'firstName',
+      'lastName',
+      'phone',
+      'roleType',
+    ]);
+    expect(schemas.UserProfileResponse.required).toEqual([
+      'id',
+      'address',
+      'createdAt',
+      'deletedAt',
+      'email',
+      'firstName',
+      'lastName',
+      'passwordUpdatedAt',
+      'phone',
+      'profilePictureUrl',
+      'status',
+      'updatedAt',
+      'roleType',
+    ]);
+    expect(responseSchema('/api/v1/auth/sign-in', 'post', '201')).toEqual({
+      type: 'object',
+      properties: {
+        user: { $ref: '#/components/schemas/LoginUserResponse' },
+        token: { $ref: '#/components/schemas/AuthenticationTokenResponseDto' },
+      },
+    });
+    expect(responseSchema('/api/v1/users/me', 'get', '200')).toEqual({
+      $ref: '#/components/schemas/UserProfileResponse',
+    });
+    expect(responseSchema('/api/v1/users/me', 'put', '200')).toEqual({
+      $ref: '#/components/schemas/UserProfileResponse',
+    });
+    expect(document.paths['/api/v1/auth/sign-out'].post?.description).toContain(
+      'either an Authorization Bearer access token, a body refreshToken, or both',
+    );
+    expect(document.paths['/api/v1/auth/sign-out'].post?.description).toContain(
+      'Cognito requires the body refreshToken',
+    );
     expect(document.paths['/api/v1/users/me'].get?.security).toEqual([{ 'access-token': [] }]);
     expect(document.paths['/api/v1/kpis/kpis'].get?.responses).toHaveProperty('403');
 

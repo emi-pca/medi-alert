@@ -2,7 +2,7 @@
 
 import { AuthToken } from '@integrations/auth';
 import { RoleType, User } from '@integrations/database';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 
 /**
  * Data Transfer Object representing the response returned after a
@@ -92,6 +92,7 @@ export class AuthenticationTokenResponseDto {
  * This DTO exposes a read-only, sanitized view of the application-level
  * user entity suitable for API responses.
  */
+@ApiSchema({ name: 'LoginUserResponse' })
 export class UserResponseDto {
   /**
    * Unique identifier of the user.

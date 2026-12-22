@@ -264,7 +264,7 @@
     },
     "/api/v1/auth/sign-out": {
       "post": {
-        "description": "Local mode revokes the session represented by the access token and/or matching refresh token. Cognito requires a refresh token for provider revocation. The operation is idempotent only where the provider contract permits it.",
+        "description": "Local mode accepts either an Authorization Bearer access token, a body refreshToken, or both. When both are supplied they must belong to the same session before that single session is revoked. Cognito requires the body refreshToken; a Bearer access token alone cannot revoke the Cognito session. Revocation failures are not reported as successful logout.",
         "operationId": "AuthenticationController_signOut_v1",
         "parameters": [],
         "requestBody": {
@@ -440,7 +440,7 @@
                   "type": "object",
                   "properties": {
                     "user": {
-                      "$ref": "#/components/schemas/UserResponseDto"
+                      "$ref": "#/components/schemas/LoginUserResponse"
                     },
                     "token": {
                       "$ref": "#/components/schemas/AuthenticationTokenResponseDto"
@@ -632,7 +632,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserResponseDto"
+                  "$ref": "#/components/schemas/UserProfileResponse"
                 }
               }
             }
@@ -698,7 +698,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserResponseDto"
+                  "$ref": "#/components/schemas/UserProfileResponse"
                 }
               }
             }
@@ -856,7 +856,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserResponseDto"
+                  "$ref": "#/components/schemas/UserProfileResponse"
                 }
               }
             }
@@ -945,7 +945,7 @@
       }
     },
     "schemas": {
-      "UserResponseDto": {
+      "LoginUserResponse": {
         "type": "object",
         "properties": {
           "id": {
@@ -1343,6 +1343,95 @@
           "countryName",
           "provinceCode",
           "provinceName"
+        ]
+      },
+      "UserProfileResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "user-uuid"
+          },
+          "address": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AddressResponseDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "example": "2026-01-01T00:00:00.000Z",
+            "format": "date-time"
+          },
+          "deletedAt": {
+            "type": "string",
+            "example": "",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "example": "patient@example.com",
+            "format": "email"
+          },
+          "firstName": {
+            "type": "string",
+            "example": "Marcos"
+          },
+          "lastName": {
+            "type": "string",
+            "example": "Patient"
+          },
+          "passwordUpdatedAt": {
+            "type": "string",
+            "example": "",
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "example": "+573001234567"
+          },
+          "profilePictureUrl": {
+            "type": "string",
+            "example": "",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "example": "ACTIVE"
+          },
+          "updatedAt": {
+            "type": "string",
+            "example": "2026-01-01T00:00:00.000Z",
+            "format": "date-time"
+          },
+          "roleType": {
+            "type": "string",
+            "enum": [
+              "PATIENT",
+              "PARAMEDIC",
+              "DRIVER",
+              "ADMIN"
+            ],
+            "example": "PATIENT"
+          }
+        },
+        "required": [
+          "id",
+          "address",
+          "createdAt",
+          "deletedAt",
+          "email",
+          "firstName",
+          "lastName",
+          "passwordUpdatedAt",
+          "phone",
+          "profilePictureUrl",
+          "status",
+          "updatedAt",
+          "roleType"
         ]
       },
       "IsPhoneRegisteredDto": {

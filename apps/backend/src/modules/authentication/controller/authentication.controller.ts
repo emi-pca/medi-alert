@@ -215,10 +215,11 @@ export class AuthenticationController {
   @ApiOperation({
     summary: 'Sign out and revoke the current session',
     description: [
-      'Local mode revokes the session represented by the access token and/or ',
-      'matching refresh token. Cognito requires a refresh token for provider ',
-      'revocation. The operation is idempotent only where the provider contract ',
-      'permits it.',
+      'Local mode accepts either an Authorization Bearer access token, a body ',
+      'refreshToken, or both. When both are supplied they must belong to the ',
+      'same session before that single session is revoked. Cognito requires the ',
+      'body refreshToken; a Bearer access token alone cannot revoke the Cognito ',
+      'session. Revocation failures are not reported as successful logout.',
     ].join(''),
   })
   @ApiBody({ type: SignOutParametersDto, required: false })
