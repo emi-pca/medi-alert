@@ -273,7 +273,7 @@ export class LocalAuthenticatable implements Authenticatable {
   resendConfirmationCode(): Promise<void> {
     return Promise.reject(new ResendConfirmationCodeError('Unsupported in local mode.'));
   }
-  signUp(): Promise<void> {
+  signUp(): Promise<string | undefined> {
     return Promise.reject(new SignUpError('Unsupported in local mode.'));
   }
 }

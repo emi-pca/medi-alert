@@ -1,6 +1,10 @@
 // Copyright (c) 2026, MediAlert
 
-import { DecodeTokenError, RefreshTokenError } from '../error/authenticatable-error';
+import {
+  DecodeTokenError,
+  RefreshTokenError,
+  UserAlreadyConfirmedError,
+} from '../error/authenticatable-error';
 import { generateKeyPairSync } from 'node:crypto';
 import jwt, { SignOptions } from 'jsonwebtoken';
 import { CognitoAuthenticatable, normalizeVerifiedCognitoClaims } from './cognito-authenticatable';
@@ -191,6 +195,40 @@ describe('CognitoAuthenticatable token verification', () => {
     });
     expect(command.input).not.toHaveProperty('USERNAME');
     expect(command.input).not.toHaveProperty('SECRET_HASH');
+    send.mockRestore();
+  });
+
+  it('returns the provider-issued subject from sign-up', async () => {
+    const send = jest
+      .spyOn(
+        (authentication as unknown as { cognitoClient: { send: jest.Mock } }).cognitoClient,
+        'send',
+      )
+      .mockResolvedValueOnce({ UserSub: 'provider-subject-1' });
+
+    await expect(
+      authentication.signUp({ username: 'user@example.com', password: 'ValidPass1!' }),
+    ).resolves.toBe('provider-subject-1');
+    send.mockRestore();
+  });
+
+  it('normalizes an already-confirmed provider account for idempotent retries', async () => {
+    const alreadyConfirmed = Object.create(
+      NotAuthorizedException.prototype,
+    ) as NotAuthorizedException;
+    Object.defineProperty(alreadyConfirmed, 'message', {
+      value: 'User cannot be confirmed. Current status is CONFIRMED',
+    });
+    const send = jest
+      .spyOn(
+        (authentication as unknown as { cognitoClient: { send: jest.Mock } }).cognitoClient,
+        'send',
+      )
+      .mockRejectedValueOnce(alreadyConfirmed);
+
+    await expect(
+      authentication.confirmSignUp({ username: 'user@example.com', confirmationCode: '123456' }),
+    ).rejects.toBeInstanceOf(UserAlreadyConfirmedError);
     send.mockRestore();
   });
 

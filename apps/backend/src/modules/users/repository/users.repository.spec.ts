@@ -46,6 +46,7 @@ function user(id: string, overrides: Row = {}): Row {
   return {
     id,
     cognitoSubject: null,
+    deletedAt: null,
     status: UserStatus.ACTIVE,
     role: { type: RoleType.PATIENT },
     ...overrides,
@@ -53,6 +54,67 @@ function user(id: string, overrides: Row = {}): Row {
 }
 
 describe('UsersRepository Cognito identity linking', () => {
+  it('links a verified provider subject without using email and is idempotent', async () => {
+    const rows = { users: [user('target')] };
+    const database = createDatabase(rows);
+    const repository = new UsersRepository(database as never);
+
+    await expect(
+      repository.linkVerifiedCognitoSubject({
+        userId: 'target',
+        cognitoSubject: 'verified-subject',
+      }),
+    ).resolves.toMatchObject({ id: 'target', cognitoSubject: 'verified-subject' });
+
+    await expect(
+      repository.linkVerifiedCognitoSubject({
+        userId: 'target',
+        cognitoSubject: 'verified-subject',
+      }),
+    ).resolves.toMatchObject({ id: 'target', cognitoSubject: 'verified-subject' });
+  });
+
+  it('rejects replacing a previously linked provider subject', async () => {
+    const repository = new UsersRepository(
+      createDatabase({ users: [user('target', { cognitoSubject: 'old-subject' })] }) as never,
+    );
+
+    await expect(
+      repository.linkVerifiedCognitoSubject({
+        userId: 'target',
+        cognitoSubject: 'new-subject',
+      }),
+    ).rejects.toBeInstanceOf(CognitoIdentityConflictError);
+  });
+
+  it('allows only the provisioning transitions owned by MAB-42', async () => {
+    const rows = { users: [user('target', { status: UserStatus.PENDING_PROVIDER_REGISTRATION })] };
+    const database = createDatabase(rows);
+    const repository = new UsersRepository(database as never);
+
+    await expect(
+      repository.transitionProvisioningStatus(
+        'target',
+        UserStatus.PENDING_PROVIDER_REGISTRATION,
+        UserStatus.PENDING_CONFIRMATION,
+      ),
+    ).resolves.toBe(true);
+    await expect(
+      repository.transitionProvisioningStatus(
+        'target',
+        UserStatus.PENDING_PROVIDER_REGISTRATION,
+        UserStatus.PENDING_CONFIRMATION,
+      ),
+    ).resolves.toBe(false);
+    await expect(
+      repository.transitionProvisioningStatus(
+        'target',
+        UserStatus.ACTIVE,
+        UserStatus.PENDING_PROVIDER_REGISTRATION,
+      ),
+    ).rejects.toThrow('Invalid provisioning status transition.');
+  });
+
   it('links an identity only when an active local admin authorizes it', async () => {
     const rows = { users: [user('admin', { role: { type: RoleType.ADMIN } }), user('target')] };
     const repository = new UsersRepository(createDatabase(rows) as never);

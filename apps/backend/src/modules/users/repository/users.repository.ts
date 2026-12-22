@@ -16,6 +16,11 @@ export type LinkCognitoSubjectParameters = {
   authorizedByUserId: string;
 };
 
+export type VerifiedCognitoSubjectParameters = {
+  userId: string;
+  cognitoSubject: string;
+};
+
 /**
  * Repository responsible for persisting and querying {@link User} entities.
  *
@@ -245,6 +250,58 @@ export class UsersRepository {
   }
 
   /**
+   * Links a provider-issued subject after the authentication provider has
+   * cryptographically validated the corresponding token or returned the
+   * subject during sign-up. The operation is idempotent and never uses email
+   * as an identity-linking key.
+   */
+  async linkVerifiedCognitoSubject(parameters: VerifiedCognitoSubjectParameters): Promise<User> {
+    const user = await this.database.user.findUnique({
+      where: { id: parameters.userId },
+      include: { address: true, role: true },
+    });
+
+    if (!user) throw new UserNotFoundError();
+    if (user.cognitoSubject === parameters.cognitoSubject) return user;
+    if (user.cognitoSubject) {
+      throw new CognitoIdentityConflictError(
+        'The local user is already linked to another Cognito identity.',
+      );
+    }
+
+    try {
+      const updateResult = await this.database.user.updateMany({
+        where: { id: user.id, cognitoSubject: null },
+        data: { cognitoSubject: parameters.cognitoSubject },
+      });
+
+      if (updateResult.count === 0) {
+        const currentUser = await this.database.user.findUnique({
+          where: { id: user.id },
+          include: { address: true, role: true },
+        });
+
+        if (currentUser?.cognitoSubject === parameters.cognitoSubject) return currentUser;
+        throw new CognitoIdentityConflictError(
+          'The local user is already linked to another Cognito identity.',
+        );
+      }
+
+      return (await this.database.user.findUnique({
+        where: { id: user.id },
+        include: { address: true, role: true },
+      })) as User;
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new CognitoIdentityConflictError(
+          'The Cognito identity is already linked to another user.',
+        );
+      }
+      throw error;
+    }
+  }
+
+  /**
    * Finds a user by unique identifier.
    *
    * @param userId - The user ID to look up.
@@ -372,5 +429,30 @@ export class UsersRepository {
       data: { status },
       include: { address: true },
     });
+  }
+
+  /**
+   * Atomically applies one of the two provisioning transitions owned by MAB-42.
+   * Returns false when another request already moved the row or when the
+   * expected source state no longer matches.
+   */
+  async transitionProvisioningStatus(
+    userId: string,
+    from: UserStatus,
+    to: UserStatus,
+  ): Promise<boolean> {
+    const validTransition =
+      (from === UserStatus.PENDING_PROVIDER_REGISTRATION &&
+        to === UserStatus.PENDING_CONFIRMATION) ||
+      (from === UserStatus.PENDING_CONFIRMATION && to === UserStatus.ACTIVE);
+
+    if (!validTransition) throw new Error('Invalid provisioning status transition.');
+
+    const result = await this.database.user.updateMany({
+      where: { id: userId, status: from, deletedAt: null },
+      data: { status: to },
+    });
+
+    return result.count === 1;
   }
 }

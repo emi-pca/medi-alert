@@ -437,5 +437,5 @@ export abstract class Authenticatable {
    * required security or complexity rules.
    * @throws SignUpError for any other sign-up failure.
    */
-  abstract signUp({ username, password }: SignupParameters): Promise<void>;
+  abstract signUp({ username, password }: SignupParameters): Promise<string | undefined>;
 }

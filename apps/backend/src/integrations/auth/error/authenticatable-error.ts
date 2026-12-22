@@ -178,6 +178,18 @@ export class ConfirmSignupError extends AuthenticatableError {
 }
 
 /**
+ * Indicates that the provider has already confirmed the account. This is a
+ * successful terminal provider state for an idempotent confirmation retry.
+ */
+export class UserAlreadyConfirmedError extends AuthenticatableError {
+  readonly code = 'USER_ALREADY_CONFIRMED';
+
+  constructor(cause: unknown = null) {
+    super('The account is already confirmed.', cause);
+  }
+}
+
+/**
  * Error thrown when an authentication token cannot be decoded.
  *
  * This error represents a failure that occurs while attempting to
