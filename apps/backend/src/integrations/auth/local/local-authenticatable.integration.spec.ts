@@ -5,9 +5,9 @@ import { Database, RoleType, UserStatus } from '@integrations/database';
 import { DocumentAndPasswordCredential } from '../authenticatable';
 import { InvalidCredentialsError, RefreshTokenError } from '../error/authenticatable-error';
 import { LocalAuthenticatable, hashLocalPassword } from './local-authenticatable';
+import { requireIntegrationDatabaseUrl } from '../../../../test/support/integration-environment';
 
-const integrationDatabaseUrl = process.env.MAB44_DATABASE_URL;
-const describeIntegration = integrationDatabaseUrl ? describe : describe.skip;
+const integrationDatabaseUrl = requireIntegrationDatabaseUrl();
 
 const ids = {
   patient: '60000000-0000-4000-8000-000000000001',
@@ -15,15 +15,15 @@ const ids = {
 };
 
 const config = new ConfigService({
-  JWT_ACCESS_SECRET: 'mab44-access-secret-for-tests',
-  JWT_ID_SECRET: 'mab44-id-secret-for-tests',
+  JWT_ACCESS_SECRET: 'local-auth-access-secret-for-tests',
+  JWT_ID_SECRET: 'local-auth-id-secret-for-tests',
   JWT_ISSUER: 'medi-alert-test',
   JWT_AUDIENCE: 'medi-alert-test-mobile',
   JWT_ACCESS_TTL_SECONDS: 900,
   JWT_REFRESH_TTL_SECONDS: 3600,
 });
 
-describeIntegration('Local authentication PostgreSQL integration', () => {
+describe('Local authentication PostgreSQL integration', () => {
   let database: Database;
   let authentication: LocalAuthenticatable;
 
@@ -48,8 +48,8 @@ describeIntegration('Local authentication PostgreSQL integration', () => {
     await database.user.create({
       data: {
         id: ids.patient,
-        email: 'mab44-patient@local.test',
-        firstName: 'MAB44',
+        email: 'local-patient@local.test',
+        firstName: 'LOCAL_AUTHENTICATION',
         lastName: 'Patient',
         phone: '+57000006001',
         documentType: 'CC',
@@ -62,8 +62,8 @@ describeIntegration('Local authentication PostgreSQL integration', () => {
     await database.user.create({
       data: {
         id: ids.paramedic,
-        email: 'mab44-paramedic@local.test',
-        firstName: 'MAB44',
+        email: 'local-paramedic@local.test',
+        firstName: 'LOCAL_AUTHENTICATION',
         lastName: 'Paramedic',
         phone: '+57000006002',
         documentType: 'CC',

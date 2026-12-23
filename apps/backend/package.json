@@ -16,11 +16,16 @@
     "start:prod": "node dist/main",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\"",
     "typecheck": "tsc --noEmit",
-    "test": "jest --passWithNoTests",
-    "test:watch": "jest --watch",
-    "test:cov": "jest --coverage",
-    "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json --passWithNoTests",
+    "test": "jest --config ./test/jest.all.config.cjs --runInBand",
+    "test:unit": "jest --config ./test/jest.unit.config.cjs --runInBand",
+    "test:integration": "jest --config ./test/jest.integration.config.cjs --runInBand",
+    "test:e2e": "jest --config ./test/jest.e2e.config.cjs --runInBand",
+    "test:coverage": "jest --config ./test/jest.all.config.cjs --coverage --runInBand",
+    "coverage:validate": "node ./test/validate-coverage.cjs",
+    "test:coverage:check": "npm run test:coverage && npm run coverage:validate",
+    "test:cov": "npm run test:coverage",
+    "test:watch": "jest --config ./test/jest.all.config.cjs --watch",
+    "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register ../../node_modules/jest/bin/jest.js --config ./test/jest.all.config.cjs --runInBand",
     "prisma:validate": "prisma validate --config src/integrations/database/prisma.config.ts",
     "prisma:generate": "prisma generate --config src/integrations/database/prisma.config.ts",
     "prisma:migrate:create": "prisma migrate dev --create-only --config src/integrations/database/prisma.config.ts",
@@ -81,26 +86,5 @@
     "tsconfig-paths": "^4.2.0",
     "typescript": "^5.7.3",
     "typescript-eslint": "^8.20.0"
-  },
-  "jest": {
-    "moduleFileExtensions": [
-      "js",
-      "json",
-      "ts"
-    ],
-    "rootDir": "src",
-    "moduleNameMapper": {
-      "^@integrations/(.*)$": "<rootDir>/integrations/$1",
-      "^@modules/(.*)$": "<rootDir>/modules/$1"
-    },
-    "testRegex": ".*\\.spec\\.ts$",
-    "transform": {
-      "^.+\\.(t|j)s$": "ts-jest"
-    },
-    "collectCoverageFrom": [
-      "**/*.(t|j)s"
-    ],
-    "coverageDirectory": "../coverage",
-    "testEnvironment": "node"
   }
 }

@@ -4,9 +4,9 @@ import { ConfigService } from '@nestjs/config';
 import { Database, RoleType, UserStatus } from '@integrations/database';
 import { UsersRepository } from './users.repository';
 import { CognitoIdentityConflictError } from '../service/error/user.error';
+import { requireIntegrationDatabaseUrl } from '../../../../test/support/integration-environment';
 
-const integrationDatabaseUrl = process.env.MAB30_DATABASE_URL;
-const describeIntegration = integrationDatabaseUrl ? describe : describe.skip;
+const integrationDatabaseUrl = requireIntegrationDatabaseUrl();
 
 const ids = {
   admin: '50000000-0000-4000-8000-000000000001',
@@ -14,7 +14,7 @@ const ids = {
   second: '50000000-0000-4000-8000-000000000003',
 };
 
-describeIntegration('UsersRepository Cognito identity integration', () => {
+describe('UsersRepository Cognito identity integration', () => {
   let database: Database;
   let repository: UsersRepository;
 
@@ -33,8 +33,8 @@ describeIntegration('UsersRepository Cognito identity integration', () => {
     await database.user.create({
       data: {
         id: ids.admin,
-        email: 'mab30-admin@local.test',
-        firstName: 'MAB30',
+        email: 'identity-admin@local.test',
+        firstName: 'IDENTITY_LINKING',
         lastName: 'Admin',
         phone: '+57000005001',
         status: UserStatus.ACTIVE,
@@ -45,8 +45,8 @@ describeIntegration('UsersRepository Cognito identity integration', () => {
       data: [
         {
           id: ids.first,
-          email: 'mab30-first@local.test',
-          firstName: 'MAB30',
+          email: 'identity-first@local.test',
+          firstName: 'IDENTITY_LINKING',
           lastName: 'First',
           phone: '+57000005002',
           status: UserStatus.ACTIVE,
@@ -54,8 +54,8 @@ describeIntegration('UsersRepository Cognito identity integration', () => {
         },
         {
           id: ids.second,
-          email: 'mab30-second@local.test',
-          firstName: 'MAB30',
+          email: 'identity-second@local.test',
+          firstName: 'IDENTITY_LINKING',
           lastName: 'Second',
           phone: '+57000005003',
           status: UserStatus.ACTIVE,
@@ -74,19 +74,19 @@ describeIntegration('UsersRepository Cognito identity integration', () => {
     const existing = await database.user.findUnique({ where: { id: ids.first } });
 
     expect(existing?.cognitoSubject).toBeNull();
-    await expect(repository.findByCognitoSubject('mab30-unlinked')).resolves.toBeNull();
+    await expect(repository.findByCognitoSubject('identity-unlinked')).resolves.toBeNull();
   });
 
   it('allows one concurrent owner and rejects the competing owner', async () => {
     const results = await Promise.allSettled([
       repository.linkCognitoSubject({
         userId: ids.first,
-        cognitoSubject: 'mab30-concurrent-subject',
+        cognitoSubject: 'identity-concurrent-subject',
         authorizedByUserId: ids.admin,
       }),
       repository.linkCognitoSubject({
         userId: ids.second,
-        cognitoSubject: 'mab30-concurrent-subject',
+        cognitoSubject: 'identity-concurrent-subject',
         authorizedByUserId: ids.admin,
       }),
     ]);
@@ -102,17 +102,17 @@ describeIntegration('UsersRepository Cognito identity integration', () => {
 
   it('keeps repeated linking idempotent', async () => {
     const owner = await database.user.findFirst({
-      where: { cognitoSubject: 'mab30-concurrent-subject' },
+      where: { cognitoSubject: 'identity-concurrent-subject' },
     });
     if (!owner) throw new Error('Expected one concurrent identity owner.');
 
     await expect(
       repository.linkCognitoSubject({
         userId: owner.id,
-        cognitoSubject: 'mab30-concurrent-subject',
+        cognitoSubject: 'identity-concurrent-subject',
         authorizedByUserId: ids.admin,
       }),
-    ).resolves.toMatchObject({ id: owner.id, cognitoSubject: 'mab30-concurrent-subject' });
+    ).resolves.toMatchObject({ id: owner.id, cognitoSubject: 'identity-concurrent-subject' });
   });
 
   it('rejects two different subjects racing for the same local user', async () => {
@@ -124,12 +124,12 @@ describeIntegration('UsersRepository Cognito identity integration', () => {
     const results = await Promise.allSettled([
       repository.linkCognitoSubject({
         userId: ids.first,
-        cognitoSubject: 'mab30-first-subject',
+        cognitoSubject: 'identity-first-subject',
         authorizedByUserId: ids.admin,
       }),
       repository.linkCognitoSubject({
         userId: ids.first,
-        cognitoSubject: 'mab30-second-subject',
+        cognitoSubject: 'identity-second-subject',
         authorizedByUserId: ids.admin,
       }),
     ]);
@@ -138,6 +138,6 @@ describeIntegration('UsersRepository Cognito identity integration', () => {
     expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
 
     const linked = await database.user.findUnique({ where: { id: ids.first } });
-    expect(['mab30-first-subject', 'mab30-second-subject']).toContain(linked?.cognitoSubject);
+    expect(['identity-first-subject', 'identity-second-subject']).toContain(linked?.cognitoSubject);
   });
 });
