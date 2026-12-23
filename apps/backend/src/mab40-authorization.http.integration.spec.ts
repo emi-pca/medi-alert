@@ -14,11 +14,11 @@ import {
 } from '@integrations/auth/local/local-authenticatable';
 import { configureApplication } from './main-configuration';
 import { validateDisposableDatabaseTarget } from './integrations/database/reset-guard';
+import { requireIntegrationDatabaseUrl } from '../test/support/integration-environment';
 
 const loadModule = createRequire(__filename);
 
-const integrationDatabaseUrl = process.env.MAB40_DATABASE_URL;
-const describeIntegration = integrationDatabaseUrl ? describe : describe.skip;
+const integrationDatabaseUrl = requireIntegrationDatabaseUrl('MAB40_DATABASE_URL');
 
 const ids = {
   patient: '70000000-0000-4000-8000-000000000001',
@@ -44,7 +44,7 @@ const jwtConfig = {
 type SignInResponseBody = { token: { accessToken: string } };
 type UserResponseBody = { roleType: RoleType };
 
-describeIntegration('MAB-40 authorization HTTP integration', () => {
+describe('MAB-40 authorization HTTP integration', () => {
   let app: INestApplication;
   let server: Server;
   let database: Database;

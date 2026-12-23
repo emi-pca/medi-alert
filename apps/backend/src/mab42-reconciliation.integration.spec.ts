@@ -5,9 +5,9 @@ import { Database, RoleType, UserStatus } from '@integrations/database';
 import { UsersRepository } from '@modules/users';
 import { CognitoIdentityConflictError } from '@modules/users/service/error/user.error';
 import { validateDisposableDatabaseTarget } from './integrations/database/reset-guard';
+import { requireIntegrationDatabaseUrl } from '../test/support/integration-environment';
 
-const integrationDatabaseUrl = process.env.MAB42_DATABASE_URL;
-const describeIntegration = integrationDatabaseUrl ? describe : describe.skip;
+const integrationDatabaseUrl = requireIntegrationDatabaseUrl('MAB42_DATABASE_URL');
 
 const ids = {
   first: '42000000-0000-4000-8000-000000000001',
@@ -18,7 +18,7 @@ const ids = {
   deleted: '42000000-0000-4000-8000-000000000006',
 };
 
-describeIntegration('MAB-42 PostgreSQL reconciliation integration', () => {
+describe('MAB-42 PostgreSQL reconciliation integration', () => {
   let database: Database;
   let repository: UsersRepository;
 

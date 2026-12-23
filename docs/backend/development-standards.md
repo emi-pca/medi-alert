@@ -95,7 +95,7 @@ These are findings from the current repository, not changes made by this task:
 | Prisma types are exposed through `@integrations/database`, but some services import directly from `@prisma/client`. | `src/integrations/database/index.ts`, `src/modules/patients/service/patient.service.ts` | New application code SHOULD use the integration boundary; migrate existing imports in a focused task. |
 | The TypeScript compiler is not fully strict because `noImplicitAny` is false. | `apps/backend/tsconfig.json` | New code MUST avoid implicit or explicit unsafe types; enabling stricter flags is separate work. |
 | `AppExceptionFilter` contains a `TODO: I10N`, and `UserExceptionFilter` logs with `console.log`. | `src/modules/app/filter/exception.filter.ts`, `src/modules/users/filter/exception.filter.ts` | Record as security/observability debt; do not alter behavior here. |
-| Only `src/modules/app/app.service.spec.ts` is currently present; no Backend e2e test configuration file was found. | `find apps/backend -name '*spec.ts' -o -name 'jest*.json'` | Coverage targets below are goals, not claims about current coverage. |
+| Backend tests use separate unit, integration, and E2E Jest configurations. | `apps/backend/test/jest.*.config.cjs`, `docs/backend/testing-infrastructure.md` | Keep suite boundaries explicit and fail when required integration configuration is missing. |
 | The Prisma mapping mixes singular, plural, and title-cased table names. | `src/integrations/database/prisma/schema.prisma` (`users`, `addresses`, `Vehicle`, etc.) | Preserve existing mappings and use the persistence rules for new schema work. |
 
 ## 3. Naming conventions
@@ -345,11 +345,12 @@ future versioned improvements; they do not authorize changing existing routes.
 
 ## 9. Automated testing standards
 
-The configured Jest root is `src`, tests match `*.spec.ts`, and the repository
-contains `src/modules/app/app.service.spec.ts` as the currently verified unit
-test. Supertest is installed and `test:e2e` is declared, but no e2e Jest config
-was found during this audit; this is a follow-up item, not a reason to change
-configuration here.
+Jest configuration is centralized under `apps/backend/test`. Unit, integration,
+and E2E suites have independent configurations, while the aggregate
+configuration is used by the default test and coverage commands. Supertest is
+used by the HTTP integration and E2E suites. PostgreSQL-dependent integration
+suites fail explicitly when their required disposable database URL is missing;
+they are not silently skipped.
 
 ### 9.1 Test types
 
@@ -454,8 +455,8 @@ The following items are intentionally not implemented by MAB-16:
 - Define a structured, redacted logging policy and remove ad hoc console
   logging from exception paths.
 - Complete i18n handling in `AppExceptionFilter`.
-- Add the missing e2e Jest configuration and expand tests toward the academic
-  coverage targets.
+- Expand the separated suites toward the academic coverage targets without
+  weakening assertions or excluding production code.
 - Review existing Prisma physical table mappings and document any required
   compatibility constraints before changing them.
 

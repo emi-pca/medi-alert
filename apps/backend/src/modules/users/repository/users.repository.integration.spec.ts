@@ -4,9 +4,9 @@ import { ConfigService } from '@nestjs/config';
 import { Database, RoleType, UserStatus } from '@integrations/database';
 import { UsersRepository } from './users.repository';
 import { CognitoIdentityConflictError } from '../service/error/user.error';
+import { requireIntegrationDatabaseUrl } from '../../../../test/support/integration-environment';
 
-const integrationDatabaseUrl = process.env.MAB30_DATABASE_URL;
-const describeIntegration = integrationDatabaseUrl ? describe : describe.skip;
+const integrationDatabaseUrl = requireIntegrationDatabaseUrl('MAB30_DATABASE_URL');
 
 const ids = {
   admin: '50000000-0000-4000-8000-000000000001',
@@ -14,7 +14,7 @@ const ids = {
   second: '50000000-0000-4000-8000-000000000003',
 };
 
-describeIntegration('UsersRepository Cognito identity integration', () => {
+describe('UsersRepository Cognito identity integration', () => {
   let database: Database;
   let repository: UsersRepository;
 

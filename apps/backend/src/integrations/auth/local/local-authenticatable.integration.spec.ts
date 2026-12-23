@@ -5,9 +5,9 @@ import { Database, RoleType, UserStatus } from '@integrations/database';
 import { DocumentAndPasswordCredential } from '../authenticatable';
 import { InvalidCredentialsError, RefreshTokenError } from '../error/authenticatable-error';
 import { LocalAuthenticatable, hashLocalPassword } from './local-authenticatable';
+import { requireIntegrationDatabaseUrl } from '../../../../test/support/integration-environment';
 
-const integrationDatabaseUrl = process.env.MAB44_DATABASE_URL;
-const describeIntegration = integrationDatabaseUrl ? describe : describe.skip;
+const integrationDatabaseUrl = requireIntegrationDatabaseUrl('MAB44_DATABASE_URL');
 
 const ids = {
   patient: '60000000-0000-4000-8000-000000000001',
@@ -23,7 +23,7 @@ const config = new ConfigService({
   JWT_REFRESH_TTL_SECONDS: 3600,
 });
 
-describeIntegration('Local authentication PostgreSQL integration', () => {
+describe('Local authentication PostgreSQL integration', () => {
   let database: Database;
   let authentication: LocalAuthenticatable;
 
