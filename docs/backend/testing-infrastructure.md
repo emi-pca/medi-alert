@@ -115,7 +115,7 @@ The automated gate evaluates the following critical areas independently:
 - `src/modules/users/**`
 
 The current measured result is 74.37% statements, 68.63% branches, and 58.28%
-functions across 24 suites and 204 tests. The 200 existing tests remain intact;
+functions across 24 suites and 206 tests. The 200 existing tests remain intact;
 the additional tests are focused runner regressions. Backend testing infrastructure does not
 lower these objectives or exclude source files to improve the metric. Coverage is
 intended to increase progressively as future domain coverage work is added.
@@ -140,10 +140,10 @@ Validated with Node `v22.22.0`:
 
 | Command               | Result                                                                        |
 | --------------------- | ----------------------------------------------------------------------------- |
-| `test:unit`           | Passed: 17 suites, 149 tests                                                  |
+| `test:unit`           | Passed: 17 suites, 151 tests                                                  |
 | `test:e2e`            | Passed: 1 suite, 15 tests                                                     |
 | `test:integration`    | Passed: 6 suites, 40 tests against disposable PostgreSQL                      |
-| Aggregate `test`      | Passed: 24 suites, 204 tests; 149 unit + 40 integration + 15 E2E              |
+| Aggregate `test`      | Passed: 24 suites, 206 tests; 151 unit + 40 integration + 15 E2E              |
 | `test:coverage`       | Passed test execution; 74.37% statements, 68.63% branches, 58.28% functions   |
 | `test:coverage:check` | Failed correctly: global 74.37%; critical areas 74.83%, 81.27%, and 86.17%    |
 | Empty-suite check     | Passed validation: Jest exits with code 1 when no tests match                 |

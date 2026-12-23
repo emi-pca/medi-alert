@@ -214,8 +214,10 @@ export async function acquireRunnerLock(lockFilePath = lockPath): Promise<LockHa
     await handle.writeFile(`${process.pid}:${ownerToken}\n`);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'EEXIST' && (await staleLock(lockFilePath))) {
-      await fs.rm(lockFilePath, { force: true });
-      return acquireRunnerLock(lockFilePath);
+      throw new Error(
+        'A stale isolated PostgreSQL lock was found. Automatic recovery is disabled; verify the ' +
+          'recorded PID is stopped, then remove the lock file manually before retrying.',
+      );
     }
     throw new Error(`Another isolated PostgreSQL operation is already using ${databaseName}.`);
   }
@@ -252,6 +254,12 @@ async function createDatabase(client: Client, name: string): Promise<void> {
 }
 
 async function ensureDatabase(configuration: RunnerConfiguration): Promise<boolean> {
+  const existingState = await readStateOptional();
+  if (existingState) {
+    if (!stateMatchesTarget(existingState, configuration)) {
+      throw new Error('Database ownership state does not identify the effective target.');
+    }
+  }
   const client = await connect(configuration.adminDatabaseUrl);
   try {
     const record = await inspectDatabase(client, configuration.databaseName);
@@ -262,13 +270,19 @@ async function ensureDatabase(configuration: RunnerConfiguration): Promise<boole
             'ownership.',
         );
       }
-      const state = await readState();
+      const state = existingState ?? (await readState());
       if (!stateMatchesTarget(state, configuration)) {
         throw new Error('Database marker and ownership state do not identify the same target.');
       }
       return false;
     }
 
+    if (existingState) {
+      throw new Error(
+        'Ownership state exists while the target database is absent; refusing to create a new ' +
+          'resource until the state is reconciled manually.',
+      );
+    }
     await createDatabase(client, configuration.databaseName);
     return true;
   } finally {
@@ -346,16 +360,22 @@ async function saveState(configuration: RunnerConfiguration): Promise<void> {
   await fs.writeFile(statePath, JSON.stringify(state), { encoding: 'utf8', mode: 0o600 });
 }
 
-async function readState(): Promise<RunnerState> {
+async function readState(stateFilePath = statePath): Promise<RunnerState> {
   try {
-    return JSON.parse(await fs.readFile(statePath, 'utf8')) as RunnerState;
+    return JSON.parse(await fs.readFile(stateFilePath, 'utf8')) as RunnerState;
   } catch {
     throw new Error('No isolated PostgreSQL database owned by this runner was found.');
   }
 }
 
-async function removeState(): Promise<void> {
-  await fs.rm(statePath, { force: true });
+export async function removeStateIfMatches(
+  configuration: Pick<RunnerConfiguration, 'databaseName' | 'hostname' | 'port'>,
+  stateFilePath = statePath,
+): Promise<void> {
+  const state = await readStateOptional(stateFilePath);
+  if (state && stateMatchesTarget(state, configuration)) {
+    await fs.rm(stateFilePath, { force: true });
+  }
 }
 
 async function runCommand(
@@ -406,7 +426,7 @@ async function prepareDatabase(configuration: RunnerConfiguration): Promise<bool
         () => Promise.reject(asError(error)),
         async () => {
           await dropDatabase(configuration, expectedState);
-          await removeState();
+          await removeStateIfMatches(configuration);
         },
       );
     }
@@ -423,12 +443,14 @@ function stateForConfiguration(configuration: RunnerConfiguration): RunnerState 
   };
 }
 
-async function readStateOptional(): Promise<RunnerState | undefined> {
+async function readStateOptional(stateFilePath = statePath): Promise<RunnerState | undefined> {
   try {
-    return await readState();
-  } catch {
-    return undefined;
+    await fs.access(stateFilePath);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw error;
   }
+  return readState(stateFilePath);
 }
 
 export async function prepare(): Promise<void> {
@@ -450,7 +472,7 @@ export async function cleanup(): Promise<void> {
       throw new Error('The isolated PostgreSQL state does not match the effective database URL.');
     }
     await dropDatabase(configuration, state);
-    await removeState();
+    await removeStateIfMatches(configuration);
   } finally {
     await lock.release();
   }
@@ -470,7 +492,7 @@ async function runTests(script: 'test:integration' | 'test:coverage'): Promise<v
         if (created) {
           const state = await readState();
           await dropDatabase(configuration, state);
-          await removeState();
+          await removeStateIfMatches(configuration);
         }
       },
     );

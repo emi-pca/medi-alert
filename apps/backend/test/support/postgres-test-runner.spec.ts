@@ -5,6 +5,7 @@ import {
   migrationHistoryMatches,
   resolveRunnerConfiguration,
   releaseRunnerLock,
+  removeStateIfMatches,
   stateMatchesTarget,
   withCleanup,
 } from './postgres-test-runner';
@@ -89,14 +90,28 @@ describe('isolated PostgreSQL runner', () => {
     expect(migrationHistoryMatches(['001', '002'], ['001', '003'])).toBe(false);
   });
 
-  it('recovers a stale lock left by an interrupted process', async () => {
+  it('rejects a stale lock and preserves it for manual recovery', async () => {
     const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'medi-alert-lock-test-'));
     const lockPath = path.join(directory, 'runner.lock');
     await fs.writeFile(lockPath, '999999999:stale\n');
-    const lock = await acquireRunnerLock(lockPath);
 
-    await lock.release();
-    await expect(fs.stat(lockPath)).rejects.toMatchObject({ code: 'ENOENT' });
+    await expect(acquireRunnerLock(lockPath)).rejects.toThrow('Automatic recovery is disabled');
+    await expect(fs.stat(lockPath)).resolves.toBeDefined();
+    await fs.rm(directory, { recursive: true, force: true });
+  });
+
+  it('rejects concurrent stale-lock recovery attempts without removing the lock', async () => {
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'medi-alert-lock-test-'));
+    const lockPath = path.join(directory, 'runner.lock');
+    await fs.writeFile(lockPath, '999999999:stale\n');
+
+    const results = await Promise.allSettled([
+      acquireRunnerLock(lockPath),
+      acquireRunnerLock(lockPath),
+    ]);
+
+    expect(results.every((result) => result.status === 'rejected')).toBe(true);
+    await expect(fs.stat(lockPath)).resolves.toBeDefined();
     await fs.rm(directory, { recursive: true, force: true });
   });
 
@@ -118,6 +133,26 @@ describe('isolated PostgreSQL runner', () => {
     await expect(fs.stat(lockPath)).resolves.toBeDefined();
     await lock.release();
     await expect(fs.stat(lockPath)).rejects.toMatchObject({ code: 'ENOENT' });
+    await fs.rm(directory, { recursive: true, force: true });
+  });
+
+  it('preserves ownership state belonging to another target', async () => {
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'medi-alert-state-test-'));
+    const statePath = path.join(directory, 'runner-state.json');
+    const foreignState = {
+      databaseName: 'other_database',
+      hostname: '127.0.0.1',
+      port: '55433',
+      createdByRunner: true,
+    };
+    await fs.writeFile(statePath, JSON.stringify(foreignState));
+
+    await removeStateIfMatches(
+      { databaseName: 'medi_alert_test', hostname: '127.0.0.1', port: '55432' },
+      statePath,
+    );
+
+    await expect(fs.readFile(statePath, 'utf8')).resolves.toBe(JSON.stringify(foreignState));
     await fs.rm(directory, { recursive: true, force: true });
   });
 

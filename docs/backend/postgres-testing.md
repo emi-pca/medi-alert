@@ -60,8 +60,9 @@ alone.
 The runner uses a process lock to reject concurrent operations against the same
 database. The lock records the owner PID and an owner token; only the matching
 owner token can release it. A lock left by a process that no
-longer exists is removed safely before retrying, while a live owner continues
-to block the operation. A database created by the runner receives a PostgreSQL database
+longer exists is rejected for manual recovery, while a live owner continues
+to block the operation. Stale locks are rejected rather than removed automatically because
+plain file operations cannot provide the required compare-and-remove atomicity. A database created by the runner receives a PostgreSQL database
 comment marker and a local ownership state file containing only the database
 name, validated host, port, and ownership flag. Cleanup and reuse require both
 the marker and matching state. A pre-existing database without either marker is
@@ -69,6 +70,11 @@ rejected and is never modified or removed.
 
 Lock regression tests use independent temporary directories and never touch the
 runner's production lock path.
+
+For manual stale-lock recovery, confirm that the PID recorded in the lock is no
+longer running, remove only that runner lock file, and retry. Never remove a
+lock while its recorded process is alive; do not remove ownership state as part
+of lock recovery.
 
 If `prepare` is run as a standalone command, call `cleanup` after the tests.
 The integration and coverage commands manage their own lifecycle. Resources
@@ -113,11 +119,11 @@ Validated with Node `v22.22.0` and PostgreSQL `16.16`:
 
 | Check                                                | Result                                                             |
 | ---------------------------------------------------- | ------------------------------------------------------------------ |
-| Unit suite                                           | 17 suites, 149 tests passed                                        |
+| Unit suite                                           | 17 suites, 151 tests passed                                        |
 | E2E suite                                            | 1 suite, 15 tests passed                                           |
 | Isolated integration cycle 1                         | 6 suites, 40 tests passed; 5 migrations applied; cleanup verified  |
 | Isolated integration cycle 2                         | 6 suites, 40 tests passed; 5 migrations applied; cleanup verified  |
-| Isolated coverage cycle                              | 24 suites, 204 tests passed; cleanup verified                      |
+| Isolated coverage cycle                              | 24 suites, 206 tests passed; cleanup verified                      |
 | Coverage                                             | 74.37% statements, 68.63% branches, 58.28% functions               |
 | Coverage threshold validator                         | Failed correctly below the 80% global and 90% critical targets     |
 | Typecheck, build, Prisma validate/generate, Prettier | Passed                                                             |
