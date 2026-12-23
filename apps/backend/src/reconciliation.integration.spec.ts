@@ -7,7 +7,7 @@ import { CognitoIdentityConflictError } from '@modules/users/service/error/user.
 import { validateDisposableDatabaseTarget } from './integrations/database/reset-guard';
 import { requireIntegrationDatabaseUrl } from '../test/support/integration-environment';
 
-const integrationDatabaseUrl = requireIntegrationDatabaseUrl('MAB42_DATABASE_URL');
+const integrationDatabaseUrl = requireIntegrationDatabaseUrl('INTEGRATION_DATABASE_URL');
 
 const ids = {
   first: '42000000-0000-4000-8000-000000000001',
@@ -18,7 +18,7 @@ const ids = {
   deleted: '42000000-0000-4000-8000-000000000006',
 };
 
-describe('MAB-42 PostgreSQL reconciliation integration', () => {
+describe('reconciliation PostgreSQL integration', () => {
   let database: Database;
   let repository: UsersRepository;
 
@@ -27,8 +27,8 @@ describe('MAB-42 PostgreSQL reconciliation integration', () => {
     validateDisposableDatabaseTarget({
       environment: process.env.NODE_ENV,
       databaseUrl: integrationDatabaseUrl,
-      confirmation: process.env.MAB42_DATABASE_CONFIRMATION,
-      confirmationName: 'MAB42_DATABASE_CONFIRMATION',
+      confirmation: process.env.INTEGRATION_DATABASE_CONFIRMATION,
+      confirmationName: 'INTEGRATION_DATABASE_CONFIRMATION',
     });
 
     database = new Database(new ConfigService({ DATABASE_URL: integrationDatabaseUrl }));
@@ -47,8 +47,8 @@ describe('MAB-42 PostgreSQL reconciliation integration', () => {
       data: [
         {
           id: ids.first,
-          email: 'mab42-first@local.test',
-          firstName: 'MAB42',
+          email: 'reconciliation-first@local.test',
+          firstName: 'Reconciliation',
           lastName: 'First',
           phone: '+57000004201',
           status: UserStatus.PENDING_PROVIDER_REGISTRATION,
@@ -57,8 +57,8 @@ describe('MAB-42 PostgreSQL reconciliation integration', () => {
         },
         {
           id: ids.second,
-          email: 'mab42-second@local.test',
-          firstName: 'MAB42',
+          email: 'reconciliation-second@local.test',
+          firstName: 'Reconciliation',
           lastName: 'Second',
           phone: '+57000004202',
           status: UserStatus.PENDING_PROVIDER_REGISTRATION,
@@ -67,8 +67,8 @@ describe('MAB-42 PostgreSQL reconciliation integration', () => {
         },
         {
           id: ids.linkFirst,
-          email: 'mab42-linkfirst@local.test',
-          firstName: 'MAB42',
+          email: 'reconciliation-linkfirst@local.test',
+          firstName: 'Reconciliation',
           lastName: 'LinkFirst',
           phone: '+57000004203',
           status: UserStatus.PENDING_PROVIDER_REGISTRATION,
@@ -77,8 +77,8 @@ describe('MAB-42 PostgreSQL reconciliation integration', () => {
         },
         {
           id: ids.linkSecond,
-          email: 'mab42-linksecond@local.test',
-          firstName: 'MAB42',
+          email: 'reconciliation-linksecond@local.test',
+          firstName: 'Reconciliation',
           lastName: 'LinkSecond',
           phone: '+57000004204',
           status: UserStatus.PENDING_PROVIDER_REGISTRATION,
@@ -87,8 +87,8 @@ describe('MAB-42 PostgreSQL reconciliation integration', () => {
         },
         {
           id: ids.inactive,
-          email: 'mab42-inactive@local.test',
-          firstName: 'MAB42',
+          email: 'reconciliation-inactive@local.test',
+          firstName: 'Reconciliation',
           lastName: 'Inactive',
           phone: '+57000004205',
           status: UserStatus.INACTIVE,
@@ -96,8 +96,8 @@ describe('MAB-42 PostgreSQL reconciliation integration', () => {
         },
         {
           id: ids.deleted,
-          email: 'mab42-deleted@local.test',
-          firstName: 'MAB42',
+          email: 'reconciliation-deleted@local.test',
+          firstName: 'Reconciliation',
           lastName: 'Deleted',
           phone: '+57000004206',
           status: UserStatus.PENDING_CONFIRMATION,
@@ -117,7 +117,7 @@ describe('MAB-42 PostgreSQL reconciliation integration', () => {
   it('allows one concurrent provisioning transition and preserves the final state', async () => {
     await database.user.update({
       where: { id: ids.first },
-      data: { cognitoSubject: 'mab42-first-subject' },
+      data: { cognitoSubject: 'reconciliation-first-subject' },
     });
     const results = await Promise.all([
       repository.transitionProvisioningStatus(
@@ -125,14 +125,14 @@ describe('MAB-42 PostgreSQL reconciliation integration', () => {
         UserStatus.PENDING_PROVIDER_REGISTRATION,
         UserStatus.PENDING_CONFIRMATION,
         RoleType.PATIENT,
-        'mab42-first-subject',
+        'reconciliation-first-subject',
       ),
       repository.transitionProvisioningStatus(
         ids.first,
         UserStatus.PENDING_PROVIDER_REGISTRATION,
         UserStatus.PENDING_CONFIRMATION,
         RoleType.PATIENT,
-        'mab42-first-subject',
+        'reconciliation-first-subject',
       ),
     ]);
 
@@ -146,13 +146,13 @@ describe('MAB-42 PostgreSQL reconciliation integration', () => {
     const results = await Promise.allSettled([
       repository.linkVerifiedCognitoSubject({
         userId: ids.linkFirst,
-        cognitoSubject: 'mab42-concurrent-subject',
-        registrationEmail: 'mab42-linkfirst@local.test',
+        cognitoSubject: 'reconciliation-concurrent-subject',
+        registrationEmail: 'reconciliation-linkfirst@local.test',
       }),
       repository.linkVerifiedCognitoSubject({
         userId: ids.linkSecond,
-        cognitoSubject: 'mab42-concurrent-subject',
-        registrationEmail: 'mab42-linksecond@local.test',
+        cognitoSubject: 'reconciliation-concurrent-subject',
+        registrationEmail: 'reconciliation-linksecond@local.test',
       }),
     ]);
 
@@ -165,30 +165,30 @@ describe('MAB-42 PostgreSQL reconciliation integration', () => {
 
   it('keeps repeated subject linking idempotent', async () => {
     const owner = await database.user.findFirst({
-      where: { cognitoSubject: 'mab42-concurrent-subject' },
+      where: { cognitoSubject: 'reconciliation-concurrent-subject' },
     });
     if (!owner) throw new Error('Expected one concurrent identity owner.');
 
     await expect(
       repository.linkVerifiedCognitoSubject({
         userId: owner.id,
-        cognitoSubject: 'mab42-concurrent-subject',
+        cognitoSubject: 'reconciliation-concurrent-subject',
         registrationEmail: owner.email,
       }),
-    ).resolves.toMatchObject({ id: owner.id, cognitoSubject: 'mab42-concurrent-subject' });
+    ).resolves.toMatchObject({ id: owner.id, cognitoSubject: 'reconciliation-concurrent-subject' });
   });
 
   it('allows one concurrent confirmation transition and activates only once', async () => {
     await database.user.update({
       where: { id: ids.second },
-      data: { cognitoSubject: 'mab42-second-subject' },
+      data: { cognitoSubject: 'reconciliation-second-subject' },
     });
     await repository.transitionProvisioningStatus(
       ids.second,
       UserStatus.PENDING_PROVIDER_REGISTRATION,
       UserStatus.PENDING_CONFIRMATION,
       RoleType.PATIENT,
-      'mab42-second-subject',
+      'reconciliation-second-subject',
     );
 
     const results = await Promise.all([
@@ -197,14 +197,14 @@ describe('MAB-42 PostgreSQL reconciliation integration', () => {
         UserStatus.PENDING_CONFIRMATION,
         UserStatus.ACTIVE,
         RoleType.PATIENT,
-        'mab42-second-subject',
+        'reconciliation-second-subject',
       ),
       repository.transitionProvisioningStatus(
         ids.second,
         UserStatus.PENDING_CONFIRMATION,
         UserStatus.ACTIVE,
         RoleType.PATIENT,
-        'mab42-second-subject',
+        'reconciliation-second-subject',
       ),
     ]);
 

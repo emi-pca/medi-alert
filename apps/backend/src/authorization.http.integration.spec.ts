@@ -18,7 +18,7 @@ import { requireIntegrationDatabaseUrl } from '../test/support/integration-envir
 
 const loadModule = createRequire(__filename);
 
-const integrationDatabaseUrl = requireIntegrationDatabaseUrl('MAB40_DATABASE_URL');
+const integrationDatabaseUrl = requireIntegrationDatabaseUrl('INTEGRATION_DATABASE_URL');
 
 const ids = {
   patient: '70000000-0000-4000-8000-000000000001',
@@ -33,10 +33,10 @@ const passwords = {
 };
 
 const jwtConfig = {
-  JWT_ACCESS_SECRET: 'mab40-access-secret-for-tests',
-  JWT_ID_SECRET: 'mab40-id-secret-for-tests',
-  JWT_ISSUER: 'medi-alert-mab40-test',
-  JWT_AUDIENCE: 'medi-alert-mab40-mobile',
+  JWT_ACCESS_SECRET: 'authorization-access-secret-for-tests',
+  JWT_ID_SECRET: 'authorization-id-secret-for-tests',
+  JWT_ISSUER: 'medi-alert-authorization-test',
+  JWT_AUDIENCE: 'medi-alert-authorization-mobile',
   JWT_ACCESS_TTL_SECONDS: 900,
   JWT_REFRESH_TTL_SECONDS: 3600,
 };
@@ -44,7 +44,7 @@ const jwtConfig = {
 type SignInResponseBody = { token: { accessToken: string } };
 type UserResponseBody = { roleType: RoleType };
 
-describe('MAB-40 authorization HTTP integration', () => {
+describe('authorization HTTP integration', () => {
   let app: INestApplication;
   let server: Server;
   let database: Database;
@@ -62,8 +62,8 @@ describe('MAB-40 authorization HTTP integration', () => {
     validateDisposableDatabaseTarget({
       environment: process.env.NODE_ENV,
       databaseUrl: integrationDatabaseUrl,
-      confirmation: process.env.MAB40_DATABASE_CONFIRMATION,
-      confirmationName: 'MAB40_DATABASE_CONFIRMATION',
+      confirmation: process.env.INTEGRATION_DATABASE_CONFIRMATION,
+      confirmationName: 'INTEGRATION_DATABASE_CONFIRMATION',
     });
 
     const { AppModule } = loadModule(
@@ -94,8 +94,8 @@ describe('MAB-40 authorization HTTP integration', () => {
       data: [
         {
           id: ids.patient,
-          email: 'mab40-patient@local.test',
-          firstName: 'MAB40',
+          email: 'authorization-patient@local.test',
+          firstName: 'INTEGRATION',
           lastName: 'Patient',
           phone: '+57000007001',
           documentType: 'CC',
@@ -106,8 +106,8 @@ describe('MAB-40 authorization HTTP integration', () => {
         },
         {
           id: ids.paramedic,
-          email: 'mab40-paramedic@local.test',
-          firstName: 'MAB40',
+          email: 'authorization-paramedic@local.test',
+          firstName: 'INTEGRATION',
           lastName: 'Paramedic',
           phone: '+57000007002',
           documentType: 'CC',
@@ -118,8 +118,8 @@ describe('MAB-40 authorization HTTP integration', () => {
         },
         {
           id: ids.admin,
-          email: 'mab40-admin@local.test',
-          firstName: 'MAB40',
+          email: 'authorization-admin@local.test',
+          firstName: 'INTEGRATION',
           lastName: 'Admin',
           phone: '+57000007003',
           documentType: 'CC',

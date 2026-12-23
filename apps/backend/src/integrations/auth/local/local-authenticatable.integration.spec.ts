@@ -7,7 +7,7 @@ import { InvalidCredentialsError, RefreshTokenError } from '../error/authenticat
 import { LocalAuthenticatable, hashLocalPassword } from './local-authenticatable';
 import { requireIntegrationDatabaseUrl } from '../../../../test/support/integration-environment';
 
-const integrationDatabaseUrl = requireIntegrationDatabaseUrl('MAB44_DATABASE_URL');
+const integrationDatabaseUrl = requireIntegrationDatabaseUrl('INTEGRATION_DATABASE_URL');
 
 const ids = {
   patient: '60000000-0000-4000-8000-000000000001',
@@ -15,8 +15,8 @@ const ids = {
 };
 
 const config = new ConfigService({
-  JWT_ACCESS_SECRET: 'mab44-access-secret-for-tests',
-  JWT_ID_SECRET: 'mab44-id-secret-for-tests',
+  JWT_ACCESS_SECRET: 'local-auth-access-secret-for-tests',
+  JWT_ID_SECRET: 'local-auth-id-secret-for-tests',
   JWT_ISSUER: 'medi-alert-test',
   JWT_AUDIENCE: 'medi-alert-test-mobile',
   JWT_ACCESS_TTL_SECONDS: 900,
@@ -48,8 +48,8 @@ describe('Local authentication PostgreSQL integration', () => {
     await database.user.create({
       data: {
         id: ids.patient,
-        email: 'mab44-patient@local.test',
-        firstName: 'MAB44',
+        email: 'local-patient@local.test',
+        firstName: 'LOCAL_AUTHENTICATION',
         lastName: 'Patient',
         phone: '+57000006001',
         documentType: 'CC',
@@ -62,8 +62,8 @@ describe('Local authentication PostgreSQL integration', () => {
     await database.user.create({
       data: {
         id: ids.paramedic,
-        email: 'mab44-paramedic@local.test',
-        firstName: 'MAB44',
+        email: 'local-paramedic@local.test',
+        firstName: 'LOCAL_AUTHENTICATION',
         lastName: 'Paramedic',
         phone: '+57000006002',
         documentType: 'CC',

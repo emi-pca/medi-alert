@@ -7,7 +7,8 @@ export function requireIntegrationDatabaseUrl(variableName: string): string {
 
   if (!databaseUrl) {
     throw new Error(
-      `[MAB-52] ${variableName} is required to run this PostgreSQL integration suite. ` +
+      `[integration-testing] ${variableName} is required to run this PostgreSQL ` +
+        'integration suite. ' +
         'The suite was selected but its database configuration is missing.',
     );
   }

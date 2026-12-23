@@ -2,13 +2,13 @@
 
 ## Scope
 
-This document defines the Backend test suites introduced for MAB-52. It covers
+This document defines the Backend test suites introduced for Backend testing infrastructure. It covers
 Jest configuration, NestJS and Supertest harnesses, test selection, integration
 environment requirements, coverage policy, and the commands used to validate the
 API.
 
 Mobile code, AWS resources, Prisma migrations, business logic, API contracts,
-and the PostgreSQL infrastructure owned by MAB-53 are outside this scope.
+and the PostgreSQL infrastructure owned by separate database infrastructure work are outside this scope.
 
 ## Test suites
 
@@ -43,19 +43,19 @@ suite fails explicitly.
 
 ## Integration database configuration
 
-PostgreSQL infrastructure is not provisioned by MAB-52. The existing suites
+PostgreSQL infrastructure is not provisioned by Backend testing infrastructure. The existing suites
 continue to use their ticket-owned disposable database variables:
 
-| Suite                          | Required variable                                           |
-| ------------------------------ | ----------------------------------------------------------- |
-| Local authentication           | `MAB44_DATABASE_URL`                                        |
-| Repository identity linking    | `MAB30_DATABASE_URL`                                        |
-| Authorization HTTP integration | `MAB40_DATABASE_URL` and its existing confirmation variable |
-| Reconciliation                 | `MAB42_DATABASE_URL` and its existing confirmation variable |
+| Suite                          | Required variable                                                  |
+| ------------------------------ | ------------------------------------------------------------------ |
+| Local authentication           | `INTEGRATION_DATABASE_URL`                                         |
+| Repository identity linking    | `INTEGRATION_DATABASE_URL`                                         |
+| Authorization HTTP integration | `INTEGRATION_DATABASE_URL` and `INTEGRATION_DATABASE_CONFIRMATION` |
+| Reconciliation                 | `INTEGRATION_DATABASE_URL` and `INTEGRATION_DATABASE_CONFIRMATION` |
 
 When an integration suite is selected without its database URL, it fails during
 suite loading with an explicit configuration error. It is not silently skipped.
-The existing MAB-28 disposable-database validation remains responsible for
+The existing disposable-database disposable-database validation remains responsible for
 rejecting unsafe reset targets.
 
 ## Reusable HTTP harness
@@ -108,10 +108,10 @@ The automated gate evaluates the following critical areas independently:
 - `src/modules/authentication/**`
 - `src/modules/users/**`
 
-The current measured result is 74.37% statements, 68.32% branches, and 58.28%
-functions across 21 suites and 178 tests. MAB-52 does not lower these objectives
+The current measured result is 74.31% statements, 68.11% branches, and 58.28%
+functions across 21 suites and 178 tests. Backend testing infrastructure does not lower these objectives
 or exclude source files to improve the metric. Coverage is intended to be
-ratcheted upward progressively as MAB-54 and MAB-55 add domain coverage.
+ratcheted upward progressively as future domain coverage work add domain coverage.
 
 ## Acceptance evidence
 
@@ -127,7 +127,7 @@ The implementation is complete when the following are true:
 6. Coverage reports are generated without artificial exclusions.
 7. The Node engine defined by the repository is used for validation.
 
-## MAB-52 validation snapshot
+## Backend testing infrastructure validation snapshot
 
 Validated with Node `v22.22.0`:
 
@@ -137,8 +137,8 @@ Validated with Node `v22.22.0`:
 | `test:e2e`            | Passed: 1 suite, 15 tests                                                     |
 | `test:integration`    | Passed: 6 suites, 40 tests against disposable PostgreSQL                      |
 | Aggregate `test`      | Passed: 21 suites, 178 tests; 123 unit + 40 integration + 15 E2E              |
-| `test:coverage`       | Passed test execution; 74.37% statements, 68.32% branches, 58.28% functions   |
-| `test:coverage:check` | Failed correctly: global 74.37%; critical areas 74.83%, 81.27%, and 86.17%    |
+| `test:coverage`       | Passed test execution; 74.31% statements, 68.11% branches, 58.28% functions   |
+| `test:coverage:check` | Failed correctly: global 74.31%; critical areas 74.83%, 81.27%, and 85.85%    |
 | Empty-suite check     | Passed validation: Jest exits with code 1 when no tests match                 |
 | Missing-config check  | Passed validation: Jest exits with code 1 when the requested config is absent |
 | Typecheck             | Passed                                                                        |
@@ -148,8 +148,8 @@ Validated with Node `v22.22.0`:
 | Prisma generate       | Passed                                                                        |
 
 The PostgreSQL suites were executed using a temporary loopback PostgreSQL
-cluster and the MAB-28 allowlist (`NODE_ENV=test`, `medi_alert_test`, and
+cluster and the disposable-database allowlist (`NODE_ENV=test`, `medi_alert_test`, and
 explicit `*_DATABASE_CONFIRMATION=YES`). All five existing migrations were
 applied with `prisma migrate deploy`; no migration was created or changed.
-Provisioning shared PostgreSQL infrastructure remains outside MAB-52 and belongs
-to MAB-53.
+Provisioning shared PostgreSQL infrastructure remains outside Backend testing infrastructure and belongs
+to separate database infrastructure work.
