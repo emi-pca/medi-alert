@@ -24,6 +24,11 @@ current file patterns; they are not duplicated.
 The aggregate configuration is `test/jest.all.config.cjs`. It is used by the
 default `test` and coverage commands and includes every suite.
 
+The isolated PostgreSQL lifecycle is documented in
+`docs/backend/postgres-testing.md`. The lifecycle commands prepare, execute,
+and clean up a runner-owned `medi_alert_test` database without requiring AWS or
+Cognito configuration.
+
 ## Commands
 
 Run commands from the repository root or from `apps/backend` through npm
@@ -36,6 +41,8 @@ npm run test:e2e --workspace apps/backend
 npm run test:coverage --workspace apps/backend
 npm run test:coverage:check --workspace apps/backend
 npm test --workspace apps/backend
+npm run test:integration:postgres --workspace apps/backend
+npm run test:coverage:postgres --workspace apps/backend
 ```
 
 No required command uses `--passWithNoTests`. A missing configuration or empty
@@ -107,8 +114,9 @@ The automated gate evaluates the following critical areas independently:
 - `src/modules/authentication/**`
 - `src/modules/users/**`
 
-The current measured result is 74.37% statements, 68.32% branches, and 58.28%
-functions across 23 suites and 188 tests. Backend testing infrastructure does not
+The current measured result is 74.37% statements, 68.63% branches, and 58.28%
+functions across 24 suites and 206 tests. The 204 existing tests remain intact;
+the additional tests are focused runner regressions. Backend testing infrastructure does not
 lower these objectives or exclude source files to improve the metric. Coverage is
 intended to increase progressively as future domain coverage work is added.
 
@@ -120,8 +128,8 @@ The implementation is complete when the following are true:
    intended tests.
 2. Missing integration configuration fails explicitly.
 3. The E2E suite executes a real NestJS HTTP application through Supertest.
-4. All 178 existing tests remain present and discoverable across the separated
-   suites; the infrastructure also includes 10 focused regression tests.
+4. All 204 existing tests remain present and discoverable across the separated
+   suites; the infrastructure also includes focused runner regression tests.
 5. Jest aliases match TypeScript aliases.
 6. Coverage reports are generated without artificial exclusions.
 7. The Node engine defined by the repository is used for validation.
@@ -132,11 +140,11 @@ Validated with Node `v22.22.0`:
 
 | Command               | Result                                                                        |
 | --------------------- | ----------------------------------------------------------------------------- |
-| `test:unit`           | Passed: 16 suites, 133 tests                                                  |
+| `test:unit`           | Passed: 17 suites, 151 tests                                                  |
 | `test:e2e`            | Passed: 1 suite, 15 tests                                                     |
 | `test:integration`    | Passed: 6 suites, 40 tests against disposable PostgreSQL                      |
-| Aggregate `test`      | Passed: 23 suites, 188 tests; 133 unit + 40 integration + 15 E2E              |
-| `test:coverage`       | Passed test execution; 74.37% statements, 68.32% branches, 58.28% functions   |
+| Aggregate `test`      | Passed: 24 suites, 206 tests; 151 unit + 40 integration + 15 E2E              |
+| `test:coverage`       | Passed test execution; 74.37% statements, 68.63% branches, 58.28% functions   |
 | `test:coverage:check` | Failed correctly: global 74.37%; critical areas 74.83%, 81.27%, and 86.17%    |
 | Empty-suite check     | Passed validation: Jest exits with code 1 when no tests match                 |
 | Missing-config check  | Passed validation: Jest exits with code 1 when the requested config is absent |
