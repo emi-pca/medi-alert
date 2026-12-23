@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import type { FileHandle } from 'node:fs/promises';
 import os from 'node:os';
@@ -11,20 +12,21 @@ const lockPath = path.join(os.tmpdir(), 'medi-alert-postgres-test.lock');
 const statePath = path.join(os.tmpdir(), 'medi-alert-postgres-test-state.json');
 const databaseMarker = 'medi-alert-postgres-test-runner-v1';
 const databaseName = 'medi_alert_test';
-const requiredMigrationCount = 5;
 
 export type RunnerConfiguration = {
   databaseUrl: string;
   adminDatabaseUrl: string;
   databaseName: string;
+  hostname: string;
   port: string;
   patientPassword: string;
   paramedicPassword: string;
 };
 
 type RunnerState = {
-  databaseUrl: string;
   databaseName: string;
+  hostname: string;
+  port: string;
   createdByRunner: boolean;
 };
 
@@ -36,6 +38,8 @@ type DatabaseRecord = {
 type LockHandle = {
   release: () => Promise<void>;
 };
+
+type MigrationRow = { migration_name: string };
 
 function requiredEnvironment(environment: NodeJS.ProcessEnv, key: string): string {
   const value = environment[key]?.trim();
@@ -55,6 +59,13 @@ function adminUrl(databaseUrl: string): string {
   return parsed.toString();
 }
 
+function validateConnectionOverrides(databaseUrl: string): void {
+  const parsed = new URL(databaseUrl);
+  if (parsed.search || parsed.hash) {
+    throw new Error('The isolated PostgreSQL URL must not contain query parameters or fragments.');
+  }
+}
+
 function quoteIdentifier(identifier: string): string {
   return `"${identifier.replaceAll('"', '""')}"`;
 }
@@ -72,6 +83,7 @@ export function resolveRunnerConfiguration(
   }
 
   const databaseUrl = requiredEnvironment(environment, 'INTEGRATION_DATABASE_URL');
+  validateConnectionOverrides(databaseUrl);
   const target = validateDisposableDatabaseTarget({
     environment: environment.NODE_ENV,
     databaseUrl,
@@ -87,6 +99,7 @@ export function resolveRunnerConfiguration(
     databaseUrl,
     adminDatabaseUrl: adminUrl(databaseUrl),
     databaseName: target.databaseName,
+    hostname: target.hostname,
     port: target.port,
     patientPassword: requiredEnvironment(environment, 'DEMO_PATIENT_PASSWORD'),
     paramedicPassword: requiredEnvironment(environment, 'DEMO_PARAMEDIC_PASSWORD'),
@@ -112,6 +125,18 @@ export function childEnvironment(
 
 export function isRunnerDatabase(comment: string | null): boolean {
   return comment === databaseMarker;
+}
+
+export function stateMatchesTarget(
+  state: RunnerState,
+  configuration: Pick<RunnerConfiguration, 'databaseName' | 'hostname' | 'port'>,
+): boolean {
+  return (
+    state.createdByRunner &&
+    state.databaseName === configuration.databaseName &&
+    state.hostname === configuration.hostname &&
+    state.port === configuration.port
+  );
 }
 
 /** Runs cleanup while preserving a failure from the primary operation. */
@@ -159,9 +184,9 @@ function processIsAlive(pid: number): boolean {
   }
 }
 
-async function staleLock(): Promise<boolean> {
+async function staleLock(lockFilePath: string): Promise<boolean> {
   try {
-    const owner = Number((await fs.readFile(lockPath, 'utf8')).trim());
+    const owner = Number((await fs.readFile(lockFilePath, 'utf8')).trim().split(':')[0]);
     return Number.isInteger(owner) && owner > 0 && !processIsAlive(owner);
   } catch {
     return false;
@@ -170,15 +195,27 @@ async function staleLock(): Promise<boolean> {
 
 export const runnerLockPath = lockPath;
 
-export async function acquireRunnerLock(): Promise<LockHandle> {
-  let handle: FileHandle;
+export async function releaseRunnerLock(lockFilePath: string, ownerToken: string): Promise<void> {
+  let currentToken: string;
   try {
-    handle = await fs.open(lockPath, 'wx');
-    await handle.writeFile(`${process.pid}\n`);
+    currentToken = (await fs.readFile(lockFilePath, 'utf8')).trim().split(':')[1] ?? '';
+  } catch {
+    return;
+  }
+  if (currentToken !== ownerToken) return;
+  await fs.rm(lockFilePath, { force: true });
+}
+
+export async function acquireRunnerLock(lockFilePath = lockPath): Promise<LockHandle> {
+  let handle: FileHandle;
+  const ownerToken = randomUUID();
+  try {
+    handle = await fs.open(lockFilePath, 'wx');
+    await handle.writeFile(`${process.pid}:${ownerToken}\n`);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'EEXIST' && (await staleLock())) {
-      await fs.rm(lockPath, { force: true });
-      return acquireRunnerLock();
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST' && (await staleLock(lockFilePath))) {
+      await fs.rm(lockFilePath, { force: true });
+      return acquireRunnerLock(lockFilePath);
     }
     throw new Error(`Another isolated PostgreSQL operation is already using ${databaseName}.`);
   }
@@ -186,7 +223,7 @@ export async function acquireRunnerLock(): Promise<LockHandle> {
   return {
     release: async () => {
       await handle.close();
-      await fs.rm(lockPath, { force: true });
+      await releaseRunnerLock(lockFilePath, ownerToken);
     },
   };
 }
@@ -225,6 +262,10 @@ async function ensureDatabase(configuration: RunnerConfiguration): Promise<boole
             'ownership.',
         );
       }
+      const state = await readState();
+      if (!stateMatchesTarget(state, configuration)) {
+        throw new Error('Database marker and ownership state do not identify the same target.');
+      }
       return false;
     }
 
@@ -235,15 +276,37 @@ async function ensureDatabase(configuration: RunnerConfiguration): Promise<boole
   }
 }
 
+export function migrationHistoryMatches(expected: string[], applied: string[]): boolean {
+  return (
+    expected.length === applied.length && expected.every((name, index) => name === applied[index])
+  );
+}
+
+async function migrationNames(): Promise<string[]> {
+  const entries = await fs.readdir(
+    path.join(backendRoot, 'src/integrations/database/prisma/migrations'),
+    {
+      withFileTypes: true,
+    },
+  );
+  return entries
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+}
+
 async function assertMigrationHistory(configuration: RunnerConfiguration): Promise<void> {
+  const expected = await migrationNames();
   const client = await connect(configuration.databaseUrl);
   try {
-    const result = await client.query<{ count: string }>(
-      'SELECT count(*)::text AS count FROM "_prisma_migrations" WHERE finished_at IS NOT NULL',
+    const result = await client.query<MigrationRow>(
+      'SELECT migration_name FROM "_prisma_migrations" ' +
+        'WHERE finished_at IS NOT NULL ORDER BY migration_name',
     );
-    if (Number(result.rows[0]?.count) !== requiredMigrationCount) {
+    const applied = result.rows.map((row) => row.migration_name);
+    if (!migrationHistoryMatches(expected, applied)) {
       throw new Error(
-        `Expected ${requiredMigrationCount} completed migrations in the isolated database.`,
+        'Applied migration history does not match the versioned migration directories.',
       );
     }
   } finally {
@@ -251,7 +314,10 @@ async function assertMigrationHistory(configuration: RunnerConfiguration): Promi
   }
 }
 
-async function dropDatabase(configuration: RunnerConfiguration): Promise<void> {
+async function dropDatabase(configuration: RunnerConfiguration, state: RunnerState): Promise<void> {
+  if (!stateMatchesTarget(state, configuration)) {
+    throw new Error('Database ownership state does not match the effective target.');
+  }
   const client = await connect(configuration.adminDatabaseUrl);
   try {
     const record = await inspectDatabase(client, configuration.databaseName);
@@ -272,8 +338,9 @@ async function dropDatabase(configuration: RunnerConfiguration): Promise<void> {
 
 async function saveState(configuration: RunnerConfiguration): Promise<void> {
   const state: RunnerState = {
-    databaseUrl: configuration.databaseUrl,
     databaseName: configuration.databaseName,
+    hostname: configuration.hostname,
+    port: configuration.port,
     createdByRunner: true,
   };
   await fs.writeFile(statePath, JSON.stringify(state), { encoding: 'utf8', mode: 0o600 });
@@ -316,8 +383,18 @@ async function runCommand(
 
 async function prepareDatabase(configuration: RunnerConfiguration): Promise<boolean> {
   const created = await ensureDatabase(configuration);
-  if (created) await saveState(configuration);
+  const expectedState = stateForConfiguration(configuration);
   try {
+    const existingState = await readStateOptional();
+    if (existingState) {
+      if (!stateMatchesTarget(existingState, configuration)) {
+        throw new Error('Database ownership state does not match the effective target.');
+      }
+    } else if (created) {
+      await saveState(configuration);
+    } else {
+      throw new Error('Runner ownership state is missing for the existing database.');
+    }
     const environment = childEnvironment(configuration);
     await runCommand('npm', ['run', 'prisma:migrate:deploy'], environment);
     await assertMigrationHistory(configuration);
@@ -328,12 +405,29 @@ async function prepareDatabase(configuration: RunnerConfiguration): Promise<bool
       await withCleanup(
         () => Promise.reject(asError(error)),
         async () => {
-          await dropDatabase(configuration);
+          await dropDatabase(configuration, expectedState);
           await removeState();
         },
       );
     }
     throw error;
+  }
+}
+
+function stateForConfiguration(configuration: RunnerConfiguration): RunnerState {
+  return {
+    databaseName: configuration.databaseName,
+    hostname: configuration.hostname,
+    port: configuration.port,
+    createdByRunner: true,
+  };
+}
+
+async function readStateOptional(): Promise<RunnerState | undefined> {
+  try {
+    return await readState();
+  } catch {
+    return undefined;
   }
 }
 
@@ -352,14 +446,10 @@ export async function cleanup(): Promise<void> {
   try {
     const configuration = resolveRunnerConfiguration();
     const state = await readState();
-    if (
-      !state.createdByRunner ||
-      state.databaseName !== configuration.databaseName ||
-      state.databaseUrl !== configuration.databaseUrl
-    ) {
+    if (!stateMatchesTarget(state, configuration)) {
       throw new Error('The isolated PostgreSQL state does not match the effective database URL.');
     }
-    await dropDatabase(configuration);
+    await dropDatabase(configuration, state);
     await removeState();
   } finally {
     await lock.release();
@@ -378,7 +468,8 @@ async function runTests(script: 'test:integration' | 'test:coverage'): Promise<v
       },
       async () => {
         if (created) {
-          await dropDatabase(configuration);
+          const state = await readState();
+          await dropDatabase(configuration, state);
           await removeState();
         }
       },

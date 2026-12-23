@@ -2,11 +2,15 @@ import {
   acquireRunnerLock,
   childEnvironment,
   isRunnerDatabase,
+  migrationHistoryMatches,
   resolveRunnerConfiguration,
-  runnerLockPath,
+  releaseRunnerLock,
+  stateMatchesTarget,
   withCleanup,
 } from './postgres-test-runner';
 import { promises as fs } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 const validEnvironment = {
   NODE_ENV: 'test',
@@ -33,6 +37,10 @@ describe('isolated PostgreSQL runner', () => {
     ],
     ['missing confirmation', { INTEGRATION_DATABASE_CONFIRMATION: undefined }],
     ['missing patient password', { DEMO_PATIENT_PASSWORD: undefined }],
+    [
+      'connection parameters',
+      { INTEGRATION_DATABASE_URL: `${validEnvironment.INTEGRATION_DATABASE_URL}?host=db.example` },
+    ],
   ])('rejects %s before opening a connection', (_description, override) => {
     expect(() => resolveRunnerConfiguration({ ...validEnvironment, ...override })).toThrow();
   });
@@ -66,19 +74,51 @@ describe('isolated PostgreSQL runner', () => {
     expect(isRunnerDatabase('other')).toBe(false);
   });
 
+  it('requires matching ownership state before a database can be reused or removed', () => {
+    const target = { databaseName: 'medi_alert_test', hostname: '127.0.0.1', port: '55432' };
+    const ownedState = { ...target, createdByRunner: true };
+
+    expect(stateMatchesTarget(ownedState, target)).toBe(true);
+    expect(stateMatchesTarget({ ...ownedState, port: '5432' }, target)).toBe(false);
+    expect(stateMatchesTarget({ ...ownedState, createdByRunner: false }, target)).toBe(false);
+  });
+
+  it('compares the versioned migration names with applied history', () => {
+    expect(migrationHistoryMatches(['001', '002'], ['001', '002'])).toBe(true);
+    expect(migrationHistoryMatches(['001', '002'], ['001'])).toBe(false);
+    expect(migrationHistoryMatches(['001', '002'], ['001', '003'])).toBe(false);
+  });
+
   it('recovers a stale lock left by an interrupted process', async () => {
-    await fs.writeFile(runnerLockPath, '999999999\n');
-    const lock = await acquireRunnerLock();
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'medi-alert-lock-test-'));
+    const lockPath = path.join(directory, 'runner.lock');
+    await fs.writeFile(lockPath, '999999999:stale\n');
+    const lock = await acquireRunnerLock(lockPath);
 
     await lock.release();
-    await expect(fs.stat(runnerLockPath)).rejects.toMatchObject({ code: 'ENOENT' });
+    await expect(fs.stat(lockPath)).rejects.toMatchObject({ code: 'ENOENT' });
+    await fs.rm(directory, { recursive: true, force: true });
   });
 
   it('rejects a lock owned by a live process', async () => {
-    await fs.writeFile(runnerLockPath, `${process.pid}\n`);
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'medi-alert-lock-test-'));
+    const lockPath = path.join(directory, 'runner.lock');
+    await fs.writeFile(lockPath, `${process.pid}:live\n`);
 
-    await expect(acquireRunnerLock()).rejects.toThrow('already using');
-    await fs.rm(runnerLockPath, { force: true });
+    await expect(acquireRunnerLock(lockPath)).rejects.toThrow('already using');
+    await fs.rm(directory, { recursive: true, force: true });
+  });
+
+  it('allows only the lock owner token to release a lock', async () => {
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'medi-alert-lock-test-'));
+    const lockPath = path.join(directory, 'runner.lock');
+    const lock = await acquireRunnerLock(lockPath);
+
+    await releaseRunnerLock(lockPath, 'not-the-owner');
+    await expect(fs.stat(lockPath)).resolves.toBeDefined();
+    await lock.release();
+    await expect(fs.stat(lockPath)).rejects.toMatchObject({ code: 'ENOENT' });
+    await fs.rm(directory, { recursive: true, force: true });
   });
 
   it('preserves the primary failure when cleanup also fails', async () => {

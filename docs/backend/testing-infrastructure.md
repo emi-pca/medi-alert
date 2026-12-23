@@ -114,8 +114,9 @@ The automated gate evaluates the following critical areas independently:
 - `src/modules/authentication/**`
 - `src/modules/users/**`
 
-The current measured result is 74.31% statements, 68.42% branches, and 58.28%
-functions across 24 suites and 200 tests. Backend testing infrastructure does not
+The current measured result is 74.37% statements, 68.63% branches, and 58.28%
+functions across 24 suites and 204 tests. The 200 existing tests remain intact;
+the additional tests are focused runner regressions. Backend testing infrastructure does not
 lower these objectives or exclude source files to improve the metric. Coverage is
 intended to increase progressively as future domain coverage work is added.
 
@@ -127,7 +128,7 @@ The implementation is complete when the following are true:
    intended tests.
 2. Missing integration configuration fails explicitly.
 3. The E2E suite executes a real NestJS HTTP application through Supertest.
-4. All 188 existing tests remain present and discoverable across the separated
+4. All 200 existing tests remain present and discoverable across the separated
    suites; the infrastructure also includes focused runner regression tests.
 5. Jest aliases match TypeScript aliases.
 6. Coverage reports are generated without artificial exclusions.
@@ -139,12 +140,12 @@ Validated with Node `v22.22.0`:
 
 | Command               | Result                                                                        |
 | --------------------- | ----------------------------------------------------------------------------- |
-| `test:unit`           | Passed: 17 suites, 145 tests                                                  |
+| `test:unit`           | Passed: 17 suites, 149 tests                                                  |
 | `test:e2e`            | Passed: 1 suite, 15 tests                                                     |
 | `test:integration`    | Passed: 6 suites, 40 tests against disposable PostgreSQL                      |
-| Aggregate `test`      | Passed: 24 suites, 200 tests; 145 unit + 40 integration + 15 E2E              |
-| `test:coverage`       | Passed test execution; 74.31% statements, 68.42% branches, 58.28% functions   |
-| `test:coverage:check` | Failed correctly: global 74.31%; critical areas 74.83%, 81.27%, and 85.85%    |
+| Aggregate `test`      | Passed: 24 suites, 204 tests; 149 unit + 40 integration + 15 E2E              |
+| `test:coverage`       | Passed test execution; 74.37% statements, 68.63% branches, 58.28% functions   |
+| `test:coverage:check` | Failed correctly: global 74.37%; critical areas 74.83%, 81.27%, and 86.17%    |
 | Empty-suite check     | Passed validation: Jest exits with code 1 when no tests match                 |
 | Missing-config check  | Passed validation: Jest exits with code 1 when the requested config is absent |
 | Typecheck             | Passed                                                                        |
