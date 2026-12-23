@@ -1,0 +1,99 @@
+import {
+  acquireRunnerLock,
+  childEnvironment,
+  isRunnerDatabase,
+  resolveRunnerConfiguration,
+  runnerLockPath,
+  withCleanup,
+} from './postgres-test-runner';
+import { promises as fs } from 'node:fs';
+
+const validEnvironment = {
+  NODE_ENV: 'test',
+  INTEGRATION_DATABASE_URL: 'postgresql://user:pass@127.0.0.1:55432/medi_alert_test',
+  INTEGRATION_DATABASE_CONFIRMATION: 'YES',
+  DEMO_PATIENT_PASSWORD: 'synthetic-patient-password',
+  DEMO_PARAMEDIC_PASSWORD: 'synthetic-paramedic-password',
+};
+
+describe('isolated PostgreSQL runner', () => {
+  it('resolves only the confirmed loopback test database', () => {
+    expect(resolveRunnerConfiguration(validEnvironment)).toMatchObject({
+      databaseName: 'medi_alert_test',
+      port: '55432',
+    });
+  });
+
+  it.each([
+    ['wrong environment', { NODE_ENV: 'development' }],
+    ['remote host', { INTEGRATION_DATABASE_URL: 'postgresql://user@db.example/medi_alert_test' }],
+    [
+      'wrong database',
+      { INTEGRATION_DATABASE_URL: 'postgresql://user@127.0.0.1/medi_alert_local' },
+    ],
+    ['missing confirmation', { INTEGRATION_DATABASE_CONFIRMATION: undefined }],
+    ['missing patient password', { DEMO_PATIENT_PASSWORD: undefined }],
+  ])('rejects %s before opening a connection', (_description, override) => {
+    expect(() => resolveRunnerConfiguration({ ...validEnvironment, ...override })).toThrow();
+  });
+
+  it('sets the safe environment for migrations, seeds, and test suites', () => {
+    const configuration = resolveRunnerConfiguration(validEnvironment);
+    expect(childEnvironment(configuration)).toMatchObject({
+      NODE_ENV: 'test',
+      DATABASE_URL: configuration.databaseUrl,
+      INTEGRATION_DATABASE_CONFIRMATION: 'YES',
+      AUTH_PROVIDER: 'local',
+      DEMO_SEED_CONFIRMATION: 'YES',
+    });
+  });
+
+  it('never replaces the effective integration URL with DATABASE_URL', () => {
+    const configuration = resolveRunnerConfiguration({
+      ...validEnvironment,
+      DATABASE_URL: 'postgresql://other@127.0.0.1:5432/medi_alert',
+    });
+
+    expect(configuration.databaseUrl).toBe(validEnvironment.INTEGRATION_DATABASE_URL);
+    expect(childEnvironment(configuration).DATABASE_URL).toBe(
+      validEnvironment.INTEGRATION_DATABASE_URL,
+    );
+  });
+
+  it('recognizes only the runner ownership marker', () => {
+    expect(isRunnerDatabase('medi-alert-postgres-test-runner-v1')).toBe(true);
+    expect(isRunnerDatabase(null)).toBe(false);
+    expect(isRunnerDatabase('other')).toBe(false);
+  });
+
+  it('recovers a stale lock left by an interrupted process', async () => {
+    await fs.writeFile(runnerLockPath, '999999999\n');
+    const lock = await acquireRunnerLock();
+
+    await lock.release();
+    await expect(fs.stat(runnerLockPath)).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('rejects a lock owned by a live process', async () => {
+    await fs.writeFile(runnerLockPath, `${process.pid}\n`);
+
+    await expect(acquireRunnerLock()).rejects.toThrow('already using');
+    await fs.rm(runnerLockPath, { force: true });
+  });
+
+  it('preserves the primary failure when cleanup also fails', async () => {
+    const errorLog = jest.spyOn(console, 'error').mockImplementation();
+    const primaryError = new Error('migration failed');
+    try {
+      await expect(
+        withCleanup(
+          () => Promise.reject(primaryError),
+          () => Promise.reject(new Error('cleanup failed')),
+        ),
+      ).rejects.toBe(primaryError);
+      expect(errorLog).toHaveBeenCalledWith(expect.stringContaining('cleanup failed'));
+    } finally {
+      errorLog.mockRestore();
+    }
+  });
+});
