@@ -115,7 +115,7 @@ The automated gate evaluates the following critical areas independently:
 - `src/modules/users/**`
 
 The current measured result is 74.37% statements, 68.63% branches, and 58.28%
-functions across 24 suites and 206 tests. The 200 existing tests remain intact;
+functions across 24 suites and 206 tests. The 204 existing tests remain intact;
 the additional tests are focused runner regressions. Backend testing infrastructure does not
 lower these objectives or exclude source files to improve the metric. Coverage is
 intended to increase progressively as future domain coverage work is added.
@@ -128,7 +128,7 @@ The implementation is complete when the following are true:
    intended tests.
 2. Missing integration configuration fails explicitly.
 3. The E2E suite executes a real NestJS HTTP application through Supertest.
-4. All 200 existing tests remain present and discoverable across the separated
+4. All 204 existing tests remain present and discoverable across the separated
    suites; the infrastructure also includes focused runner regression tests.
 5. Jest aliases match TypeScript aliases.
 6. Coverage reports are generated without artificial exclusions.
