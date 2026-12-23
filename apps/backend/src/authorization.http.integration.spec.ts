@@ -13,12 +13,11 @@ import {
   hashLocalPassword,
 } from '@integrations/auth/local/local-authenticatable';
 import { configureApplication } from './main-configuration';
-import { validateDisposableDatabaseTarget } from './integrations/database/reset-guard';
 import { requireIntegrationDatabaseUrl } from '../test/support/integration-environment';
 
 const loadModule = createRequire(__filename);
 
-const integrationDatabaseUrl = requireIntegrationDatabaseUrl('INTEGRATION_DATABASE_URL');
+const integrationDatabaseUrl = requireIntegrationDatabaseUrl();
 
 const ids = {
   patient: '70000000-0000-4000-8000-000000000001',
@@ -57,13 +56,6 @@ describe('authorization HTTP integration', () => {
     process.env.AUTH_PROVIDER = 'local';
     Object.entries(jwtConfig).forEach(([key, value]) => {
       process.env[key] = String(value);
-    });
-
-    validateDisposableDatabaseTarget({
-      environment: process.env.NODE_ENV,
-      databaseUrl: integrationDatabaseUrl,
-      confirmation: process.env.INTEGRATION_DATABASE_CONFIRMATION,
-      confirmationName: 'INTEGRATION_DATABASE_CONFIRMATION',
     });
 
     const { AppModule } = loadModule(

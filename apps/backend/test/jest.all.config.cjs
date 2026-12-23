@@ -4,7 +4,7 @@ const base = require('./jest.base.config.cjs');
 module.exports = {
   ...base,
   displayName: 'backend',
-  roots: ['<rootDir>/src', '<rootDir>/test/e2e'],
+  roots: ['<rootDir>/src', '<rootDir>/test/support', '<rootDir>/test/e2e'],
   testMatch: ['<rootDir>/**/*.spec.ts', '<rootDir>/**/*.e2e-spec.ts'],
   collectCoverageFrom: ['src/**/*.{ts,js}'],
   coverageDirectory: '<rootDir>/coverage',

@@ -7,7 +7,7 @@ import { InvalidCredentialsError, RefreshTokenError } from '../error/authenticat
 import { LocalAuthenticatable, hashLocalPassword } from './local-authenticatable';
 import { requireIntegrationDatabaseUrl } from '../../../../test/support/integration-environment';
 
-const integrationDatabaseUrl = requireIntegrationDatabaseUrl('INTEGRATION_DATABASE_URL');
+const integrationDatabaseUrl = requireIntegrationDatabaseUrl();
 
 const ids = {
   patient: '60000000-0000-4000-8000-000000000001',

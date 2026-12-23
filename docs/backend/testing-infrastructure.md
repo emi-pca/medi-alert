@@ -2,7 +2,7 @@
 
 ## Scope
 
-This document defines the Backend test suites introduced for Backend testing infrastructure. It covers
+This document defines the Backend test infrastructure. It covers
 Jest configuration, NestJS and Supertest harnesses, test selection, integration
 environment requirements, coverage policy, and the commands used to validate the
 API.
@@ -44,19 +44,18 @@ suite fails explicitly.
 ## Integration database configuration
 
 PostgreSQL infrastructure is not provisioned by Backend testing infrastructure. The existing suites
-continue to use their ticket-owned disposable database variables:
+use the shared disposable database configuration:
 
-| Suite                          | Required variable                                                  |
-| ------------------------------ | ------------------------------------------------------------------ |
-| Local authentication           | `INTEGRATION_DATABASE_URL`                                         |
-| Repository identity linking    | `INTEGRATION_DATABASE_URL`                                         |
-| Authorization HTTP integration | `INTEGRATION_DATABASE_URL` and `INTEGRATION_DATABASE_CONFIRMATION` |
-| Reconciliation                 | `INTEGRATION_DATABASE_URL` and `INTEGRATION_DATABASE_CONFIRMATION` |
+| Suite                 | Required variable                                                      |
+| --------------------- | ---------------------------------------------------------------------- |
+| All PostgreSQL suites | `INTEGRATION_DATABASE_URL` and `INTEGRATION_DATABASE_CONFIRMATION=YES` |
 
-When an integration suite is selected without its database URL, it fails during
-suite loading with an explicit configuration error. It is not silently skipped.
-The existing disposable-database disposable-database validation remains responsible for
-rejecting unsafe reset targets.
+Every PostgreSQL suite calls `test/support/integration-environment.ts` before
+connecting or mutating data. The shared helper requires `NODE_ENV=test`, a
+loopback database host, the allowlisted `medi_alert_test` database, and
+`INTEGRATION_DATABASE_CONFIRMATION=YES`. Missing or unsafe configuration fails
+during suite loading; it is never silently skipped. The existing disposable-
+database guard remains the source of truth for target validation.
 
 ## Reusable HTTP harness
 
@@ -108,10 +107,10 @@ The automated gate evaluates the following critical areas independently:
 - `src/modules/authentication/**`
 - `src/modules/users/**`
 
-The current measured result is 74.31% statements, 68.11% branches, and 58.28%
-functions across 21 suites and 178 tests. Backend testing infrastructure does not lower these objectives
-or exclude source files to improve the metric. Coverage is intended to be
-ratcheted upward progressively as future domain coverage work add domain coverage.
+The current measured result is 74.37% statements, 68.32% branches, and 58.28%
+functions across 23 suites and 188 tests. Backend testing infrastructure does not
+lower these objectives or exclude source files to improve the metric. Coverage is
+intended to increase progressively as future domain coverage work is added.
 
 ## Acceptance evidence
 
@@ -122,7 +121,7 @@ The implementation is complete when the following are true:
 2. Missing integration configuration fails explicitly.
 3. The E2E suite executes a real NestJS HTTP application through Supertest.
 4. All 178 existing tests remain present and discoverable across the separated
-   suites.
+   suites; the infrastructure also includes 10 focused regression tests.
 5. Jest aliases match TypeScript aliases.
 6. Coverage reports are generated without artificial exclusions.
 7. The Node engine defined by the repository is used for validation.
@@ -133,12 +132,12 @@ Validated with Node `v22.22.0`:
 
 | Command               | Result                                                                        |
 | --------------------- | ----------------------------------------------------------------------------- |
-| `test:unit`           | Passed: 14 suites, 123 tests                                                  |
+| `test:unit`           | Passed: 16 suites, 133 tests                                                  |
 | `test:e2e`            | Passed: 1 suite, 15 tests                                                     |
 | `test:integration`    | Passed: 6 suites, 40 tests against disposable PostgreSQL                      |
-| Aggregate `test`      | Passed: 21 suites, 178 tests; 123 unit + 40 integration + 15 E2E              |
-| `test:coverage`       | Passed test execution; 74.31% statements, 68.11% branches, 58.28% functions   |
-| `test:coverage:check` | Failed correctly: global 74.31%; critical areas 74.83%, 81.27%, and 85.85%    |
+| Aggregate `test`      | Passed: 23 suites, 188 tests; 133 unit + 40 integration + 15 E2E              |
+| `test:coverage`       | Passed test execution; 74.37% statements, 68.32% branches, 58.28% functions   |
+| `test:coverage:check` | Failed correctly: global 74.37%; critical areas 74.83%, 81.27%, and 86.17%    |
 | Empty-suite check     | Passed validation: Jest exits with code 1 when no tests match                 |
 | Missing-config check  | Passed validation: Jest exits with code 1 when the requested config is absent |
 | Typecheck             | Passed                                                                        |

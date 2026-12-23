@@ -4,10 +4,9 @@ import { ConfigService } from '@nestjs/config';
 import { Database, RoleType, UserStatus } from '@integrations/database';
 import { UsersRepository } from '@modules/users';
 import { CognitoIdentityConflictError } from '@modules/users/service/error/user.error';
-import { validateDisposableDatabaseTarget } from './integrations/database/reset-guard';
 import { requireIntegrationDatabaseUrl } from '../test/support/integration-environment';
 
-const integrationDatabaseUrl = requireIntegrationDatabaseUrl('INTEGRATION_DATABASE_URL');
+const integrationDatabaseUrl = requireIntegrationDatabaseUrl();
 
 const ids = {
   first: '42000000-0000-4000-8000-000000000001',
@@ -24,13 +23,6 @@ describe('reconciliation PostgreSQL integration', () => {
 
   beforeAll(async () => {
     process.env.NODE_ENV = 'test';
-    validateDisposableDatabaseTarget({
-      environment: process.env.NODE_ENV,
-      databaseUrl: integrationDatabaseUrl,
-      confirmation: process.env.INTEGRATION_DATABASE_CONFIRMATION,
-      confirmationName: 'INTEGRATION_DATABASE_CONFIRMATION',
-    });
-
     database = new Database(new ConfigService({ DATABASE_URL: integrationDatabaseUrl }));
     await database.$connect();
     repository = new UsersRepository(database);

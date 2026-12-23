@@ -6,7 +6,7 @@ import { UsersRepository } from './users.repository';
 import { CognitoIdentityConflictError } from '../service/error/user.error';
 import { requireIntegrationDatabaseUrl } from '../../../../test/support/integration-environment';
 
-const integrationDatabaseUrl = requireIntegrationDatabaseUrl('INTEGRATION_DATABASE_URL');
+const integrationDatabaseUrl = requireIntegrationDatabaseUrl();
 
 const ids = {
   admin: '50000000-0000-4000-8000-000000000001',

@@ -4,7 +4,7 @@ const base = require('./jest.base.config.cjs');
 module.exports = {
   ...base,
   displayName: 'unit',
-  roots: ['<rootDir>/src'],
-  testMatch: ['<rootDir>/src/**/*.spec.ts'],
+  roots: ['<rootDir>/src', '<rootDir>/test/support'],
+  testMatch: ['<rootDir>/src/**/*.spec.ts', '<rootDir>/test/support/**/*.spec.ts'],
   testPathIgnorePatterns: ['\\.integration\\.spec\\.ts$'],
 };
