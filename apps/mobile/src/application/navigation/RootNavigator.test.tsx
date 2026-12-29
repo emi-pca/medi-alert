@@ -21,6 +21,7 @@ function createManager(initial: SessionState) {
       return () => listeners.delete(listener);
     },
     restore: jest.fn(async () => undefined),
+    retryRestore: jest.fn(async () => undefined),
     establish: jest.fn(),
     getAccessToken: jest.fn(),
     renew: jest.fn(),

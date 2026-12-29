@@ -1,7 +1,7 @@
-import { isHttpError } from '@/core/http';
+import { httpFailureReason, isHttpError, type HttpErrorKind } from '@/core/http';
 import type { AccountRole, AccountUser, SessionTokens, SignedInAccount } from '../application/models/AuthModels';
-import { SessionError, type SessionFailureReason } from '../application/models/SessionError';
-import { SignInError, type SignInFailureReason } from '../application/models/SignInError';
+import { SessionError } from '../application/models/SessionError';
+import { SignInError } from '../application/models/SignInError';
 import type { AuthenticationTokenResponseDto, RoleTypeDto, SignInResponseDto, UserResponseDto } from './SignInResponseDto';
 
 const accountRoles: Record<RoleTypeDto, AccountRole> = {
@@ -39,41 +39,29 @@ export function mapSignInResponse({ user, token }: SignInResponseDto): SignedInA
   return { user: mapUserResponse(user), tokens: mapTokenResponse(token) };
 }
 
+/** A request the server rejects this way carried values it does not accept. */
+const isRejectedInput = (kind: HttpErrorKind) => kind === 'unauthorized' || kind === 'validation';
+
 /**
  * Translates a transport failure into a sign-in failure. A `401` and a
  * validation error both mean "invalid credentials", so the screen never says
- * which value was wrong.
+ * which value was wrong; the rest follows the shared translation.
  */
 export function toSignInError(cause: unknown): SignInError {
   if (cause instanceof SignInError) return cause;
-  if (!isHttpError(cause)) return new SignInError('unknown', { cause });
+  if (isHttpError(cause) && isRejectedInput(cause.kind)) return new SignInError('invalidCredentials', { cause });
 
-  const reasons: Partial<Record<typeof cause.kind, SignInFailureReason>> = {
-    unauthorized: 'invalidCredentials',
-    validation: 'invalidCredentials',
-    network: 'network',
-    timeout: 'network',
-    server: 'server',
-  };
-  return new SignInError(reasons[cause.kind] ?? 'unknown', { cause });
+  const reason = httpFailureReason(cause);
+  return new SignInError(reason === 'network' || reason === 'server' ? reason : 'unknown', { cause });
 }
 
 /**
  * Translates a transport failure during renewal. A rejected token (`401`,
- * `403`, `400`/`422`) means the session expired; connection and server
- * failures are transient.
+ * `403`, `400`/`422`) means the session expired; the rest follows the shared
+ * translation, where connection and server failures are transient.
  */
 export function toSessionError(cause: unknown): SessionError {
   if (cause instanceof SessionError) return cause;
-  if (!isHttpError(cause)) return new SessionError('unknown', { cause });
-
-  const reasons: Partial<Record<typeof cause.kind, SessionFailureReason>> = {
-    unauthorized: 'expired',
-    forbidden: 'expired',
-    validation: 'expired',
-    network: 'network',
-    timeout: 'network',
-    server: 'server',
-  };
-  return new SessionError(reasons[cause.kind] ?? 'unknown', { cause });
+  if (isHttpError(cause) && (isRejectedInput(cause.kind) || cause.kind === 'forbidden')) return new SessionError('expired', { cause });
+  return new SessionError(httpFailureReason(cause), { cause });
 }

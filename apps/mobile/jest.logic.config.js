@@ -17,6 +17,6 @@ module.exports = {
     'src/core/**/*.{ts,tsx}',
   ],
   coverageThreshold: {
-    global: { statements: 84, branches: 82, functions: 75, lines: 84 },
+    global: { statements: 86, branches: 84, functions: 77, lines: 85 },
   },
 };

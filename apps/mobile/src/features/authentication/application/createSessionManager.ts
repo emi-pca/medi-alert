@@ -20,6 +20,8 @@ export interface SessionManager {
   subscribe(listener: () => void): () => void;
   /** Restores a stored session once, at startup. Later calls return the same attempt. */
   restore(): Promise<void>;
+  /** Tries again after `unavailable`; does nothing in any other state or while a retry is running. */
+  retryRestore(): Promise<void>;
   /** Starts the session returned by sign-in and stores its long-lived tokens. */
   establish(session: AuthenticatedSession): Promise<void>;
   /** Valid access token for a request, renewed first when it is about to expire. */
@@ -39,7 +41,8 @@ export interface SessionManager {
  * Session lifecycle (ADR-002). The access token stays in memory; the id and
  * refresh tokens are kept in `storage`. A rejected renewal clears the stored
  * tokens and reports the session as expired; a transient failure (no
- * connection, server error) keeps them for a later attempt. Nothing is logged.
+ * connection, server error) keeps them, and at startup the person can retry
+ * (ADR-004). Nothing is logged.
  */
 export function createSessionManager({ storage, repository, now = Date.now }: SessionManagerOptions): SessionManager {
   let state: SessionState = { status: 'restoring' };
@@ -90,6 +93,9 @@ export function createSessionManager({ storage, repository, now = Date.now }: Se
 
     try {
       const tokens = await repository.refresh(stored);
+      if (attempt !== generation) return;
+      // The server may have rotated the refresh token, so a retry must not send the old one.
+      await persist(tokens);
       const user = await repository.getCurrentUser(tokens.accessToken);
       if (attempt !== generation) return;
       if (user.role === 'unsupported') {
@@ -98,7 +104,6 @@ export function createSessionManager({ storage, repository, now = Date.now }: Se
         return;
       }
       session = { user: { ...user, role: user.role }, tokens };
-      await persist(tokens);
       setState({ status: 'authenticated', user: session.user });
     } catch (cause) {
       if (attempt !== generation) return;
@@ -106,7 +111,11 @@ export function createSessionManager({ storage, repository, now = Date.now }: Se
         await expire();
         return;
       }
-      // Transient failure: keep the stored tokens and try again on the next start.
+      // Transient failure: the stored tokens stay for a retry or for the next start.
+      if (cause instanceof SessionError && (cause.reason === 'network' || cause.reason === 'server')) {
+        setState({ status: 'unavailable', reason: cause.reason, retrying: false });
+        return;
+      }
       setState({ status: 'anonymous', expired: false });
     }
   }
@@ -141,6 +150,13 @@ export function createSessionManager({ storage, repository, now = Date.now }: Se
     restore() {
       restoring ??= restoreStoredSession();
       return restoring;
+    },
+
+    async retryRestore() {
+      if (state.status !== 'unavailable' || state.retrying) return;
+      setState({ ...state, retrying: true });
+      restoring = restoreStoredSession();
+      await restoring;
     },
 
     async establish(next) {

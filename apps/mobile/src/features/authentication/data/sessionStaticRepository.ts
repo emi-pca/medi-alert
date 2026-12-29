@@ -1,6 +1,6 @@
 import { HttpError } from '@/core/http';
 import type { SessionRepository } from '../application/ports/SessionRepository';
-import { STATIC_EXPIRING_DOCUMENT, staticAccounts, staticTokensFor, staticUserFor } from './authStaticRepository';
+import { STATIC_EXPIRING_DOCUMENT, staticAccounts, staticRestoreFailureDocuments, staticTokensFor, staticUserFor } from './authStaticRepository';
 import type { AuthenticationTokenResponseDto, RefreshTokenRequestDto, UserResponseDto } from './SignInResponseDto';
 import { mapTokenResponse, mapUserResponse, toSessionError } from './signInResponseMapper';
 
@@ -16,12 +16,26 @@ function unauthorized() {
   return new HttpError('unauthorized', { status: 401, messages: ['Invalid or expired token.'] });
 }
 
+/** Accounts that already failed since the app was opened. */
+const failedOnce = new Set<string>();
+
+/** Fails the first renewal of the accounts in `staticRestoreFailureDocuments`. */
+function failFirstRenewal(documentNumber: string) {
+  if (failedOnce.has(documentNumber)) return;
+  failedOnce.add(documentNumber);
+  if (documentNumber === staticRestoreFailureDocuments.network) throw new HttpError('network');
+  if (documentNumber === staticRestoreFailureDocuments.server) {
+    throw new HttpError('server', { status: 500, code: 'INTERNAL_ERROR', messages: ['Internal server error.'] });
+  }
+}
+
 /** Simulated `POST /refresh-token`. */
 function refreshTokens({ idToken, refreshToken }: RefreshTokenRequestDto): AuthenticationTokenResponseDto {
   const account = accountFor(refreshToken, 'refresh');
   if (!account || accountFor(idToken, 'id') !== account || account.documentNumber === STATIC_EXPIRING_DOCUMENT) {
     throw unauthorized();
   }
+  failFirstRenewal(account.documentNumber);
   return staticTokensFor(account.documentNumber);
 }
 
@@ -45,7 +59,8 @@ function revokeTokens({ idToken, refreshToken }: RefreshTokenRequestDto) {
  * Simulated session renewal, identity and revocation for Sprint 1, with the
  * `POST /refresh-token` and `GET /users/me` contracts. It accepts only the
  * tokens issued by `authStaticRepository`, and rejects the renewal of the
- * account in `STATIC_EXPIRING_DOCUMENT`. The real endpoints are integrated in
+ * account in `STATIC_EXPIRING_DOCUMENT`; the accounts in
+ * `staticRestoreFailureDocuments` fail once and then renew. The real endpoints are integrated in
  * MAF-58.
  */
 export const sessionStaticRepository: SessionRepository = {

@@ -19,5 +19,11 @@ export function useSession() {
   const manager = useContext(SessionContext);
   if (!manager) throw new Error('useSession must be used inside SessionProvider.');
   const state = useSyncExternalStore(manager.subscribe, manager.getState, manager.getState);
-  return { state, establish: manager.establish, acknowledgeExpiry: manager.acknowledgeExpiry, signOut: manager.signOut };
+  return {
+    state,
+    retryRestore: manager.retryRestore,
+    establish: manager.establish,
+    acknowledgeExpiry: manager.acknowledgeExpiry,
+    signOut: manager.signOut,
+  };
 }

@@ -2,7 +2,7 @@
 
 Los archivos de `app/` son entry points delgados. Las pantallas se importan desde el `index.ts` público de cada feature. `RootNavigator` centraliza las opciones globales del Stack y `AppProviders` centraliza providers técnicos.
 
-`SessionGate`, dentro de `RootNavigator`, cubre las rutas con el fondo de la bienvenida mientras se restaura la sesión y muestra «Tu sesión expiró» cuando una renovación es rechazada; su botón lleva a `/login`.
+`SessionGate`, dentro de `RootNavigator`, cubre las rutas con el fondo de la bienvenida mientras se restaura la sesión, muestra «Sin conexión a internet» o «Algo salió mal de nuestro lado» con «Reintentar» si no se pudo restaurar, y muestra «Tu sesión expiró» cuando una renovación es rechazada; su botón lleva a `/login`.
 
 ## Grupos por rol
 

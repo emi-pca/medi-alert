@@ -15,6 +15,8 @@ export type HttpErrorKind =
 export type HttpErrorDetails = {
   /** HTTP status, absent when no response arrived. */
   status?: number;
+  /** Stable `code` of the Backend error contract, for client logic. */
+  code?: string;
   /** `messages` of the Backend error contract, empty when the body does not follow it. */
   messages?: readonly string[];
   cause?: unknown;
@@ -24,11 +26,13 @@ export type HttpErrorDetails = {
 export class HttpError extends Error {
   override readonly name = 'HttpError';
   readonly status?: number;
+  readonly code?: string;
   readonly messages: readonly string[];
 
-  constructor(readonly kind: HttpErrorKind, { status, messages = [], cause }: HttpErrorDetails = {}) {
+  constructor(readonly kind: HttpErrorKind, { status, code, messages = [], cause }: HttpErrorDetails = {}) {
     super(status === undefined ? `HTTP request failed: ${kind}` : `HTTP request failed: ${kind} (${status})`, { cause });
     this.status = status;
+    this.code = code;
     this.messages = messages;
   }
 }

@@ -1,4 +1,4 @@
-import { HttpError, httpErrorKindFromStatus } from './HttpError';
+import { HttpError, httpErrorKindFromStatus, type HttpErrorDetails } from './HttpError';
 
 export const DEFAULT_TIMEOUT_MS = 15_000;
 
@@ -89,7 +89,7 @@ export function createHttpClient({
     if (!response.ok) {
       throw new HttpError(httpErrorKindFromStatus(response.status), {
         status: response.status,
-        messages: contractMessages(text),
+        ...contractDetails(text),
       });
     }
 
@@ -109,8 +109,8 @@ export function createHttpClient({
   };
 }
 
-/** Reads `messages` from the Backend error contract `{ statusCode, error, messages[] }`. */
-function contractMessages(text: string): readonly string[] {
+/** Reads `code` and `messages` from the Backend error contract `{ statusCode, code, error, messages[] }`. */
+function contractDetails(text: string): Pick<HttpErrorDetails, 'code' | 'messages'> {
   try {
     const parsed: unknown = JSON.parse(text);
     if (
@@ -119,10 +119,11 @@ function contractMessages(text: string): readonly string[] {
       && 'messages' in parsed && Array.isArray(parsed.messages)
       && parsed.messages.every((message: unknown) => typeof message === 'string')
     ) {
-      return parsed.messages;
+      const code = 'code' in parsed && typeof parsed.code === 'string' ? parsed.code : undefined;
+      return { code, messages: parsed.messages };
     }
   } catch {
     // A body that is not JSON keeps the kind given by the status.
   }
-  return [];
+  return {};
 }

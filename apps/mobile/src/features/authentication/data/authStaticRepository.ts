@@ -21,10 +21,19 @@ export const staticAccounts: readonly StaticAccount[] = [
   { documentType: 'CC', documentNumber: '3000000001', roleType: 'DRIVER', firstName: 'Conductor', lastName: 'De Prueba' },
   /** Signs in normally, but its session is rejected on the first renewal, to check the "session expired" state. */
   { documentType: 'CC', documentNumber: '1000000002', roleType: 'PATIENT', firstName: 'Sesión', lastName: 'De Prueba' },
+  /** Sign in normally, but the first renewal after opening the app fails; retrying works. */
+  { documentType: 'CC', documentNumber: '1000000003', roleType: 'PATIENT', firstName: 'Conexión', lastName: 'De Prueba' },
+  { documentType: 'CC', documentNumber: '1000000004', roleType: 'PATIENT', firstName: 'Servidor', lastName: 'De Prueba' },
 ];
 
 /** Account whose refresh token the simulated server rejects. */
 export const STATIC_EXPIRING_DOCUMENT = '1000000002';
+
+/** Accounts whose first renewal after opening the app fails, to check those states on a device. */
+export const staticRestoreFailureDocuments = {
+  network: '1000000003',
+  server: '1000000004',
+} as const;
 
 /** Fictitious tokens name their account, so the simulated renewal knows who is renewing. */
 export function staticTokensFor(documentNumber: string) {

@@ -18,6 +18,7 @@ function createManager(initial: SessionState) {
       return () => listeners.delete(listener);
     },
     restore: jest.fn(async () => undefined),
+    retryRestore: jest.fn(async () => undefined),
     establish: jest.fn(),
     getAccessToken: jest.fn(),
     renew: jest.fn(),
@@ -61,6 +62,26 @@ describe('SessionGate', () => {
     expect(screen.getByText('routes')).toBeTruthy();
     expect(screen.queryByTestId('session-restoring')).toBeNull();
     expect(screen.queryByText('Tu sesión expiró')).toBeNull();
+  });
+
+  it.each([
+    ['network', 'Sin conexión a internet'],
+    ['server', 'Algo salió mal de nuestro lado'],
+  ] as const)('offers a retry and the 123 line after a %s failure', (reason, title) => {
+    const manager = renderGate({ status: 'unavailable', reason, retrying: false });
+
+    expect(screen.getByRole('header', { name: title })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Llamar al 123' })).toBeTruthy();
+    expect(screen.queryByText('routes')).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
+
+    expect(manager.retryRestore).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the running retry', () => {
+    renderGate({ status: 'unavailable', reason: 'network', retrying: true });
+
+    expect(screen.getByRole('button', { name: 'Reintentar', busy: true })).toBeTruthy();
   });
 
   it('shows the expired session and goes back to sign-in', () => {

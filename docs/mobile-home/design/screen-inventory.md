@@ -147,7 +147,7 @@ list arrives with MAF-28.
 
 | Screen | Role | Status | Ticket |
 | --- | --- | --- | --- |
-| Sin conexión a internet | Paciente | Pending | MAF-20 |
+| Sin conexión a internet | Paciente | Simulated | MAF-20 |
 | El GPS está desactivado | Ambos | Pending | MAF-23 |
 | Sin permiso de ubicación | Ambos | Pending | MAF-23 |
 | No encontramos tu ubicación | Paciente | Pending | MAF-23 |
@@ -156,15 +156,16 @@ list arrives with MAF-28.
 | Obteniendo tu ubicación | Paramédico | Pending | MAF-33 |
 | Emergencia cancelada | Paramédico | Pending | MAF-25 |
 | No pudimos calcular la ruta | Paramédico | Pending | MAF-33 |
-| Algo salió mal de nuestro lado | Ambos | Pending | MAF-20 |
+| Algo salió mal de nuestro lado | Ambos | Simulated | MAF-20 |
 | Tu sesión expiró | Ambos | Simulated | MAF-16, MAF-20 |
 | Aún no tienes emergencias | Ambos | Pending | MAF-42 |
-| Cargando (skeleton) | Ambos | Pending | MAF-20 |
+| Cargando (skeleton) | Ambos | Pending | MAF-28 |
 
-The loading state uses the existing `LoadingSkeleton` component, and the error
-and empty states use `StateView`. "Tu sesión expiró" is shown by `SessionGate`
-when a renewal is rejected (MAF-16); MAF-20 covers the other connectivity and
-server states.
+The loading state uses the existing `LoadingSkeleton` component and arrives with
+the first list (MAF-28). Full-screen states use `StateScreen`; states inside a
+screen use `StateView`. `SessionGate` shows "Tu sesión expiró" when a renewal is
+rejected (MAF-16), and the connection and server states when the session cannot
+be restored at startup (MAF-20).
 
 ## Repository screens outside the design
 

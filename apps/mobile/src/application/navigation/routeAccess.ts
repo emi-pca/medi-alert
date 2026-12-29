@@ -9,8 +9,8 @@ export type RouteGroupAccess = {
 
 /**
  * Without a session only the public group exists; with one, only the group of
- * the role the server returned. While a session is restored the public group
- * stays mounted under the restoring cover of `SessionGate`.
+ * the role the server returned. While a session is restored, or could not be,
+ * the public group stays mounted under the cover of `SessionGate`.
  */
 export function routeAccess(state: SessionState): RouteGroupAccess {
   const role = state.status === 'authenticated' ? state.user.role : undefined;

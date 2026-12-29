@@ -6,6 +6,7 @@ const user = (role: AuthenticatedUser['role']): AuthenticatedUser => ({ id: 'id-
 describe('routeAccess', () => {
   it.each<[string, SessionState, ReturnType<typeof routeAccess>]>([
     ['restoring', { status: 'restoring' }, { public: true, patient: false, paramedic: false }],
+    ['unavailable', { status: 'unavailable', reason: 'network', retrying: false }, { public: true, patient: false, paramedic: false }],
     ['anonymous', { status: 'anonymous', expired: false }, { public: true, patient: false, paramedic: false }],
     ['expired', { status: 'anonymous', expired: true }, { public: true, patient: false, paramedic: false }],
     ['a patient', { status: 'authenticated', user: user('patient') }, { public: false, patient: true, paramedic: false }],

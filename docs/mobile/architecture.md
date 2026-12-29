@@ -13,6 +13,7 @@ apps/mobile/
 │   └── features/
 │       ├── authentication/      # presentación de los flujos existentes
 │       ├── creation/            # placeholder de creación existente
+│       ├── failures/            # estados compartidos de conexión y servidor, y llamada al 123
 │       ├── home/                # presentation, application y data
 │       ├── onboarding/          # bienvenida de primer uso: presentation, application y data
 │       └── emergencies/         # componentes domain-facing existentes
