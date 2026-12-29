@@ -16,6 +16,7 @@ apps/mobile/
 │       ├── creation/            # placeholder de creación existente
 │       ├── failures/            # estados compartidos de conexión y servidor, y llamada al 123
 │       ├── onboarding/          # bienvenida de primer uso: presentation, application y data
+│       ├── location/            # ubicación del dispositivo: presentation, application y data
 │       ├── patient/             # inicio del paciente con SOS: presentation, application y data
 │       └── emergencies/         # componentes domain-facing existentes
 ```

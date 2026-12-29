@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, Text } from 'react-native';
 import { colors, sizing } from '../theme';
 import { iconNames } from './Icon';
 import { StateScreen, type StateScreenTone } from './StateScreen';
@@ -36,6 +36,7 @@ describe('StateScreen', () => {
   it.each<[StateScreenTone | undefined, string, string]>([
     [undefined, colors.ink100, colors.ink600],
     ['neutral', colors.ink100, colors.ink600],
+    ['info', colors.brand50, colors.brand600],
     ['warning', colors.warn50, colors.warn600],
     ['error', colors.sos50, colors.sos600],
   ])('colors the badge for the %s tone', (tone, background, icon) => {
@@ -43,6 +44,20 @@ describe('StateScreen', () => {
 
     expect(StyleSheet.flatten(screen.getByTestId('state-screen-badge').props.style).backgroundColor).toBe(background);
     expect(UNSAFE_getByType(iconNames.wifiOff).props.color).toBe(icon);
+  });
+
+  it('shows progress in place of the icon while busy', () => {
+    const { UNSAFE_queryByType } = render(<StateScreen {...base} busy primary={{ label: 'Primera', onPress: jest.fn() }} />);
+
+    expect(screen.getByRole('progressbar', { name: 'Título', busy: true })).toBeTruthy();
+    expect(UNSAFE_queryByType(iconNames.wifiOff)).toBeNull();
+  });
+
+  it('shows the header when there is one', () => {
+    render(<StateScreen {...base} header={<Text>Barra</Text>} primary={{ label: 'Primera', onPress: jest.fn() }} />);
+
+    expect(screen.getByText('Barra')).toBeTruthy();
+    expect(screen.queryByRole('progressbar')).toBeNull();
   });
 
   it('keeps the emergency color for emergency actions only', () => {

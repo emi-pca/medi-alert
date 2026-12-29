@@ -15,3 +15,7 @@ La configuración Expo permanece en `apps/mobile`. Las variables `EXPO_PUBLIC_*`
 ## Almacenamiento seguro
 
 `expo-secure-store` (instalado con `npx expo install`) guarda `idToken` y `refreshToken` en el Keychain o el Keystore, accesibles solo con el dispositivo desbloqueado y sin migrar a otro dispositivo. Es un módulo nativo: un cliente de desarrollo propio debe recompilarse para incluirlo; Expo Go ya lo trae. En web se usa almacenamiento en memoria.
+
+## Ubicación
+
+`expo-location` (instalado con `npx expo install`) lee la ubicación. Su plugin en `app.json` define el texto del permiso en iOS y no declara la ubicación en segundo plano ni la actividad física. Es un módulo nativo: un cliente de desarrollo propio debe recompilarse para incluirlo. En Expo Go el permiso se pide a nombre de «Expo Go» y con su texto.

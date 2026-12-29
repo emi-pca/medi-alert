@@ -1,12 +1,12 @@
-import { useEffect } from 'react';
-import { AccessibilityInfo, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { AccessibilityInfo, ActivityIndicator, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText } from './AppText';
 import { Button } from './Button';
 import { Icon, type IconName } from './Icon';
-import { colors, radii, spacing } from '../theme';
+import { colors, layout, radii, spacing } from '../theme';
 
-export type StateScreenTone = 'neutral' | 'warning' | 'error';
+export type StateScreenTone = 'neutral' | 'info' | 'warning' | 'error';
 
 export type StateScreenAction = {
   label: string;
@@ -17,6 +17,10 @@ export type StateScreenAction = {
 export type StateScreenProps = {
   icon: IconName;
   tone?: StateScreenTone;
+  /** Something is in progress: shows a spinner in place of the icon. */
+  busy?: boolean;
+  /** Bar at the top, for example a `TopBar` with the way back. */
+  header?: ReactNode;
   /** What happened, supplied by the consuming feature. */
   title: string;
   /** What the person can do about it. */
@@ -33,6 +37,7 @@ const DESCRIPTION_MAX_WIDTH = 272;
 
 const toneStyles: Record<StateScreenTone, { background: string; icon: string }> = {
   neutral: { background: colors.ink100, icon: colors.ink600 },
+  info: { background: colors.brand50, icon: colors.brand600 },
   warning: { background: colors.warn50, icon: colors.warn600 },
   error: { background: colors.sos50, icon: colors.sos600 },
 };
@@ -43,16 +48,21 @@ const toneStyles: Record<StateScreenTone, { background: string; icon: string }> 
  * stay visible. It replaces the current screen, so it is announced to screen
  * readers when it appears. For a state inside a screen use `StateView`.
  */
-export function StateScreen({ icon, tone = 'neutral', title, description, primary, secondary }: StateScreenProps) {
+export function StateScreen({ icon, tone = 'neutral', busy = false, header, title, description, primary, secondary }: StateScreenProps) {
   useEffect(() => {
     if (Platform.OS !== 'web') AccessibilityInfo.announceForAccessibility(`${title}. ${description}`);
   }, [title, description]);
 
   return (
     <SafeAreaView style={styles.safe}>
+      {header ? <View style={styles.header}>{header}</View> : null}
       <ScrollView contentContainerStyle={styles.content} alwaysBounceVertical={false}>
         <View testID="state-screen-badge" style={[styles.badge, { backgroundColor: toneStyles[tone].background }]}>
-          <Icon name={icon} size={BADGE_ICON_SIZE} color={toneStyles[tone].icon} />
+          {busy ? (
+            <ActivityIndicator accessible accessibilityRole="progressbar" accessibilityLabel={title} accessibilityState={{ busy: true }} color={toneStyles[tone].icon} />
+          ) : (
+            <Icon name={icon} size={BADGE_ICON_SIZE} color={toneStyles[tone].icon} />
+          )}
         </View>
         <AppText variant="title2" accessibilityRole="header" style={styles.title}>{title}</AppText>
         <AppText variant="body" style={styles.description}>{description}</AppText>
@@ -76,6 +86,7 @@ export function StateScreen({ icon, tone = 'neutral', title, description, primar
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.surface },
+  header: { paddingHorizontal: layout.screenPadding },
   content: {
     flexGrow: 1,
     alignItems: 'center',

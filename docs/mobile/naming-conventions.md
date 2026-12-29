@@ -30,7 +30,8 @@ stays as it is; if that feature grows, new folders follow this guide.
 | Component | `PascalCase` | `HomeInfoCard.tsx`, `StatusBadge.tsx` |
 | Hook | `use` + `PascalCase` | `usePatientHome.ts`, `useSignIn.ts` |
 | Port (interface) | `PascalCase` + `Repository` | `LocationRepository.ts`, `AuthRepository.ts` |
-| Simulated repository | `camelCase` + `StaticRepository` | `locationStaticRepository.ts`, `authStaticRepository.ts` |
+| Simulated repository | `camelCase` + `StaticRepository` | `medicalProfileStaticRepository.ts`, `authStaticRepository.ts` |
+| Repository over a device capability | `camelCase` + `DeviceRepository` | `locationDeviceRepository.ts` |
 | HTTP repository | `camelCase` + `HttpRepository` | `authHttpRepository.ts` |
 | Models | `PascalCase` + `Models` | `PatientHomeModels.ts` |
 | Discriminated state | `PascalCase` + `State` | `LoadState.ts`, `SessionState.ts` |
@@ -39,8 +40,8 @@ stays as it is; if that feature grows, new folders follow this guide.
 | Public entry point | `index.ts` | `features/patient/index.ts` |
 
 - The file name matches the main symbol it exports: `LocationRepository.ts`
-  exports `LocationRepository`, and `locationStaticRepository.ts` exports
-  `locationStaticRepository`.
+  exports `LocationRepository`, and `medicalProfileStaticRepository.ts` exports
+  `medicalProfileStaticRepository`.
 - Simulated data carries `Static` in its name so it is never mistaken for a
   real integration.
 - Types received from the Backend use the `Dto` suffix and never leave `data`;
@@ -53,7 +54,7 @@ stays as it is; if that feature grows, new folders follow this guide.
   are thin entry points and are covered through the screens they import.
 - A test sits next to the module it covers, with the same name and the
   `.test.ts` or `.test.tsx` suffix: `usePatientHome.test.ts`, `PatientHomeScreen.test.tsx`,
-  `locationStaticRepository.test.ts`, `tokens.test.ts`. Do not use `__tests__`
+  `medicalProfileStaticRepository.test.ts`, `tokens.test.ts`. Do not use `__tests__`
   folders.
 - A test that verifies a shared contract across several modules is named after
   that contract, in the folder of the modules it covers:

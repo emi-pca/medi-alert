@@ -7,13 +7,13 @@
  * wording need a legal review before handling real data.
  */
 export const consentNotice = {
-  version: '2026-12-29',
+  version: '2026-12-29.2',
   title: 'Autoriza el uso de tus datos',
   intro: 'Antes de pedirte información, queremos que sepas cómo la tratamos según la Ley 1581 de 2012.',
   sections: [
     {
       heading: 'Qué datos usamos',
-      body: 'Tu nombre, documento, celular, correo y EPS. Cuando pides ayuda, también tu ubicación.',
+      body: 'Tu nombre, documento, celular, correo y EPS. Con tu permiso, también tu ubicación mientras usas la app; para mostrarte la dirección, tu celular la consulta con el servicio de mapas de Apple o Google.',
     },
     {
       heading: 'Para qué los usamos',

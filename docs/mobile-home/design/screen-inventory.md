@@ -77,7 +77,7 @@ screens to `(paramedic)`.
 help can be requested (MAF-24); the medical profile icon is blue, because red is
 only for the SOS; "Cerrar sesión" stays there until the Account screen exists
 (MAF-46); and the tabs and the notifications bell arrive with their screens. The
-location is simulated until MAF-23. Sign-in also links to the 123 line.
+location is the real one of the device since MAF-23. Sign-in also links to the 123 line.
 
 ## Paciente · Pagos con Stripe
 
@@ -150,12 +150,13 @@ list arrives with MAF-28.
 | Screen | Role | Status | Ticket |
 | --- | --- | --- | --- |
 | Sin conexión a internet | Paciente | Simulated | MAF-20 |
-| El GPS está desactivado | Ambos | Pending | MAF-23 |
-| Sin permiso de ubicación | Ambos | Pending | MAF-23 |
-| No encontramos tu ubicación | Paciente | Pending | MAF-23 |
+| Activa tu ubicación (explicación previa al permiso) | Paciente | Simulated | MAF-23 |
+| El GPS está desactivado | Ambos | Simulated | MAF-23 |
+| Sin permiso de ubicación | Ambos | Simulated | MAF-23 |
+| No encontramos tu ubicación | Paciente | Simulated | MAF-23 |
 | No se pudo enviar la emergencia | Paciente | Pending | MAF-24 |
 | Todos los paramédicos están ocupados | Paciente | Pending | MAF-25 |
-| Obteniendo tu ubicación | Paramédico | Pending | MAF-33 |
+| Obteniendo tu ubicación | Ambos | Simulated | MAF-23 (paciente), MAF-33 (paramédico) |
 | Emergencia cancelada | Paramédico | Pending | MAF-25 |
 | No pudimos calcular la ruta | Paramédico | Pending | MAF-33 |
 | Algo salió mal de nuestro lado | Ambos | Simulated | MAF-20 |
@@ -167,7 +168,9 @@ The loading state uses the existing `LoadingSkeleton` component and arrives with
 the first list (MAF-28). Full-screen states use `StateScreen`; states inside a
 screen use `StateView`. `SessionGate` shows "Tu sesión expiró" when a renewal is
 rejected (MAF-16), and the connection and server states when the session cannot
-be restored at startup (MAF-20).
+be restored at startup (MAF-20). The location states use the real location of the
+device; "Activa tu ubicación" is not in the design, and "Llamar al 123" replaces
+"Escribir dirección" and "Usar dirección habitual" until an address can be saved.
 
 ## Repository screens outside the design
 

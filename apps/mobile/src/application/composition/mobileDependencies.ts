@@ -7,8 +7,9 @@ import { createSessionManager, type AuthRepository, type SessionManager } from '
 import type { ConsentRepository } from '@/features/consent';
 import { consentStaticRepository } from '@/features/consent/data/consentStaticRepository';
 import { welcomePreferenceStorageRepository } from '@/features/onboarding/data/welcomePreferenceStorageRepository';
-import type { LocationRepository, MedicalProfileRepository } from '@/features/patient';
-import { locationStaticRepository } from '@/features/patient/data/locationStaticRepository';
+import type { LocationRepository } from '@/features/location';
+import { locationDeviceRepository } from '@/features/location/data/locationDeviceRepository';
+import type { MedicalProfileRepository } from '@/features/patient';
 import { medicalProfileStaticRepository } from '@/features/patient/data/medicalProfileStaticRepository';
 import type { WelcomePreferenceRepository } from '@/features/onboarding';
 import { resolveApiBaseUrl } from './apiConfig';
@@ -50,7 +51,7 @@ export const mobileDependencies: {
   sessionManager,
   authRepository: authStaticRepository,
   consentRepository: consentStaticRepository,
-  locationRepository: locationStaticRepository,
+  locationRepository: locationDeviceRepository,
   medicalProfileRepository: medicalProfileStaticRepository,
   welcomePreferenceRepository: welcomePreferenceStorageRepository,
 };
