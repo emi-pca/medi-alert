@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { AppText, Avatar, Badge, Button, Icon, IconButton, LoadingSkeleton, SegmentedControl, SelectTile, StateView, Surface, Switch, TabBar, TextField, Toast, TopBar } from '..';
+import { AppText, Avatar, Badge, Button, Icon, IconButton, LoadingSkeleton, SegmentedControl, SelectTile, StateScreen, StateView, Surface, Switch, TabBar, TextField, Toast, TopBar } from '..';
 import { CatalogSection } from './CatalogSection';
 import { borderWidths, elevation, opacity, primitiveColors, radii, semanticColors, spacing, typography } from '../tokens';
 import { KeyboardForm, ScreenContainer, ScreenScroll } from '../layouts/Screen';
@@ -29,6 +29,7 @@ export function DesignSystemCatalog() {
       <CatalogSection title="Layouts"><KeyboardForm><AppText>KeyboardForm reutilizable</AppText></KeyboardForm></CatalogSection>
       <CatalogSection title="Toast"><View style={styles.toasts}><Toast tone="info" icon="ambulance" title="Carlos está muy cerca" description="Llega en 1 min" action={{ label: 'Ver', onPress: () => undefined }} /><Toast tone="success" title="Cambios guardados" /><Toast tone="warning" icon="wifiOff" title="Sin conexión" description="Reintentando…" /><Toast tone="error" title="No se pudo enviar" description="Inténtalo de nuevo." action={{ label: 'Reintentar', onPress: () => undefined }} /></View></CatalogSection>
       <CatalogSection title="States"><StateView title="Estado vacío" description="No hay información disponible." /></CatalogSection>
+      <CatalogSection title="StateScreen">{(['neutral', 'warning', 'error'] as const).map((tone) => <View key={tone} style={styles.stateScreen}><StateScreen icon={tone === 'neutral' ? 'lockClosed' : tone === 'warning' ? 'wifiOff' : 'serverError'} tone={tone} title={`Estado ${tone}`} description="Qué pasó y qué puede hacer la persona." primary={{ label: 'Acción principal', onPress: () => undefined, variant: tone === 'warning' ? 'emergency' : 'default' }} secondary={{ label: 'Acción secundaria', onPress: () => undefined }} /></View>)}</CatalogSection>
     </ScreenScroll></ScreenContainer>
   );
 }
@@ -41,6 +42,7 @@ const styles = StyleSheet.create({
   iconRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   buttonGroup: { gap: spacing.xs },
+  stateScreen: { height: 520 },
   toasts: { gap: spacing.md },
   elevationSample: { height: 48, backgroundColor: semanticColors.surface, borderRadius: radii.md },
 });

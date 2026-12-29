@@ -89,24 +89,91 @@ describe('createSessionManager', () => {
       await expect(storage.read()).resolves.toBeUndefined();
     });
 
-    it.each(['network', 'server', 'unknown'] as const)('keeps the stored tokens after a %s failure', async (reason) => {
+    it.each(['network', 'server'] as const)('keeps the stored tokens and can be retried after a %s failure', async (reason) => {
       const repository = createRepository({ refresh: jest.fn(async () => { throw new SessionError(reason); }) });
       const { manager, storage } = setup({ storage: createInMemorySessionStorage(stored), repository });
 
       await manager.restore();
 
-      expect(manager.getState()).toEqual({ status: 'anonymous', expired: false });
+      expect(manager.getState()).toEqual({ status: 'unavailable', reason, retrying: false });
       await expect(storage.read()).resolves.toEqual(stored);
     });
 
-    it('treats an unexpected failure as transient', async () => {
+    it('restores the session when the retry succeeds', async () => {
+      const refresh = jest.fn(async () => tokens('renewed')).mockRejectedValueOnce(new SessionError('network'));
+      const { manager, listener } = setup({ storage: createInMemorySessionStorage(stored), repository: createRepository({ refresh }) });
+      await manager.restore();
+      listener.mockClear();
+
+      const retry = manager.retryRestore();
+      expect(manager.getState()).toEqual({ status: 'unavailable', reason: 'network', retrying: true });
+      await retry;
+
+      expect(manager.getState()).toEqual({ status: 'authenticated', user: { ...user(), role: 'patient' } });
+      expect(listener).toHaveBeenCalledTimes(2);
+    });
+
+    it('reports the latest reason when the retry fails too, and can be retried again', async () => {
+      const refresh = jest.fn(async () => tokens('renewed'))
+        .mockRejectedValueOnce(new SessionError('network'))
+        .mockRejectedValueOnce(new SessionError('server'));
+      const { manager } = setup({ storage: createInMemorySessionStorage(stored), repository: createRepository({ refresh }) });
+      await manager.restore();
+
+      await manager.retryRestore();
+      expect(manager.getState()).toEqual({ status: 'unavailable', reason: 'server', retrying: false });
+
+      await manager.retryRestore();
+      expect(manager.getState().status).toBe('authenticated');
+    });
+
+    it('expires the session when the retry is rejected', async () => {
+      const refresh = jest.fn(async () => tokens('renewed'))
+        .mockRejectedValueOnce(new SessionError('network'))
+        .mockRejectedValueOnce(new SessionError('expired'));
+      const { manager, storage } = setup({ storage: createInMemorySessionStorage(stored), repository: createRepository({ refresh }) });
+      await manager.restore();
+
+      await manager.retryRestore();
+
+      expect(manager.getState()).toEqual({ status: 'anonymous', expired: true });
+      await expect(storage.read()).resolves.toBeUndefined();
+    });
+
+    it('runs one retry at a time and none in other states', async () => {
+      const refresh = jest.fn(async () => tokens('renewed')).mockRejectedValueOnce(new SessionError('network'));
+      const { manager } = setup({ storage: createInMemorySessionStorage(stored), repository: createRepository({ refresh }) });
+      await manager.retryRestore();
+      expect(refresh).not.toHaveBeenCalled();
+      await manager.restore();
+
+      await Promise.all([manager.retryRestore(), manager.retryRestore()]);
+      expect(refresh).toHaveBeenCalledTimes(2);
+
+      await manager.retryRestore();
+      expect(refresh).toHaveBeenCalledTimes(2);
+    });
+
+    it('retries with the rotated tokens when only the user request failed', async () => {
+      const refresh = jest.fn(async () => tokens('renewed'));
+      const getCurrentUser = jest.fn(async () => user()).mockRejectedValueOnce(new SessionError('network'));
+      const { manager } = setup({ storage: createInMemorySessionStorage(stored), repository: createRepository({ refresh, getCurrentUser }) });
+      await manager.restore();
+
+      await manager.retryRestore();
+
+      expect(refresh).toHaveBeenLastCalledWith({ idToken: 'id-renewed', refreshToken: 'refresh-renewed' });
+      expect(manager.getState().status).toBe('authenticated');
+    });
+
+    it('leaves an unexpected failure at sign-in with the latest tokens', async () => {
       const repository = createRepository({ getCurrentUser: jest.fn(async () => { throw new Error('unexpected'); }) });
       const { manager, storage } = setup({ storage: createInMemorySessionStorage(stored), repository });
 
       await manager.restore();
 
       expect(manager.getState()).toEqual({ status: 'anonymous', expired: false });
-      await expect(storage.read()).resolves.toEqual(stored);
+      await expect(storage.read()).resolves.toEqual({ idToken: 'id-renewed', refreshToken: 'refresh-renewed' });
     });
 
     it('ends a stored session whose role has no mobile experience', async () => {

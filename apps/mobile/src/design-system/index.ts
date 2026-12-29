@@ -13,6 +13,8 @@ export type { LoadingSkeletonProps } from './components/LoadingSkeleton';
 export { ListRow } from './components/ListRow';
 export { SegmentedControl } from './components/SegmentedControl';
 export { SelectTile } from './components/SelectTile';
+export { StateScreen } from './components/StateScreen';
+export type { StateScreenAction, StateScreenProps, StateScreenTone } from './components/StateScreen';
 export { StateView } from './components/StateView';
 export { Surface } from './components/Surface';
 export { Switch } from './components/Switch';

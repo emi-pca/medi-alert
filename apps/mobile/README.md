@@ -30,6 +30,9 @@ each role can only open its own routes. Use "Cerrar sesión" at the bottom of
 each home to switch accounts.
 The account in `STATIC_EXPIRING_DOCUMENT` signs in normally but its renewal is
 rejected, so reopening the app with it shows "Tu sesión expiró".
+The accounts in `staticRestoreFailureDocuments` sign in normally, but the first
+renewal after reopening the app fails without connection or with a server
+error; "Reintentar" then restores the session.
 
 The session is stored with `expo-secure-store` on iOS and Android and survives
 restarts. On the web it lives in memory and is lost on reload. A custom
@@ -63,7 +66,7 @@ A run fails when coverage drops below its threshold.
 | Scope | Statements | Branches | Functions | Lines | Target for S4 |
 | --- | --- | --- | --- | --- | --- |
 | Design System | 95% | 95% | 95% | 95% | 95% |
-| Mobile logic | 84% | 82% | 75% | 84% | 85% |
+| Mobile logic | 86% | 84% | 77% | 85% | 85% |
 
 The mobile logic thresholds are floors taken from the coverage measured when
 they were introduced, so the current state passes and coverage cannot go down.

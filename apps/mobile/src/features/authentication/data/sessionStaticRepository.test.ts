@@ -1,5 +1,5 @@
 import { SessionError } from '../application/models/SessionError';
-import { STATIC_EXPIRING_DOCUMENT, staticTokensFor } from './authStaticRepository';
+import { STATIC_EXPIRING_DOCUMENT, staticRestoreFailureDocuments, staticTokensFor } from './authStaticRepository';
 import { sessionStaticRepository } from './sessionStaticRepository';
 
 const PATIENT = '1000000001';
@@ -33,6 +33,13 @@ describe('sessionStaticRepository', () => {
     ['the account that always expires', { idToken: `static-id-token.${STATIC_EXPIRING_DOCUMENT}`, refreshToken: `static-refresh-token.${STATIC_EXPIRING_DOCUMENT}` }],
   ])('rejects %s as an expired session', async (_, tokens) => {
     await expect(captureReason(sessionStaticRepository.refresh(tokens))).resolves.toBe('expired');
+  });
+
+  it.each(['network', 'server'] as const)('fails the first renewal with a %s failure and then renews', async (reason) => {
+    const tokens = staticTokensFor(staticRestoreFailureDocuments[reason]);
+
+    await expect(captureReason(sessionStaticRepository.refresh(tokens))).resolves.toBe(reason);
+    await expect(sessionStaticRepository.refresh(tokens)).resolves.toMatchObject({ accessToken: tokens.accessToken });
   });
 
   it('returns the user and role of the access token without contact data', async () => {

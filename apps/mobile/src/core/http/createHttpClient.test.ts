@@ -110,6 +110,20 @@ describe('createHttpClient', () => {
     expect(error.messages).toEqual([]);
   });
 
+  it.each([
+    ['the stable code', { code: 'INVALID_CREDENTIALS' }, 'INVALID_CREDENTIALS'],
+    ['no code when it is absent', {}, undefined],
+    ['no code when it is not text', { code: 7 }, undefined],
+  ])('keeps %s of the error contract', async (_, extra, code) => {
+    const body = { statusCode: 401, error: 'Unauthorized', messages: ['Detail.'], ...extra };
+    const client = createHttpClient({ baseUrl: BASE_URL, fetch: createFetchDouble(jsonResponse(401, body)) });
+
+    const error = await captureError(client.get('resource'));
+
+    expect(error.code).toBe(code);
+    expect(error.messages).toEqual(['Detail.']);
+  });
+
   it('reports a successful response with a body that is not JSON as unknown', async () => {
     const client = createHttpClient({ baseUrl: BASE_URL, fetch: createFetchDouble(new Response('<html>', { status: 200 })) });
 

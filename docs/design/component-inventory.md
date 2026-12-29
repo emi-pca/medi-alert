@@ -28,6 +28,7 @@ changes it.
 | `Badge` | Match | — |
 | `Avatar` | Match | — |
 | `StateView` | Match | — |
+| `StateScreen` | Match: full-screen `StateView` of the reference, with the actions at the bottom | MAF-20 |
 | `Toast` | Match: `info`, `success`, `warning`, and `error` tones | MAF-13 |
 | `BottomSheet` | Create | MAF-27 |
 

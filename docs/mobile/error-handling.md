@@ -2,7 +2,22 @@
 
 ## Errores HTTP
 
-El cliente de `src/core/http` convierte toda falla en un `HttpError` con un `kind` discriminado (`network`, `timeout`, `unauthorized`, `forbidden`, `validation`, `conflict`, `server`, `unknown`), según [ADR-001](decisions/ADR-001-http-client.md). Conserva `status` y `messages` del contrato del backend, pero esos textos nunca se muestran: cada feature traduce el error a su propio mensaje.
+El cliente de `src/core/http` convierte toda falla en un `HttpError` con un `kind` discriminado (`network`, `timeout`, `unauthorized`, `forbidden`, `validation`, `conflict`, `server`, `unknown`), según [ADR-001](decisions/ADR-001-http-client.md). Conserva `status`, `code` y `messages` del contrato del backend, pero esos textos nunca se muestran: cada feature traduce el error a su propio mensaje. `code` es el código estable del backend (`docs/backend/error-handling.md`) y falta si la respuesta no lo trae.
+
+## Estados compartidos
+
+`httpFailureReason`, en `src/core/http`, es la única traducción de una falla a los estados comunes de la app. La capa `data` de cada feature parte de ella y solo agrega lo que cambia en su caso de uso (en el inicio de sesión, un `401` son credenciales incorrectas).
+
+| Motivo | `kind` | Pantalla | Acciones |
+| --- | --- | --- | --- |
+| `network` | `network`, `timeout` | «Sin conexión a internet» (`ServiceFailureScreen`) | «Llamar al 123» si aplica y «Reintentar» |
+| `server` | `server` | «Algo salió mal de nuestro lado» (`ServiceFailureScreen`) | «Reintentar» y «Llamar al 123» si aplica |
+| `expired` | `unauthorized` | «Tu sesión expiró» (`SessionExpiredScreen`) | «Iniciar sesión» |
+| `unknown` | Los demás | Ninguna compartida | La decide la feature |
+
+`ServiceFailureScreen` pertenece a la feature `failures` y se importa desde su `index.ts`. `emergencyCall` ofrece la línea 123: se usa donde un paciente pueda necesitar ayuda y se omite en las pantallas del paramédico. `activeEmergency` agrega que la emergencia sigue en curso, y solo se pasa cuando existe una. `useEmergencyCall` abre el teléfono con el 123; si el dispositivo no puede, un Toast indica marcarlo desde otro teléfono.
+
+Una falla que no impide usar la pantalla (por ejemplo, al iniciar sesión) se sigue mostrando con un Toast.
 
 ## Inicio de sesión
 
@@ -26,9 +41,10 @@ Reintentar repite el último intento con los mismos datos.
 | Motivo | Origen | Efecto |
 | --- | --- | --- |
 | `expired` | `401`, `403` o `400`/`422` | Se borran los tokens y aparece «Tu sesión expiró», que lleva al inicio de sesión |
-| `network`, `server`, `unknown` | Sin conexión, `5xx` u otra falla | La sesión no termina: en una petición se usa el token actual; al abrir la app se conservan los tokens y la persona llega al inicio de sesión |
+| `network`, `server` | Sin conexión, tiempo agotado o `5xx` | La sesión no termina: en una petición se usa el token actual; al abrir la app se conservan los tokens y aparece la pantalla del estado con «Reintentar» ([ADR-004](decisions/ADR-004-session-restore-retry.md)) |
+| `unknown` | Otra falla | La sesión no termina: en una petición se usa el token actual; al abrir la app se conservan los tokens y la persona llega al inicio de sesión |
 
-Al cerrar sesión, una falla de la revocación no se muestra ni detiene nada: los tokens se borran del dispositivo igual (ADR-002). Las pantallas completas de sin conexión y error del servidor son de MAF-20. Las validaciones locales del formulario (campos vacíos o cortos) siguen en la pantalla; las demás pantallas de autenticación todavía no usan el backend.
+Al cerrar sesión, una falla de la revocación no se muestra ni detiene nada: los tokens se borran del dispositivo igual (ADR-002). Las validaciones locales del formulario (campos vacíos o cortos) siguen en la pantalla; las demás pantallas de autenticación todavía no usan el backend.
 
 `useHome` expone un estado discriminado `loading | success | error`, conserva las métricas previas durante un refresh y guarda la causa original dentro de `HomeLoadError` sin usarla como mensaje visible. La futura integración deberá separar errores técnicos, de dominio y desconocidos, con mensajes de presentación independientes y sin exponer causas sensibles.
 

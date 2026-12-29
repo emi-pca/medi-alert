@@ -56,7 +56,7 @@ without an approved requirement shows `—`; do not invent new identifiers.
 
 | Requirement | Ticket | Title | Priority | Sprint | Branch | PR | Test | Evidence | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| — | MAF-20 | Mostrar los estados de conectividad, error del servidor y sesión expirada | P0 | S2 | | | | | Pending |
+| — | MAF-20 | Mostrar los estados de conectividad, error del servidor y sesión expirada | P0 | S2 | `feat/MAF-20` | [#41](https://github.com/emi-pca/medi-alert/pull/41) | `httpFailureReason.test.ts`, `StateScreen.test.tsx`, `ServiceFailureScreen.test.tsx`, `useEmergencyCall.test.ts`, `createSessionManager.test.ts`, `SessionGate.test.tsx` | Validation and Evidence sections of #41 | Done |
 | FR-03 | MAF-21 | Aceptar el consentimiento informado | P0 | S2 | | | | | Pending |
 | FR-04 | MAF-22 | Mostrar el inicio del paciente con SOS y llamada al 123 | P0 | S2 | | | | | Pending |
 | FR-04 | MAF-23 | Pedir el permiso de ubicación y manejar sus estados | P0 | S2 | | | | | Pending |
