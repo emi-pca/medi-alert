@@ -20,6 +20,7 @@ changes it.
 | Component | Status | Ticket |
 | --- | --- | --- |
 | `Button` | Match | — |
+| `SosButton` | Match: 212 pt red circle with halo; it cannot be disabled | MAF-22 |
 | `IconButton` | Match: `plain`, `soft`, `surface`, and `brand` variants | MAF-59 |
 | `TextField` | Match | — |
 | `Switch` | Match | — |

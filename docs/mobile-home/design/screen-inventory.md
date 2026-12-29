@@ -63,7 +63,7 @@ screens to `(paramedic)`.
 
 | Screen | Status | Ticket |
 | --- | --- | --- |
-| Inicio · SOS (`/home`) | Pending | MAF-22 |
+| Inicio · SOS (`/home`) | Simulated | MAF-22 |
 | Pedir ayuda (tipo y destinatario opcionales) | Pending | MAF-24 |
 | Buscando paramédico | Pending | MAF-25 |
 | Paramédico asignado | Pending | MAF-32, MAF-37 |
@@ -73,9 +73,11 @@ screens to `(paramedic)`.
 | En atención | Pending | MAF-37 |
 | Atención finalizada (único momento de pago) | Pending | MAF-41, MAF-56 |
 
-`/home` exists since MAF-17 with only the greeting and, until the Account
-screen exists, the "Cerrar sesión" button from MAF-18. Its SOS content arrives
-with MAF-22.
+`/home` differs from the design in four points: the SOS calls the 123 line until
+help can be requested (MAF-24); the medical profile icon is blue, because red is
+only for the SOS; "Cerrar sesión" stays there until the Account screen exists
+(MAF-46); and the tabs and the notifications bell arrive with their screens. The
+location is simulated until MAF-23. Sign-in also links to the 123 line.
 
 ## Paciente · Pagos con Stripe
 
@@ -173,5 +175,4 @@ be restored at startup (MAF-20).
 | --- | --- | --- |
 | Consentimiento informado | `/signup` | The design has no consent screen; MAF-21 defines it with Design System components. Simulated. |
 | Registro | `/signup` | The design has no sign-up screen; MAF-31 defines it. |
-| Inicio con métricas | No route | Prototype with simulated data; not in design v2. |
 | Crear | `/create` | Placeholder screen; not in design v2. |

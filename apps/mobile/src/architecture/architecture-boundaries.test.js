@@ -148,15 +148,15 @@ describe('mobile architecture boundaries', () => {
   it('rejects private feature imports, relative application violations and backend imports', () => {
     expect(isViolation(fixtureImport('app/(public)/login.tsx', '@/features/authentication/presentation/screens/LoginScreen', 'src/features/authentication/presentation/screens/LoginScreen.tsx'))).toBe(true);
     expect(isViolation(fixtureImport('app/(public)/login.tsx', '../src/features/authentication/presentation/screens/LoginScreen', 'src/features/authentication/presentation/screens/LoginScreen.tsx'))).toBe(true);
-    expect(isViolation(fixtureImport('src/features/home/application/useHome.ts', '../../presentation/models/HomeModels', 'src/features/home/presentation/models/HomeModels.ts'))).toBe(true);
-    expect(isViolation(fixtureImport('src/features/home/application/useHome.ts', '@/features/home/data/homeStaticRepository', 'src/features/home/data/homeStaticRepository.ts'))).toBe(true);
-    expect(isViolation(fixtureImport('src/features/home/presentation/screens/HomeScreen.tsx', '../../backend/src/main.ts', path.join(backendRoot, 'src/main.ts')))).toBe(true);
-    expect(isViolation(fixtureImport('src/features/home/presentation/screens/HomeScreen.tsx', '@backend/src/main.ts', path.join(backendRoot, 'src/main.ts')))).toBe(true);
+    expect(isViolation(fixtureImport('src/features/patient/application/usePatientHome.ts', '../../presentation/models/PatientHomeModels', 'src/features/patient/presentation/models/PatientHomeModels.ts'))).toBe(true);
+    expect(isViolation(fixtureImport('src/features/patient/application/usePatientHome.ts', '@/features/patient/data/locationStaticRepository', 'src/features/patient/data/locationStaticRepository.ts'))).toBe(true);
+    expect(isViolation(fixtureImport('src/features/patient/presentation/screens/PatientHomeScreen.tsx', '../../backend/src/main.ts', path.join(backendRoot, 'src/main.ts')))).toBe(true);
+    expect(isViolation(fixtureImport('src/features/patient/presentation/screens/PatientHomeScreen.tsx', '@backend/src/main.ts', path.join(backendRoot, 'src/main.ts')))).toBe(true);
   });
 
   it('allows local imports and rejects only the real backend directory', () => {
-    expect(isViolation(fixtureImport('src/features/home/presentation/screens/HomeScreen.tsx', '../../application/ports/HomeRepository', 'src/features/home/application/ports/HomeRepository.ts'))).toBe(false);
-    expect(isViolation(fixtureImport('src/features/home/presentation/screens/HomeScreen.tsx', '../../backendish/src/main.ts', path.join(mobileRoot, '../backendish/src/main.ts')))).toBe(false);
+    expect(isViolation(fixtureImport('src/features/patient/presentation/screens/PatientHomeScreen.tsx', '../../application/ports/LocationRepository', 'src/features/patient/application/ports/LocationRepository.ts'))).toBe(false);
+    expect(isViolation(fixtureImport('src/features/patient/presentation/screens/PatientHomeScreen.tsx', '../../backendish/src/main.ts', path.join(mobileRoot, '../backendish/src/main.ts')))).toBe(false);
   });
 
   it('keeps core independent and the HTTP client and session storage out of presentation', () => {
@@ -172,7 +172,7 @@ describe('mobile architecture boundaries', () => {
   });
 
   it('allows the explicit composition-root exception', () => {
-    expect(isViolation(fixtureImport('src/application/composition/mobileDependencies.ts', '@/features/home/data/homeStaticRepository', 'src/features/home/data/homeStaticRepository.ts'))).toBe(false);
+    expect(isViolation(fixtureImport('src/application/composition/mobileDependencies.ts', '@/features/patient/data/locationStaticRepository', 'src/features/patient/data/locationStaticRepository.ts'))).toBe(false);
   });
 
   it('detects direct, indirect and index-mediated cycles', () => {

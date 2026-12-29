@@ -4,7 +4,7 @@
 |---|---|---|
 | Campo, modal y selección de pantalla | `useState` | pantalla de autenticación |
 | Temporizador de código | `useState` + `useEffect` | Recover Code |
-| Métricas, loading, error y refresh de Home | hook `useHome` + `HomeLoadState` | feature Home / application |
+| Ubicación y perfil médico del inicio (`loading`, `success`, `error` por separado) | hook `usePatientHome` + `LoadState`; solo en memoria | feature Patient / application |
 | Navegación | Expo Router | Application / rutas |
 | Sesión (`restoring`, `unavailable` con el motivo y si está reintentando, `anonymous` con o sin `expired`, `authenticated` con el usuario y su rol) | `createSessionManager` + `SessionProvider` / `useSession` | feature Authentication / application, compartido desde `src/application/providers` |
 | Estado remoto | No implementado | fase de integración |
@@ -12,6 +12,6 @@
 | Estado persistido | La bandera de bienvenida en AsyncStorage (`medialert.onboarding.welcomeSeen = "1"`), sin datos personales; `idToken` y `refreshToken` en SecureStore (`medialert.session.*`), solo en el dispositivo | feature Onboarding / data; `src/core/session` |
 | Estado global | Solo la sesión, con un Context y `useSyncExternalStore` | `src/application/providers` |
 
-No se introducen Redux, Zustand ni TanStack Query. Home usa un estado discriminado y conserva las métricas durante refresh; la implementación remota futura sustituirá únicamente el port en la composición.
+No se introducen Redux, Zustand ni TanStack Query. El inicio del paciente usa un estado discriminado por dato; la implementación remota futura sustituirá únicamente los ports en la composición.
 
 La sesión sigue [ADR-002](decisions/ADR-002-session-storage.md) (aceptado). `createSessionManager` no depende de React: guarda el token de acceso solo en memoria, renueva con una sola promesa compartida y descarta renovaciones que terminan después de un nuevo inicio de sesión. Si al abrir la app falla la conexión o el servidor, el estado es `unavailable` y `retryRestore` lo intenta de nuevo ([ADR-004](decisions/ADR-004-session-restore-retry.md)). Los tokens renovados se guardan antes de pedir el usuario, para que un reintento no use un token ya rotado. `SessionProvider` restaura la sesión al montar y expone el estado con `useSession`. En web no existe SecureStore: la sesión vive en memoria y se pierde al recargar.

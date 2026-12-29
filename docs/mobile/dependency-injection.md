@@ -2,9 +2,9 @@
 
 La estrategia actual es explícita y pequeña:
 
-- el port `HomeRepository` se define en `features/home/application/ports` porque Home todavía no tiene reglas de dominio reales;
-- implementaciones como `homeStaticRepository` viven en `data`;
-- `useHome(repository)` recibe la dependencia obligatoriamente;
+- los ports `LocationRepository` y `MedicalProfileRepository` se definen en `features/patient/application/ports`;
+- implementaciones como `locationStaticRepository` viven en `data`;
+- `usePatientHome(locationRepository, medicalProfileRepository)` recibe las dependencias obligatoriamente;
 - `application/composition/mobileDependencies.ts` selecciona la implementación estática en la frontera de composición;
 - `WelcomePreferenceRepository` (feature Onboarding) sigue el mismo patrón: `app/index.tsx` entrega a `WelcomeEntryScreen` la implementación elegida en `mobileDependencies`;
 - `AuthRepository` (feature Authentication) también: `app/login.tsx` entrega a `LoginScreen` el `authStaticRepository` elegido en `mobileDependencies`;

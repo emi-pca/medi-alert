@@ -14,7 +14,7 @@ El feature `home` separa pantalla, hook, servicio y modelos, y reutiliza `@/desi
 - `src/shared`: cliente HTTP, sesión, errores, analytics.
 - `src/design-system`: tokens, primitives y componentes accesibles.
 
-`homeStaticRepository` implementa el contrato `HomeRepository`; los valores actuales son datos estáticos y no deben presentarse como métricas de producción. Una fuente HTTP futura podrá sustituirla en el composition root.
+Los repositorios `*StaticRepository` implementan los contratos de cada feature con datos de prueba y no deben presentarse como datos reales. Una fuente HTTP futura podrá sustituirlos en el composition root.
 
 ## Reglas
 
