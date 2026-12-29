@@ -149,7 +149,7 @@ describe('mobile architecture boundaries', () => {
     expect(isViolation(fixtureImport('app/(public)/login.tsx', '@/features/authentication/presentation/screens/LoginScreen', 'src/features/authentication/presentation/screens/LoginScreen.tsx'))).toBe(true);
     expect(isViolation(fixtureImport('app/(public)/login.tsx', '../src/features/authentication/presentation/screens/LoginScreen', 'src/features/authentication/presentation/screens/LoginScreen.tsx'))).toBe(true);
     expect(isViolation(fixtureImport('src/features/patient/application/usePatientHome.ts', '../../presentation/models/PatientHomeModels', 'src/features/patient/presentation/models/PatientHomeModels.ts'))).toBe(true);
-    expect(isViolation(fixtureImport('src/features/patient/application/usePatientHome.ts', '@/features/patient/data/locationStaticRepository', 'src/features/patient/data/locationStaticRepository.ts'))).toBe(true);
+    expect(isViolation(fixtureImport('src/features/patient/application/usePatientHome.ts', '@/features/patient/data/medicalProfileStaticRepository', 'src/features/patient/data/medicalProfileStaticRepository.ts'))).toBe(true);
     expect(isViolation(fixtureImport('src/features/patient/presentation/screens/PatientHomeScreen.tsx', '../../backend/src/main.ts', path.join(backendRoot, 'src/main.ts')))).toBe(true);
     expect(isViolation(fixtureImport('src/features/patient/presentation/screens/PatientHomeScreen.tsx', '@backend/src/main.ts', path.join(backendRoot, 'src/main.ts')))).toBe(true);
   });
@@ -172,7 +172,7 @@ describe('mobile architecture boundaries', () => {
   });
 
   it('allows the explicit composition-root exception', () => {
-    expect(isViolation(fixtureImport('src/application/composition/mobileDependencies.ts', '@/features/patient/data/locationStaticRepository', 'src/features/patient/data/locationStaticRepository.ts'))).toBe(false);
+    expect(isViolation(fixtureImport('src/application/composition/mobileDependencies.ts', '@/features/patient/data/medicalProfileStaticRepository', 'src/features/patient/data/medicalProfileStaticRepository.ts'))).toBe(false);
   });
 
   it('detects direct, indirect and index-mediated cycles', () => {

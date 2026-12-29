@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { LocationRepository } from './ports/LocationRepository';
+import { useDeviceLocation, type LocationRepository } from '@/features/location';
 import type { MedicalProfileRepository } from './ports/MedicalProfileRepository';
 import type { LoadState } from './state/LoadState';
 
@@ -41,13 +41,12 @@ function useLoad<T>(load: () => Promise<T>) {
  * separately, so neither delays or hides the other, nor the way to get help.
  */
 export function usePatientHome(locationRepository: LocationRepository, medicalProfileRepository: MedicalProfileRepository) {
-  const location = useLoad(useCallback(() => locationRepository.getCurrentLocation(), [locationRepository]));
+  const location = useDeviceLocation(locationRepository);
   const medicalProfile = useLoad(useCallback(() => medicalProfileRepository.getMedicalProfile(), [medicalProfileRepository]));
 
   return {
-    location: location.state,
+    location,
     medicalProfile: medicalProfile.state,
-    retryLocation: location.retry,
     retryMedicalProfile: medicalProfile.retry,
   };
 }

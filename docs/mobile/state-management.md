@@ -4,7 +4,8 @@
 |---|---|---|
 | Campo, modal y selección de pantalla | `useState` | pantalla de autenticación |
 | Temporizador de código | `useState` + `useEffect` | Recover Code |
-| Ubicación y perfil médico del inicio (`loading`, `success`, `error` por separado) | hook `usePatientHome` + `LoadState`; solo en memoria | feature Patient / application |
+| Ubicación del dispositivo y lo que la impide | hook `useDeviceLocation` + `LocationState`; solo en memoria, nunca en logs | feature Location / application |
+| Perfil médico del inicio (`loading`, `success`, `error`) | hook `usePatientHome` + `LoadState`; solo en memoria | feature Patient / application |
 | Navegación | Expo Router | Application / rutas |
 | Sesión (`restoring`, `unavailable` con el motivo y si está reintentando, `anonymous` con o sin `expired`, `authenticated` con el usuario y su rol) | `createSessionManager` + `SessionProvider` / `useSession` | feature Authentication / application, compartido desde `src/application/providers` |
 | Estado remoto | No implementado | fase de integración |

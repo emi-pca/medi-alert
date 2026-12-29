@@ -46,7 +46,7 @@ Reintentar repite el último intento con los mismos datos.
 
 Al cerrar sesión, una falla de la revocación no se muestra ni detiene nada: los tokens se borran del dispositivo igual (ADR-002). Las validaciones locales del formulario (campos vacíos o cortos) siguen en la pantalla; las demás pantallas de autenticación todavía no usan el backend.
 
-`usePatientHome` carga la ubicación y el perfil médico por separado: cada dato tiene su estado `loading | success | error` y su propio reintento, y no guarda ni muestra la causa. El SOS y la línea 123 no dependen de ninguno, así que funcionan mientras cargan, cuando fallan y sin conexión.
+`usePatientHome` carga la ubicación y el perfil médico por separado: cada dato tiene su estado y su propio reintento, y no guarda ni muestra la causa. La ubicación distingue permiso sin pedir, permiso negado, GPS apagado y no encontrada, porque cada caso se resuelve distinto ([location.md](location.md)). El SOS y la línea 123 no dependen de ninguno, así que funcionan mientras cargan, cuando fallan y sin conexión.
 
 No se registran tokens, contraseñas, datos médicos, ubicaciones ni información personal. No se añade un logger global sin consumidores ni política de redacción definida.
 

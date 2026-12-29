@@ -2,10 +2,10 @@
 
 La estrategia actual es explícita y pequeña:
 
-- los ports `LocationRepository` y `MedicalProfileRepository` se definen en `features/patient/application/ports`;
-- implementaciones como `locationStaticRepository` viven en `data`;
+- los ports se definen en la feature que los usa: `LocationRepository` en `features/location/application/ports` y `MedicalProfileRepository` en `features/patient/application/ports`;
+- implementaciones como `locationDeviceRepository` (GPS real) y `medicalProfileStaticRepository` (simulada) viven en `data`;
 - `usePatientHome(locationRepository, medicalProfileRepository)` recibe las dependencias obligatoriamente;
-- `application/composition/mobileDependencies.ts` selecciona la implementación estática en la frontera de composición;
+- `application/composition/mobileDependencies.ts` selecciona cada implementación en la frontera de composición;
 - `WelcomePreferenceRepository` (feature Onboarding) sigue el mismo patrón: `app/index.tsx` entrega a `WelcomeEntryScreen` la implementación elegida en `mobileDependencies`;
 - `AuthRepository` (feature Authentication) también: `app/login.tsx` entrega a `LoginScreen` el `authStaticRepository` elegido en `mobileDependencies`;
 - `ConsentRepository` (feature Consent) también: `app/(public)/signup.tsx` entrega a `ConsentGate` el `consentStaticRepository` elegido en `mobileDependencies`;

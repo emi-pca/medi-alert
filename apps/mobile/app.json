@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Pantallas",
+    "name": "MediAlert",
     "slug": "pantallas-mobile",
     "version": "0.1.0",
     "orientation": "portrait",
@@ -8,7 +8,16 @@
     "userInterfaceStyle": "light",
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "MediAlert usa tu ubicación para que el paramédico llegue a donde estás.",
+          "locationAlwaysPermission": false,
+          "locationAlwaysAndWhenInUsePermission": false,
+          "motionUsagePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

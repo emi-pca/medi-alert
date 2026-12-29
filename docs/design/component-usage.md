@@ -16,7 +16,7 @@ Import from `@/design-system` or the public Design System index. Prefer semantic
 
 `SosButton` is the only way to ask for help on the patient home, once per screen: `<SosButton label="SOS" caption="…" onPress={…} />`. It has no disabled state, and `caption` must say what pressing it really does.
 
-`StateScreen` replaces the whole screen with what happened and what to do about it: `<StateScreen icon="wifiOff" tone="warning" title="…" description="…" primary={{ label: 'Llamar al 123', onPress: call, variant: 'emergency' }} secondary={{ label: 'Reintentar', onPress: retry, loading: retrying }} />`. Tones are `neutral` (default), `warning`, and `error`; the red button is reserved for `emergency` actions. It is announced to screen readers when it appears, and the message scrolls when large text does not fit. Use `StateView` for a state inside a screen.
+`StateScreen` replaces the whole screen with what happened and what to do about it: `<StateScreen icon="wifiOff" tone="warning" title="…" description="…" primary={{ label: 'Llamar al 123', onPress: call, variant: 'emergency' }} secondary={{ label: 'Reintentar', onPress: retry, loading: retrying }} />`. Tones are `neutral` (default), `info`, `warning`, and `error`. `busy` shows a spinner in place of the icon, and `header` takes a `TopBar` when there is a way back; the red button is reserved for `emergency` actions. It is announced to screen readers when it appears, and the message scrolls when large text does not fit. Use `StateView` for a state inside a screen.
 
 Elevation is reserved for sheets and elements floating over the map; flat controls such as `SegmentedControl` do not use shadows. Screen layouts apply the 20 px margin from `layout.screenPadding`.
 

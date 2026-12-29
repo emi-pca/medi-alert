@@ -66,7 +66,7 @@ A run fails when coverage drops below its threshold.
 | Scope | Statements | Branches | Functions | Lines | Target for S4 |
 | --- | --- | --- | --- | --- | --- |
 | Design System | 95% | 95% | 95% | 95% | 95% |
-| Mobile logic | 87% | 87% | 81% | 87% | 85% |
+| Mobile logic | 89% | 88% | 84% | 89% | 85% |
 
 The mobile logic thresholds are floors taken from the coverage measured when
 they were introduced, so the current state passes and coverage cannot go down.
