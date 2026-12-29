@@ -12,6 +12,7 @@ apps/mobile/
 │   ├── design-system/           # primitives, tokens y layouts reutilizables
 │   └── features/
 │       ├── authentication/      # presentación de los flujos existentes
+│       ├── consent/             # consentimiento informado antes de recolectar datos
 │       ├── creation/            # placeholder de creación existente
 │       ├── failures/            # estados compartidos de conexión y servidor, y llamada al 123
 │       ├── home/                # presentation, application y data

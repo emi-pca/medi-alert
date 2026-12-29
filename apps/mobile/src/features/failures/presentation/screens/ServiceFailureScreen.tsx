@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { StateScreen, Toast, spacing, type StateScreenProps } from '@/design-system';
+import { StateScreen, type StateScreenProps } from '@/design-system';
 import { useEmergencyCall } from '../../application/useEmergencyCall';
+import { EmergencyCallFailedToast } from '../components/EmergencyCallFailedToast';
 
 /** Failures that affect any screen and can be retried. */
 export type ServiceFailureReason = 'network' | 'server';
@@ -51,7 +51,6 @@ function contentFor(reason: ServiceFailureReason, emergencyCall: boolean, active
  */
 export function ServiceFailureScreen({ reason, onRetry, retrying = false, emergencyCall = false, activeEmergency = false }: ServiceFailureScreenProps) {
   const { call, failed } = useEmergencyCall();
-  const insets = useSafeAreaInsets();
   const retry = { label: 'Reintentar', onPress: onRetry, loading: retrying };
   const callLine = { label: 'Llamar al 123', onPress: () => void call() };
   const callFirst = emergencyCall && reason === 'network';
@@ -63,20 +62,11 @@ export function ServiceFailureScreen({ reason, onRetry, retrying = false, emerge
         primary={callFirst ? { ...callLine, variant: 'emergency' } : retry}
         secondary={callFirst ? retry : emergencyCall ? callLine : undefined}
       />
-      {failed ? (
-        <Toast
-          tone="error"
-          icon="call"
-          title="No pudimos abrir el teléfono"
-          description="Marca 123 desde cualquier teléfono."
-          style={[styles.toast, { top: insets.top + spacing.sm }]}
-        />
-      ) : null}
+      {failed ? <EmergencyCallFailedToast /> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  toast: { position: 'absolute', left: spacing.md, right: spacing.md },
 });

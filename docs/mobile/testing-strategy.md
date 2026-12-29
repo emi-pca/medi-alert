@@ -21,7 +21,7 @@ La cobertura se mide en dos alcances separados, cada uno con su configuración, 
 | Alcance | Qué mide | Configuración | Script | Umbral actual | Meta S4 |
 | --- | --- | --- | --- | --- | --- |
 | Design System | `src/design-system` (componentes, layouts, tipografía, tokens y tema; sin catálogo) | `jest.config.js` | `npm run test:design-system:coverage --workspace apps/mobile` | 95% en todas las métricas | 95% |
-| Lógica móvil | `src/features`, `src/application` y `src/core` | `jest.logic.config.js` | `npm run test:logic:coverage --workspace apps/mobile` | Sentencias 86%, ramas 84%, funciones 77%, líneas 85% | 85% |
+| Lógica móvil | `src/features`, `src/application` y `src/core` | `jest.logic.config.js` | `npm run test:logic:coverage --workspace apps/mobile` | Sentencias 87%, ramas 85%, funciones 79%, líneas 86% | 85% |
 
 Los umbrales de la lógica son pisos tomados de la cobertura medida al crearlos (MAF-12): el estado actual pasa y la cobertura no puede bajar. Cada ticket que agregue pruebas sube los pisos hasta el valor medido, redondeado hacia abajo; MAF-51 lleva la lógica a la meta de 85%. Las rutas de `app/` son entradas delgadas y no se miden.
 
