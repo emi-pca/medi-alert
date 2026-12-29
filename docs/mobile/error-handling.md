@@ -15,7 +15,7 @@ El cliente de `src/core/http` convierte toda falla en un `HttpError` con un `kin
 | `expired` | `unauthorized` | «Tu sesión expiró» (`SessionExpiredScreen`) | «Iniciar sesión» |
 | `unknown` | Los demás | Ninguna compartida | La decide la feature |
 
-`ServiceFailureScreen` pertenece a la feature `failures` y se importa desde su `index.ts`. `emergencyCall` ofrece la línea 123: se usa donde un paciente pueda necesitar ayuda y se omite en las pantallas del paramédico. `activeEmergency` agrega que la emergencia sigue en curso, y solo se pasa cuando existe una. `useEmergencyCall` abre el teléfono con el 123; si el dispositivo no puede, un Toast indica marcarlo desde otro teléfono.
+`ServiceFailureScreen` pertenece a la feature `failures` y se importa desde su `index.ts`. `emergencyCall` ofrece la línea 123: se usa donde un paciente pueda necesitar ayuda y se omite en las pantallas del paramédico. `activeEmergency` agrega que la emergencia sigue en curso, y solo se pasa cuando existe una. `useEmergencyCall` abre el teléfono con el 123; si el dispositivo no puede, un Toast de advertencia indica marcarlo desde otro teléfono. `EmergencyCallLink` ofrece la línea como acción secundaria: está en el inicio del paciente y en el inicio de sesión, para que funcione también sin sesión.
 
 Una falla que no impide usar la pantalla (por ejemplo, al iniciar sesión) se sigue mostrando con un Toast.
 
@@ -46,7 +46,7 @@ Reintentar repite el último intento con los mismos datos.
 
 Al cerrar sesión, una falla de la revocación no se muestra ni detiene nada: los tokens se borran del dispositivo igual (ADR-002). Las validaciones locales del formulario (campos vacíos o cortos) siguen en la pantalla; las demás pantallas de autenticación todavía no usan el backend.
 
-`useHome` expone un estado discriminado `loading | success | error`, conserva las métricas previas durante un refresh y guarda la causa original dentro de `HomeLoadError` sin usarla como mensaje visible. La futura integración deberá separar errores técnicos, de dominio y desconocidos, con mensajes de presentación independientes y sin exponer causas sensibles.
+`usePatientHome` carga la ubicación y el perfil médico por separado: cada dato tiene su estado `loading | success | error` y su propio reintento, y no guarda ni muestra la causa. El SOS y la línea 123 no dependen de ninguno, así que funcionan mientras cargan, cuando fallan y sin conexión.
 
 No se registran tokens, contraseñas, datos médicos, ubicaciones ni información personal. No se añade un logger global sin consumidores ni política de redacción definida.
 

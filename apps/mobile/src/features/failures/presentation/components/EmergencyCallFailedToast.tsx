@@ -8,7 +8,7 @@ export function EmergencyCallFailedToast() {
 
   return (
     <Toast
-      tone="error"
+      tone="warning"
       icon="call"
       title="No pudimos abrir el teléfono"
       description="Marca 123 desde cualquier teléfono."

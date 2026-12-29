@@ -8,7 +8,7 @@ similar existing file.
 ## Folders
 
 - Features use lowercase English names, one word when possible:
-  `authentication`, `home`, `emergencies`.
+  `authentication`, `patient`, `emergencies`.
 - Layers inside a feature exist only when they have a consumer, as described
   in [`feature-structure.md`](feature-structure.md): `presentation/screens`,
   `presentation/components`, `application`, `application/ports`,
@@ -26,21 +26,21 @@ stays as it is; if that feature grows, new folders follow this guide.
 
 | Element | Pattern | Existing or expected example |
 | --- | --- | --- |
-| Screen | `PascalCase` + `Screen` | `LoginScreen.tsx`, `HomeScreen.tsx` |
-| Component | `PascalCase` | `MetricCard.tsx`, `StatusBadge.tsx` |
-| Hook | `use` + `PascalCase` | `useHome.ts`, `useSignIn.ts` |
-| Port (interface) | `PascalCase` + `Repository` | `HomeRepository.ts`, `AuthRepository.ts` |
-| Simulated repository | `camelCase` + `StaticRepository` | `homeStaticRepository.ts`, `authStaticRepository.ts` |
+| Screen | `PascalCase` + `Screen` | `LoginScreen.tsx`, `PatientHomeScreen.tsx` |
+| Component | `PascalCase` | `HomeInfoCard.tsx`, `StatusBadge.tsx` |
+| Hook | `use` + `PascalCase` | `usePatientHome.ts`, `useSignIn.ts` |
+| Port (interface) | `PascalCase` + `Repository` | `LocationRepository.ts`, `AuthRepository.ts` |
+| Simulated repository | `camelCase` + `StaticRepository` | `locationStaticRepository.ts`, `authStaticRepository.ts` |
 | HTTP repository | `camelCase` + `HttpRepository` | `authHttpRepository.ts` |
-| Models | `PascalCase` + `Models` | `HomeModels.ts` |
-| Discriminated state | `PascalCase` + `State` | `HomeLoadState.ts`, `SessionState.ts` |
-| Errors | `PascalCase` + `Error` | type `HomeLoadError`, class `HttpError` |
+| Models | `PascalCase` + `Models` | `PatientHomeModels.ts` |
+| Discriminated state | `PascalCase` + `State` | `LoadState.ts`, `SessionState.ts` |
+| Errors | `PascalCase` + `Error` | classes `SignInError`, `HttpError` |
 | Provider | `PascalCase` + `Provider` | `AppProviders.tsx`, `SessionProvider.tsx` |
-| Public entry point | `index.ts` | `features/home/index.ts` |
+| Public entry point | `index.ts` | `features/patient/index.ts` |
 
-- The file name matches the main symbol it exports: `HomeRepository.ts`
-  exports `HomeRepository`, and `homeStaticRepository.ts` exports
-  `homeStaticRepository`.
+- The file name matches the main symbol it exports: `LocationRepository.ts`
+  exports `LocationRepository`, and `locationStaticRepository.ts` exports
+  `locationStaticRepository`.
 - Simulated data carries `Static` in its name so it is never mistaken for a
   real integration.
 - Types received from the Backend use the `Dto` suffix and never leave `data`;
@@ -52,8 +52,8 @@ stays as it is; if that feature grows, new folders follow this guide.
   `.test.js` (`testMatch` in `apps/mobile/jest.config.js`). Route files in `app/`
   are thin entry points and are covered through the screens they import.
 - A test sits next to the module it covers, with the same name and the
-  `.test.ts` or `.test.tsx` suffix: `useHome.test.ts`, `HomeScreen.test.tsx`,
-  `homeStaticRepository.test.ts`, `tokens.test.ts`. Do not use `__tests__`
+  `.test.ts` or `.test.tsx` suffix: `usePatientHome.test.ts`, `PatientHomeScreen.test.tsx`,
+  `locationStaticRepository.test.ts`, `tokens.test.ts`. Do not use `__tests__`
   folders.
 - A test that verifies a shared contract across several modules is named after
   that contract, in the folder of the modules it covers:
@@ -61,9 +61,9 @@ stays as it is; if that feature grows, new folders follow this guide.
 - Repository-wide checks live in a folder named after what they verify:
   `src/architecture/architecture-boundaries.test.js`.
 - The top-level `describe` uses the name of the module under test:
-  `describe('useHome', ...)`, `describe('HomeScreen', ...)`.
+  `describe('usePatientHome', ...)`, `describe('PatientHomeScreen', ...)`.
 - Test doubles are typed objects that implement the port, built inside the
-  test with `jest.fn()`, as in `useHome.test.ts`. When several test files need
+  test with `jest.fn()`, as in `usePatientHome.test.ts`. When several test files need
   the same double, extract a factory named `create<Port>Double` (for example
   `createSessionStorageDouble`) next to the port it implements.
 - Variables used inside a `jest.mock` factory must start with `mock`, as Jest

@@ -21,6 +21,7 @@ import {
   spacing,
   type ToastProps,
 } from "@/design-system";
+import { EmergencyCallFailedToast, EmergencyCallLink, useEmergencyCall } from "@/features/failures";
 import type { AccessRole, AuthenticatedSession, DocumentType } from "../../application/models/AuthModels";
 import type { SignInFailureReason } from "../../application/models/SignInError";
 import type { AuthRepository } from "../../application/ports/AuthRepository";
@@ -68,6 +69,7 @@ export default function LoginScreen({ repository, onSignedIn }: LoginScreenProps
   const { state, submit, retry, dismissError } = useSignIn(repository);
   const signedIn = state.status === "success" ? state.session : undefined;
   const insets = useSafeAreaInsets();
+  const { call, failed: callFailed } = useEmergencyCall();
   const [role, setRole] = useState("Paciente");
   const [documentType, setDocumentType] = useState<DocumentType>("CC");
   const [documentNumber, setDocumentNumber] = useState("");
@@ -221,9 +223,11 @@ export default function LoginScreen({ repository, onSignedIn }: LoginScreenProps
             <Icon name="scan" size={28} color={colors.brand700} />
             <Text style={styles.faceText}>Entrar con Face ID</Text>
           </Pressable>
+          <EmergencyCallLink label="¿Tienes una emergencia? Llama al 123" onPress={() => void call()} />
         </View>
       </ScrollView>
       {toast && <Toast {...toast} style={[styles.toast, { top: insets.top + spacing.sm }]} />}
+      {callFailed && !toast ? <EmergencyCallFailedToast /> : null}
       <Modal
         visible={typePickerVisible}
         transparent

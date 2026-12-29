@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { sizing } from '@/design-system';
 import type { AccountRole, SignInCredentials, SignedInAccount } from '../../application/models/AuthModels';
@@ -59,6 +59,21 @@ describe('LoginScreen', () => {
     expect(onSignedIn).toHaveBeenCalledTimes(1);
     expect(onSignedIn).toHaveBeenCalledWith(account('paramedic'));
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('calls the 123 line without a session or a connection', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValueOnce(true).mockRejectedValueOnce(new Error('unsupported'));
+    const repository = createRepository();
+    render(<LoginScreen repository={repository} onSignedIn={jest.fn()} />);
+    const pressCall = () => act(async () => { fireEvent.press(screen.getByRole('button', { name: '¿Tienes una emergencia? Llama al 123' })); });
+
+    await pressCall();
+    expect(openURL).toHaveBeenCalledWith('tel:123');
+    expect(repository.signIn).not.toHaveBeenCalled();
+
+    await pressCall();
+    expect(screen.getByText('No pudimos abrir el teléfono')).toBeTruthy();
+    openURL.mockRestore();
   });
 
   it('sends the document type chosen in the picker', async () => {
