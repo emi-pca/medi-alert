@@ -171,6 +171,7 @@ be restored at startup (MAF-20).
 
 | Screen | Route | Note |
 | --- | --- | --- |
+| Consentimiento informado | `/signup` | The design has no consent screen; MAF-21 defines it with Design System components. Simulated. |
 | Registro | `/signup` | The design has no sign-up screen; MAF-31 defines it. |
 | Inicio con métricas | No route | Prototype with simulated data; not in design v2. |
 | Crear | `/create` | Placeholder screen; not in design v2. |

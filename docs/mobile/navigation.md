@@ -21,6 +21,8 @@ Las rutas siguen [ADR-003](decisions/ADR-003-role-based-routing.md) (aceptado). 
 - Cuando la sesión termina o vence, el Stack vuelve a `(public)`. Al tocar «Cerrar sesión» no queda historial privado: volver atrás no muestra el inicio del rol ni otra pantalla privada.
 - En web, la barra de direcciones conserva la URL abierta aunque se muestre otro grupo; en iOS y Android no hay barra de direcciones. `redirectTo`, que fijaría el destino, llega con SDK 58.
 
+`/signup` muestra primero el consentimiento informado con `ConsentGate` y monta el formulario solo después de aceptarlo ([`consent.md`](consent.md)). No es una ruta aparte, así que ningún enlace lo salta.
+
 Las pestañas de cada rol se agregan cuando existan sus pantallas (Historial, Cuenta y Perfil).
 
 La navegación interna existente sigue usando Expo Router para mantener el comportamiento visual actual. Una futura extracción a callbacks/commands de navegación deberá hacerse cuando se definan deep links y flujos autenticados, sin inventar rutas anticipadamente.

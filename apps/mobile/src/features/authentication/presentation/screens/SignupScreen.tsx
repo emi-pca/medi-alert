@@ -58,9 +58,6 @@ export default function SignupScreen() {
           >
             <Text style={styles.buttonText}>Continuar</Text>
           </Pressable>
-          <Text style={styles.legal}>
-            Al continuar aceptas nuestros términos y condiciones.
-          </Text>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -102,13 +99,6 @@ const styles = StyleSheet.create({
     fontSize: 17,
     lineHeight: 22,
     fontWeight: "600",
-  },
-  legal: {
-    color: colors.ink500,
-    fontSize: 13,
-    lineHeight: 18,
-    textAlign: "center",
-    marginTop: 12,
   },
   pressed: { opacity: 0.75 },
 });

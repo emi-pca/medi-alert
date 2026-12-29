@@ -4,6 +4,8 @@ import { createInMemorySessionStorage, secureSessionStorage } from '@/core/sessi
 import { authStaticRepository } from '@/features/authentication/data/authStaticRepository';
 import { sessionStaticRepository } from '@/features/authentication/data/sessionStaticRepository';
 import { createSessionManager, type AuthRepository, type SessionManager } from '@/features/authentication';
+import type { ConsentRepository } from '@/features/consent';
+import { consentStaticRepository } from '@/features/consent/data/consentStaticRepository';
 import { homeStaticRepository } from '@/features/home/data/homeStaticRepository';
 import type { HomeRepository } from '@/features/home/application/ports/HomeRepository';
 import { welcomePreferenceStorageRepository } from '@/features/onboarding/data/welcomePreferenceStorageRepository';
@@ -38,12 +40,14 @@ export const mobileDependencies: {
   httpClient: HttpClient;
   sessionManager: SessionManager;
   authRepository: AuthRepository;
+  consentRepository: ConsentRepository;
   homeRepository: HomeRepository;
   welcomePreferenceRepository: WelcomePreferenceRepository;
 } = {
   httpClient,
   sessionManager,
   authRepository: authStaticRepository,
+  consentRepository: consentStaticRepository,
   homeRepository: homeStaticRepository,
   welcomePreferenceRepository: welcomePreferenceStorageRepository,
 };
