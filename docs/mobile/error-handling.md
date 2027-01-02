@@ -34,6 +34,17 @@ La capa `data` de Authentication traduce el `HttpError` a un `SignInError` con u
 
 Reintentar repite el último intento con los mismos datos.
 
+## Solicitud de ayuda
+
+El repositorio rechaza con `EmergencyRequestError` y la pantalla «No se pudo enviar la emergencia» ofrece siempre reintentar y llamar al 123:
+
+| Motivo | Acción principal | Por qué |
+| --- | --- | --- |
+| `network` | «Llamar al 123» | La llamada no necesita datos |
+| `server`, `unknown` | «Reintentar ahora» | Puede funcionar en el siguiente intento |
+
+Reintentar repite los mismos datos con el mismo identificador. No hay reintento automático ([ADR-001](decisions/ADR-001-http-client.md)). Ver [emergency-request.md](emergency-request.md).
+
 ## Renovación de la sesión
 
 `toSessionError` traduce las fallas de `POST /refresh-token` y `GET /users/me` a un `SessionError`:

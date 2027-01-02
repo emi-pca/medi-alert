@@ -11,7 +11,7 @@ Las rutas siguen [ADR-003](decisions/ADR-003-role-based-routing.md) (aceptado). 
 | Grupo | Rutas | Disponible para |
 | --- | --- | --- |
 | `(public)` | `/` (bienvenida), `/login`, `/signup`, `/recover-password`, `/recover-code`, `/new-password`, `/recover-success` | Sin sesión, también mientras se restaura |
-| `(patient)` | `/home` | Sesión de paciente |
+| `(patient)` | `/home`, `/request-help` | Sesión de paciente |
 | `(paramedic)` | `/emergencies` | Sesión de paramédico |
 
 `RootNavigator` envuelve cada grupo en `Stack.Protected` y decide con `routeAccess(state)`, una función pura del estado de sesión. Cada grupo tiene un `_layout.tsx` que reexporta `GroupNavigator` desde `@/application`. `/create` queda fuera de los grupos, como pantalla provisional que no está en el diseño.
@@ -22,6 +22,8 @@ Las rutas siguen [ADR-003](decisions/ADR-003-role-based-routing.md) (aceptado). 
 - En web, la barra de direcciones conserva la URL abierta aunque se muestre otro grupo; en iOS y Android no hay barra de direcciones. `redirectTo`, que fijaría el destino, llega con SDK 58.
 
 `/signup` muestra primero el consentimiento informado con `ConsentGate` y monta el formulario solo después de aceptarlo ([`consent.md`](consent.md)). No es una ruta aparte, así que ningún enlace lo salta.
+
+El SOS de `/home` abre `/request-help` con `router.navigate`, que no la abre dos veces si se toca dos veces. Mientras la solicitud se envía no se puede volver atrás, para no perder la respuesta; por eso la ruta desactiva el gesto de volver.
 
 Las pestañas de cada rol se agregan cuando existan sus pantallas (Historial, Cuenta y Perfil).
 

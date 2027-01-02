@@ -24,6 +24,7 @@ async function renderHome(overrides: Partial<PatientHomeScreenProps> = {}) {
     firstName: 'Persona',
     locationRepository: locations(),
     medicalProfileRepository: { getMedicalProfile: jest.fn(async () => profile) },
+    onRequestHelp: jest.fn(),
     onSignOut: jest.fn(async () => undefined),
     ...overrides,
   };
@@ -57,7 +58,7 @@ describe('PatientHomeScreen', () => {
   it('shows the SOS, the location and the medical profile summary', async () => {
     await renderHome();
 
-    expect(StyleSheet.flatten(screen.getByRole('button', { name: 'SOS. Llamar al 123' }).props.style).minHeight).toBeGreaterThanOrEqual(sizing.buttonLarge);
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: 'SOS. Pedir ayuda' }).props.style).minHeight).toBeGreaterThanOrEqual(sizing.buttonLarge);
     expect(screen.getByText('Calle Ficticia 1')).toBeTruthy();
     expect(screen.getByText('Ubicación precisa · 8 m')).toBeTruthy();
     expect(screen.getByText('Perfil médico listo')).toBeTruthy();
@@ -80,7 +81,7 @@ describe('PatientHomeScreen', () => {
   it('asks for the location only after explaining it, and comes back with the address', async () => {
     const requestPermission = jest.fn(async () => 'granted' as const);
     await renderHome({ locationRepository: locations({ getAccess: async () => 'undetermined', requestPermission }) });
-    expect(screen.getByRole('button', { name: 'SOS. Llamar al 123' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'SOS. Pedir ayuda' })).toBeTruthy();
 
     await press('Activar ubicación');
     expect(screen.getByText(/para que el paramédico llegue a donde estás/)).toBeTruthy();
@@ -88,7 +89,7 @@ describe('PatientHomeScreen', () => {
     await press('Continuar');
 
     expect(screen.getByText('Calle Ficticia 1')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'SOS. Llamar al 123' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'SOS. Pedir ayuda' })).toBeTruthy();
   });
 
   it.each([
@@ -103,7 +104,7 @@ describe('PatientHomeScreen', () => {
     expect(screen.getByRole('button', { name: solution })).toBeTruthy();
     await press('Volver');
 
-    expect(screen.getByRole('button', { name: 'SOS. Llamar al 123' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'SOS. Pedir ayuda' })).toBeTruthy();
   });
 
   it('never covers the SOS again once there was a location', async () => {
@@ -120,7 +121,7 @@ describe('PatientHomeScreen', () => {
     await act(async () => { changeAppState('background'); changeAppState('active'); });
 
     expect(screen.getByText('El GPS está desactivado')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'SOS. Llamar al 123' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'SOS. Pedir ayuda' })).toBeTruthy();
   });
 
   it('lists the allergies and skips what the profile does not have', async () => {
@@ -136,15 +137,18 @@ describe('PatientHomeScreen', () => {
     expect(screen.getByText('Puedes pedir ayuda sin él.')).toBeTruthy();
   });
 
-  it.each(['SOS. Llamar al 123', '¿Sin internet? Llama al 123'])('opens the phone app with "%s" while nothing has loaded', async (name) => {
+  it('asks for help with the SOS and calls with the 123 line while nothing has loaded', async () => {
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
-    await renderHome({
+    const { onRequestHelp } = await renderHome({
       locationRepository: locations({ getAccess: () => new Promise(() => undefined) }),
       medicalProfileRepository: { getMedicalProfile: () => new Promise(() => undefined) },
     });
 
-    await press(name);
+    await press('SOS. Pedir ayuda');
+    expect(onRequestHelp).toHaveBeenCalledTimes(1);
+    expect(openURL).not.toHaveBeenCalled();
 
+    await press('¿Sin internet? Llama al 123');
     expect(openURL).toHaveBeenCalledWith('tel:123');
   });
 
@@ -153,7 +157,7 @@ describe('PatientHomeScreen', () => {
     const getMedicalProfile = jest.fn(async () => profile as MedicalProfile | undefined).mockRejectedValueOnce(new Error('offline'));
     await renderHome({ locationRepository: locations({ getCurrentLocation }), medicalProfileRepository: { getMedicalProfile } });
 
-    expect(screen.getByRole('button', { name: 'SOS. Llamar al 123' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'SOS. Pedir ayuda' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '¿Sin internet? Llama al 123' })).toBeTruthy();
     expect(screen.getByText('No encontramos tu ubicación')).toBeTruthy();
     expect(screen.getByText('No pudimos cargar tu perfil médico')).toBeTruthy();
@@ -169,7 +173,7 @@ describe('PatientHomeScreen', () => {
     jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('unsupported'));
     await renderHome();
 
-    await press('SOS. Llamar al 123');
+    await press('¿Sin internet? Llama al 123');
 
     expect(screen.getByText('No pudimos abrir el teléfono')).toBeTruthy();
   });
@@ -177,7 +181,7 @@ describe('PatientHomeScreen', () => {
   it('uses red only in the SOS, also when something fails', async () => {
     jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('unsupported'));
     await renderHome({ locationRepository: locations({ getCurrentLocation: async () => { throw new Error('offline'); } }) });
-    await press('SOS. Llamar al 123');
+    await press('¿Sin internet? Llama al 123');
 
     const found = renderedColors().filter((color) => reds.includes(color));
 
