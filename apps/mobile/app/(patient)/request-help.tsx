@@ -7,6 +7,11 @@ function leave() {
   else router.replace('/home');
 }
 
+/** Replaces the form, so going back from the search leads to the home. */
+function follow() {
+  router.replace('/active-emergency');
+}
+
 export default function RequestHelp() {
   return (
     <>
@@ -16,6 +21,7 @@ export default function RequestHelp() {
         repository={mobileDependencies.emergencyRepository}
         locationRepository={mobileDependencies.locationRepository}
         createRequestId={mobileDependencies.createRequestId}
+        onRequested={follow}
         onClose={leave}
       />
     </>

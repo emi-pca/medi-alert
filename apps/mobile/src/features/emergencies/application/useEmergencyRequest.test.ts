@@ -7,6 +7,8 @@ import { useEmergencyRequest } from './useEmergencyRequest';
 const request: EmergencyRequest = { type: 'accident', recipient: 'self', location: { latitude: 1, longitude: 2, accuracyMeters: 8 } };
 const emergency: CreatedEmergency = { id: 'emergency-1' };
 
+const others = { getActiveEmergency: async () => undefined, cancelEmergency: async () => undefined };
+
 function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (cause: unknown) => void;
@@ -15,7 +17,7 @@ function deferred<T>() {
 }
 
 function setup(createEmergency: EmergencyRepository['createEmergency']) {
-  const repository = { createEmergency: jest.fn(createEmergency) };
+  const repository = { ...others, createEmergency: jest.fn(createEmergency) };
   let ids = 0;
   const createRequestId = jest.fn(() => `request-${++ids}`);
   const view = renderHook(({ source }: { source: EmergencyRepository }) => useEmergencyRequest(source, createRequestId), { initialProps: { source: repository } });
@@ -98,7 +100,7 @@ describe('useEmergencyRequest', () => {
     const { result, rerender } = setup(() => pending.promise);
     act(() => { void result.current.send(request); });
 
-    rerender({ source: { createEmergency: async () => emergency } });
+    rerender({ source: { ...others, createEmergency: async () => emergency } });
     await act(async () => pending.resolve({ id: 'late' }));
     expect(result.current.state).toEqual({ status: 'idle' });
 

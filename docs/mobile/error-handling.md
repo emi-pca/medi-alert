@@ -45,6 +45,12 @@ El repositorio rechaza con `EmergencyRequestError` y la pantalla «No se pudo en
 
 Reintentar repite los mismos datos con el mismo identificador. No hay reintento automático ([ADR-001](decisions/ADR-001-http-client.md)). Ver [emergency-request.md](emergency-request.md).
 
+## Emergencia activa
+
+- Si falla una actualización, la búsqueda sigue en pantalla con el aviso «No pudimos actualizar el estado» y la consulta siguiente se hace igual.
+- Si nunca cargó, `ServiceFailureScreen` ofrece reintentar y llamar al 123.
+- Si falla la cancelación, la pantalla dice que la solicitud puede seguir activa y ofrece reintentar. Nunca muestra «Emergencia cancelada» sin la confirmación del servidor.
+
 ## Renovación de la sesión
 
 `toSessionError` traduce las fallas de `POST /refresh-token` y `GET /users/me` a un `SessionError`:

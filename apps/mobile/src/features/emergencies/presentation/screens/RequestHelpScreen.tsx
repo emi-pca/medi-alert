@@ -6,15 +6,17 @@ import { LocationStateScreen, useDeviceLocation, type DeviceLocation, type Locat
 import type { EmergencyRecipient, EmergencyType } from '../../application/models/EmergencyModels';
 import type { EmergencyRepository } from '../../application/ports/EmergencyRepository';
 import { useEmergencyRequest } from '../../application/useEmergencyRequest';
+import { useHasActiveEmergency } from '../../application/useHasActiveEmergency';
 import { EmergencyTypePicker } from '../components/EmergencyTypePicker';
 import { EmergencyNotSentScreen } from './EmergencyNotSentScreen';
-import { EmergencySentScreen } from './EmergencySentScreen';
 
 export type RequestHelpScreenProps = {
   repository: EmergencyRepository;
   locationRepository: LocationRepository;
   /** Must return a different identifier every time; see `EmergencyRepository`. */
   createRequestId: () => string;
+  /** There is an emergency to follow: the one just sent, or one already in progress. Keep it stable. */
+  onRequested: () => void;
   /** Leaves towards the patient home. */
   onClose: () => void;
 };
@@ -31,14 +33,17 @@ const locationText = ({ address, accuracyMeters }: DeviceLocation) => address ??
  * "Pedir ayuda" of the Magic Patterns reference. Only the location is required;
  * the type and who needs help are optional. What was chosen is kept while the
  * location is solved. There is no way back while the request is being sent,
- * because its answer would be lost, but the 123 line stays available.
+ * because its answer would be lost, but the 123 line stays available. Someone
+ * who already has an emergency in progress is taken to it.
  */
-export function RequestHelpScreen({ repository, locationRepository, createRequestId, onClose }: RequestHelpScreenProps) {
+export function RequestHelpScreen({ repository, locationRepository, createRequestId, onRequested, onClose }: RequestHelpScreenProps) {
   const location = useDeviceLocation(locationRepository);
   const { state, send, retry } = useEmergencyRequest(repository, createRequestId);
   const { call, failed } = useEmergencyCall();
   const [type, setType] = useState<EmergencyType>();
   const [recipient, setRecipient] = useState<EmergencyRecipient>('self');
+  const alreadyRequested = useHasActiveEmergency(repository);
+  const requested = state.status === 'sent' || (state.status === 'idle' && alreadyRequested);
   const sending = state.status === 'sending';
   const waiting = sending || (state.status === 'failed' && state.retrying);
 
@@ -48,7 +53,11 @@ export function RequestHelpScreen({ repository, locationRepository, createReques
     return () => subscription.remove();
   }, [waiting]);
 
-  if (state.status === 'sent') return <EmergencySentScreen onClose={onClose} />;
+  useEffect(() => {
+    if (requested) onRequested();
+  }, [onRequested, requested]);
+
+  if (requested) return <ScreenContainer style={styles.screen} />;
   if (state.status === 'failed') {
     return <EmergencyNotSentScreen reason={state.reason} retrying={state.retrying} onRetry={() => void retry()} onBack={onClose} />;
   }
