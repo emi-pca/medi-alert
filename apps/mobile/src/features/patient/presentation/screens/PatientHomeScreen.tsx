@@ -13,6 +13,8 @@ export type PatientHomeScreenProps = {
   firstName: string;
   locationRepository: LocationRepository;
   medicalProfileRepository: MedicalProfileRepository;
+  /** Opens the screen to ask for help. */
+  onRequestHelp: () => void;
   /** Ends the session; the navigator then leaves the private routes. */
   onSignOut: () => Promise<void>;
 };
@@ -70,11 +72,10 @@ function medicalProfileCard(state: LoadState<MedicalProfile | undefined>, onRetr
  * Home of the patient role, reached after sign-in (ADR-003). The SOS and the
  * 123 line do not depend on any data, so they work while it loads, when it
  * fails and without connection. The location is only asked for when the
- * person chooses to activate it. Until help can be requested from the app
- * (MAF-24) the SOS calls the 123 line, and its text says so. "Cerrar sesión"
- * stays here until the Account screen exists (MAF-46).
+ * person chooses to activate it. "Cerrar sesión" stays here until the Account
+ * screen exists (MAF-46).
  */
-export function PatientHomeScreen({ firstName, locationRepository, medicalProfileRepository, onSignOut }: PatientHomeScreenProps) {
+export function PatientHomeScreen({ firstName, locationRepository, medicalProfileRepository, onRequestHelp, onSignOut }: PatientHomeScreenProps) {
   const { location, medicalProfile, retryMedicalProfile } = usePatientHome(locationRepository, medicalProfileRepository);
   const { call, failed } = useEmergencyCall();
   const [signingOut, setSigningOut] = useState(false);
@@ -101,8 +102,8 @@ export function PatientHomeScreen({ firstName, locationRepository, medicalProfil
         </View>
         <HomeInfoCard variant="filled" {...locationCard(location, () => setActivatingLocation(true))} />
         <View style={styles.help}>
-          <SosButton label="SOS" caption="Llamar al 123" accessibilityHint="Abre el teléfono con la línea de emergencias" onPress={() => void call()} />
-          <AppText variant="body" style={styles.helpText}>Te comunicamos con la línea de emergencias 123.</AppText>
+          <SosButton label="SOS" caption="Pedir ayuda" accessibilityHint="Abre la solicitud de un paramédico" onPress={onRequestHelp} />
+          <AppText variant="body" style={styles.helpText}>Enviamos tu ubicación y tu perfil médico al paramédico más cercano.</AppText>
           <EmergencyCallLink label="¿Sin internet? Llama al 123" onPress={() => void call()} />
         </View>
         <HomeInfoCard variant="outlined" {...medicalProfileCard(medicalProfile, retryMedicalProfile)} />

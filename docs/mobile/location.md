@@ -18,7 +18,7 @@ La app necesita la ubicación para que el paramédico llegue a donde está la pe
 - El permiso nunca se pide solo: siempre después de la explicación.
 - Al volver a la app se revisa de nuevo, porque la persona pudo cambiar los ajustes o moverse.
 - El SOS y la línea 123 no esperan a la ubicación.
-- Quien envíe la solicitud de ayuda (MAF-24) debe exigir el estado `ready` y mostrar `LocationStateScreen` en los demás.
+- «Pedir ayuda» exige el estado `ready` y muestra `LocationStateScreen` en los demás.
 
 ## Privacidad
 

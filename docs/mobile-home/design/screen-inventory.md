@@ -64,7 +64,7 @@ screens to `(paramedic)`.
 | Screen | Status | Ticket |
 | --- | --- | --- |
 | Inicio · SOS (`/home`) | Simulated | MAF-22 |
-| Pedir ayuda (tipo y destinatario opcionales) | Pending | MAF-24 |
+| Pedir ayuda (`/request-help`, tipo y destinatario opcionales) | Simulated | MAF-24 |
 | Buscando paramédico | Pending | MAF-25 |
 | Paramédico asignado | Pending | MAF-32, MAF-37 |
 | En camino | Pending | MAF-34, MAF-35 |
@@ -73,8 +73,7 @@ screens to `(paramedic)`.
 | En atención | Pending | MAF-37 |
 | Atención finalizada (único momento de pago) | Pending | MAF-41, MAF-56 |
 
-`/home` differs from the design in four points: the SOS calls the 123 line until
-help can be requested (MAF-24); the medical profile icon is blue, because red is
+`/home` differs from the design in three points: the medical profile icon is blue, because red is
 only for the SOS; "Cerrar sesión" stays there until the Account screen exists
 (MAF-46); and the tabs and the notifications bell arrive with their screens. The
 location is the real one of the device since MAF-23. Sign-in also links to the 123 line.
@@ -154,7 +153,7 @@ list arrives with MAF-28.
 | El GPS está desactivado | Ambos | Simulated | MAF-23 |
 | Sin permiso de ubicación | Ambos | Simulated | MAF-23 |
 | No encontramos tu ubicación | Paciente | Simulated | MAF-23 |
-| No se pudo enviar la emergencia | Paciente | Pending | MAF-24 |
+| No se pudo enviar la emergencia | Paciente | Simulated | MAF-24 |
 | Todos los paramédicos están ocupados | Paciente | Pending | MAF-25 |
 | Obteniendo tu ubicación | Ambos | Simulated | MAF-23 (paciente), MAF-33 (paramédico) |
 | Emergencia cancelada | Paramédico | Pending | MAF-25 |

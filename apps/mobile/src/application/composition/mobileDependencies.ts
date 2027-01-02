@@ -1,3 +1,4 @@
+import { randomUUID } from 'expo-crypto';
 import { Platform } from 'react-native';
 import { createHttpClient, type HttpClient } from '@/core/http';
 import { createInMemorySessionStorage, secureSessionStorage } from '@/core/session';
@@ -6,6 +7,8 @@ import { sessionStaticRepository } from '@/features/authentication/data/sessionS
 import { createSessionManager, type AuthRepository, type SessionManager } from '@/features/authentication';
 import type { ConsentRepository } from '@/features/consent';
 import { consentStaticRepository } from '@/features/consent/data/consentStaticRepository';
+import type { EmergencyRepository } from '@/features/emergencies';
+import { emergencyStaticRepository } from '@/features/emergencies/data/emergencyStaticRepository';
 import { welcomePreferenceStorageRepository } from '@/features/onboarding/data/welcomePreferenceStorageRepository';
 import type { LocationRepository } from '@/features/location';
 import { locationDeviceRepository } from '@/features/location/data/locationDeviceRepository';
@@ -43,6 +46,9 @@ export const mobileDependencies: {
   sessionManager: SessionManager;
   authRepository: AuthRepository;
   consentRepository: ConsentRepository;
+  /** Identifies a request across its retries, so the server creates a single emergency. */
+  createRequestId: () => string;
+  emergencyRepository: EmergencyRepository;
   locationRepository: LocationRepository;
   medicalProfileRepository: MedicalProfileRepository;
   welcomePreferenceRepository: WelcomePreferenceRepository;
@@ -51,6 +57,8 @@ export const mobileDependencies: {
   sessionManager,
   authRepository: authStaticRepository,
   consentRepository: consentStaticRepository,
+  createRequestId: randomUUID,
+  emergencyRepository: emergencyStaticRepository,
   locationRepository: locationDeviceRepository,
   medicalProfileRepository: medicalProfileStaticRepository,
   welcomePreferenceRepository: welcomePreferenceStorageRepository,

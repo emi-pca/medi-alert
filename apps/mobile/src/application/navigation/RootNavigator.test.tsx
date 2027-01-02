@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { act, renderRouter, screen, testRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 import type { AuthenticatedUser, SessionManager, SessionState } from '@/features/authentication';
@@ -50,6 +51,7 @@ function renderApp(state: SessionState, initialUrl: string) {
       '(public)/login': () => <Text>inicio de sesión</Text>,
       '(patient)/_layout': GroupNavigator,
       '(patient)/home': () => <Text>inicio del paciente</Text>,
+      '(patient)/request-help': () => <Text>pedir ayuda</Text>,
       '(paramedic)/_layout': GroupNavigator,
       '(paramedic)/emergencies': () => <Text>inicio del paramédico</Text>,
     },
@@ -78,6 +80,7 @@ describe('RootNavigator', () => {
   it.each([
     ['patient', '/emergencies', 'inicio del paciente', 'inicio del paramédico'],
     ['paramedic', '/home', 'inicio del paramédico', 'inicio del paciente'],
+    ['paramedic', '/request-help', 'inicio del paramédico', 'pedir ayuda'],
     ['patient', '/login', 'inicio del paciente', 'inicio de sesión'],
     ['paramedic', '/', 'inicio del paramédico', 'bienvenida'],
   ] as const)('shows a %s who opens %s their own home', (role, initialUrl, own, other) => {
@@ -122,5 +125,15 @@ describe('RootNavigator', () => {
     expect(screen.queryByText(home)).toBeNull();
     expect(screen.getByText('bienvenida')).toBeTruthy();
     expect(testRouter.canGoBack()).toBe(false);
+  });
+
+  it('opens the request for help once when the SOS is pressed twice', () => {
+    const app = renderApp(signedIn('patient'), '/home');
+
+    act(() => { router.navigate('/request-help'); router.navigate('/request-help'); });
+    expect(screen.getByText('pedir ayuda')).toBeTruthy();
+    act(() => router.back());
+
+    expect(app.getPathname()).toBe('/home');
   });
 });

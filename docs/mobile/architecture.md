@@ -18,7 +18,7 @@ apps/mobile/
 │       ├── onboarding/          # bienvenida de primer uso: presentation, application y data
 │       ├── location/            # ubicación del dispositivo: presentation, application y data
 │       ├── patient/             # inicio del paciente con SOS: presentation, application y data
-│       └── emergencies/         # componentes domain-facing existentes
+│       └── emergencies/         # solicitud de ayuda: presentation, application y data
 ```
 
 No se añadieron `core`, `shared`, casos de uso, entidades ni contenedores de DI sin consumidores reales. Networking, localization y autenticación real quedan para sus fases correspondientes. El único almacenamiento local es la preferencia de bienvenida de `onboarding` (AsyncStorage, sin datos personales).

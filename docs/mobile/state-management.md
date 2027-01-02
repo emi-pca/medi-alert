@@ -6,6 +6,7 @@
 | Temporizador de código | `useState` + `useEffect` | Recover Code |
 | Ubicación del dispositivo y lo que la impide | hook `useDeviceLocation` + `LocationState`; solo en memoria, nunca en logs | feature Location / application |
 | Perfil médico del inicio (`loading`, `success`, `error`) | hook `usePatientHome` + `LoadState`; solo en memoria | feature Patient / application |
+| Solicitud de ayuda (`idle`, `sending`, `failed` con el motivo y si está reintentando, `sent`) | hook `useEmergencyRequest` + `EmergencyRequestState`; solo en memoria, nunca en logs | feature Emergencies / application |
 | Navegación | Expo Router | Application / rutas |
 | Sesión (`restoring`, `unavailable` con el motivo y si está reintentando, `anonymous` con o sin `expired`, `authenticated` con el usuario y su rol) | `createSessionManager` + `SessionProvider` / `useSession` | feature Authentication / application, compartido desde `src/application/providers` |
 | Estado remoto | No implementado | fase de integración |
