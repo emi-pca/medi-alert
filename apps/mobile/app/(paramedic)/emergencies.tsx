@@ -1,7 +1,7 @@
-import { useSession } from '@/application';
+import { mobileDependencies, useSession } from '@/application';
 import { ParamedicHomeScreen } from '@/features/paramedic';
 
 export default function ParamedicHome() {
   const { signOut } = useSession();
-  return <ParamedicHomeScreen onSignOut={signOut} />;
+  return <ParamedicHomeScreen availabilityRepository={mobileDependencies.availabilityRepository} onSignOut={signOut} />;
 }

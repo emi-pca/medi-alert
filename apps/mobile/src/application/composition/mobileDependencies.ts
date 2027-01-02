@@ -12,6 +12,8 @@ import { emergencyStaticRepository } from '@/features/emergencies/data/emergency
 import { welcomePreferenceStorageRepository } from '@/features/onboarding/data/welcomePreferenceStorageRepository';
 import type { LocationRepository } from '@/features/location';
 import { locationDeviceRepository } from '@/features/location/data/locationDeviceRepository';
+import type { AvailabilityRepository } from '@/features/paramedic';
+import { availabilityStaticRepository } from '@/features/paramedic/data/availabilityStaticRepository';
 import type { MedicalProfileRepository } from '@/features/patient';
 import { medicalProfileStaticRepository } from '@/features/patient/data/medicalProfileStaticRepository';
 import type { WelcomePreferenceRepository } from '@/features/onboarding';
@@ -45,6 +47,7 @@ export const mobileDependencies: {
   httpClient: HttpClient;
   sessionManager: SessionManager;
   authRepository: AuthRepository;
+  availabilityRepository: AvailabilityRepository;
   consentRepository: ConsentRepository;
   /** Identifies a request across its retries, so the server creates a single emergency. */
   createRequestId: () => string;
@@ -56,6 +59,7 @@ export const mobileDependencies: {
   httpClient,
   sessionManager,
   authRepository: authStaticRepository,
+  availabilityRepository: availabilityStaticRepository,
   consentRepository: consentStaticRepository,
   createRequestId: randomUUID,
   emergencyRepository: emergencyStaticRepository,
