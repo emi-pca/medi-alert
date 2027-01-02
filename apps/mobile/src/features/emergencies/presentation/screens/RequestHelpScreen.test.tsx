@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { BackHandler, Linking, Platform, StyleSheet } from 'react-native';
 import { sizing } from '@/design-system';
 import type { DeviceLocation, LocationRepository } from '@/features/location';
-import type { CreatedEmergency } from '../../application/models/EmergencyModels';
+import type { ActiveEmergency, CreatedEmergency } from '../../application/models/EmergencyModels';
 import { EmergencyRequestError, type EmergencyRequestFailureReason } from '../../application/models/EmergencyRequestError';
 import { RequestHelpScreen, type RequestHelpScreenProps } from './RequestHelpScreen';
 
@@ -19,11 +19,13 @@ const locations = (overrides: Partial<LocationRepository> = {}): LocationReposit
   ...overrides,
 });
 
-async function renderScreen(createEmergency = jest.fn(async (): Promise<CreatedEmergency> => ({ id: 'emergency-1' })), overrides: Partial<RequestHelpScreenProps> = {}) {
+async function renderScreen(createEmergency = jest.fn(async (): Promise<CreatedEmergency> => ({ id: 'emergency-1' })), overrides: Partial<RequestHelpScreenProps> = {}, active?: ActiveEmergency) {
   const onClose = jest.fn();
-  render(<RequestHelpScreen repository={{ createEmergency }} locationRepository={locations()} createRequestId={() => 'request-1'} onClose={onClose} {...overrides} />);
+  const onRequested = jest.fn();
+  const repository = { createEmergency, getActiveEmergency: async () => active, cancelEmergency: async () => undefined };
+  render(<RequestHelpScreen repository={repository} locationRepository={locations()} createRequestId={() => 'request-1'} onRequested={onRequested} onClose={onClose} {...overrides} />);
   await act(async () => undefined);
-  return { createEmergency, onClose };
+  return { createEmergency, onClose, onRequested };
 }
 
 const press = (name: string) => act(async () => { fireEvent.press(screen.getByRole('button', { name })); });
@@ -72,17 +74,35 @@ describe('RequestHelpScreen', () => {
     expect(screen.getByRole('tab', { selected: true, name: 'Para mí' })).toBeTruthy();
   });
 
-  it('never claims that help is coming while the service is simulated', async () => {
-    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
-    const { onClose } = await renderScreen();
+  it('leads to the search once the request is sent, and not before', async () => {
+    const { onRequested, onClose } = await renderScreen();
+    expect(onRequested).not.toHaveBeenCalled();
+
     await press('Enviar emergencia');
 
-    expect(screen.getByText(/ningún paramédico recibió tu solicitud/)).toBeTruthy();
-    await press('Llamar al 123');
-    await press('Volver al inicio');
+    expect(onRequested).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Enviar emergencia' })).toBeNull();
+  });
 
-    expect(openURL).toHaveBeenCalledWith('tel:123');
-    expect(onClose).toHaveBeenCalledTimes(1);
+  it('leads to the emergency already in progress instead of creating another', async () => {
+    const { createEmergency, onRequested } = await renderScreen(undefined, {}, { id: 'emergency-1', code: 'E-0001', status: 'searching', requestedAt: '2027-01-02T15:00:00.000Z' });
+
+    expect(onRequested).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Enviar emergencia' })).toBeNull();
+    expect(createEmergency).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['is still unknown', () => new Promise<undefined>(() => undefined)],
+    ['cannot be known', async () => { throw new EmergencyRequestError('network'); }],
+  ])('lets the person ask for help when an emergency in progress %s', async (_case, getActiveEmergency) => {
+    const createEmergency = jest.fn(async () => ({ id: 'emergency-1' }));
+    await renderScreen(undefined, { repository: { createEmergency, getActiveEmergency, cancelEmergency: async () => undefined } });
+
+    await press('Enviar emergencia');
+
+    expect(createEmergency).toHaveBeenCalledTimes(1);
   });
 
   it('sends once, blocks the way back and keeps the 123 line while sending', async () => {
@@ -171,17 +191,14 @@ describe('RequestHelpScreen', () => {
     expect(screen.getByText('Tu ubicación actual · 8 m')).toBeTruthy();
   });
 
-  it('says how to call when the device cannot, in every step', async () => {
+  it('says how to call when the device cannot, before and after a failure', async () => {
     jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('unsupported'));
-    await renderScreen(jest.fn(async () => ({ id: 'emergency-1' })).mockRejectedValueOnce(new EmergencyRequestError('server')));
+    await renderScreen(failing('server'));
 
     await press('¿Sin internet? Llama al 123');
     expect(screen.getByText('No pudimos abrir el teléfono')).toBeTruthy();
     await press('Enviar emergencia');
     expect(screen.queryByText('No pudimos abrir el teléfono')).toBeNull();
-    await press('Llamar al 123');
-    expect(screen.getByText('No pudimos abrir el teléfono')).toBeTruthy();
-    await press('Reintentar ahora');
     await press('Llamar al 123');
     expect(screen.getByText('No pudimos abrir el teléfono')).toBeTruthy();
   });

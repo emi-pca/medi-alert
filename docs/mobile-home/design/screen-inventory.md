@@ -65,7 +65,7 @@ screens to `(paramedic)`.
 | --- | --- | --- |
 | Inicio · SOS (`/home`) | Simulated | MAF-22 |
 | Pedir ayuda (`/request-help`, tipo y destinatario opcionales) | Simulated | MAF-24 |
-| Buscando paramédico | Pending | MAF-25 |
+| Buscando paramédico (`/active-emergency`) | Simulated | MAF-25 |
 | Paramédico asignado | Pending | MAF-32, MAF-37 |
 | En camino | Pending | MAF-34, MAF-35 |
 | Está cerca | Pending | MAF-35 |
@@ -154,9 +154,10 @@ list arrives with MAF-28.
 | Sin permiso de ubicación | Ambos | Simulated | MAF-23 |
 | No encontramos tu ubicación | Paciente | Simulated | MAF-23 |
 | No se pudo enviar la emergencia | Paciente | Simulated | MAF-24 |
-| Todos los paramédicos están ocupados | Paciente | Pending | MAF-25 |
+| Todos los paramédicos están ocupados | Paciente | Simulated | MAF-25 |
 | Obteniendo tu ubicación | Ambos | Simulated | MAF-23 (paciente), MAF-33 (paramédico) |
-| Emergencia cancelada | Paramédico | Pending | MAF-25 |
+| Emergencia cancelada (view of the patient, not in the design) | Paciente | Simulated | MAF-25 |
+| Emergencia cancelada | Paramédico | Pending | With the paramedic flow (S3) |
 | No pudimos calcular la ruta | Paramédico | Pending | MAF-33 |
 | Algo salió mal de nuestro lado | Ambos | Simulated | MAF-20 |
 | Tu sesión expiró | Ambos | Simulated | MAF-16, MAF-20 |

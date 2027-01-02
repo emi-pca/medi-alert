@@ -52,6 +52,7 @@ function renderApp(state: SessionState, initialUrl: string) {
       '(patient)/_layout': GroupNavigator,
       '(patient)/home': () => <Text>inicio del paciente</Text>,
       '(patient)/request-help': () => <Text>pedir ayuda</Text>,
+      '(patient)/active-emergency': () => <Text>emergencia activa</Text>,
       '(paramedic)/_layout': GroupNavigator,
       '(paramedic)/emergencies': () => <Text>inicio del paramédico</Text>,
     },
@@ -81,6 +82,7 @@ describe('RootNavigator', () => {
     ['patient', '/emergencies', 'inicio del paciente', 'inicio del paramédico'],
     ['paramedic', '/home', 'inicio del paramédico', 'inicio del paciente'],
     ['paramedic', '/request-help', 'inicio del paramédico', 'pedir ayuda'],
+    ['paramedic', '/active-emergency', 'inicio del paramédico', 'emergencia activa'],
     ['patient', '/login', 'inicio del paciente', 'inicio de sesión'],
     ['paramedic', '/', 'inicio del paramédico', 'bienvenida'],
   ] as const)('shows a %s who opens %s their own home', (role, initialUrl, own, other) => {
@@ -132,6 +134,17 @@ describe('RootNavigator', () => {
 
     act(() => { router.navigate('/request-help'); router.navigate('/request-help'); });
     expect(screen.getByText('pedir ayuda')).toBeTruthy();
+    act(() => router.back());
+
+    expect(app.getPathname()).toBe('/home');
+  });
+
+  it('goes back from the active emergency to the home, not to the request', () => {
+    const app = renderApp(signedIn('patient'), '/home');
+    act(() => router.navigate('/request-help'));
+
+    act(() => router.replace('/active-emergency'));
+    expect(screen.getByText('emergencia activa')).toBeTruthy();
     act(() => router.back());
 
     expect(app.getPathname()).toBe('/home');
