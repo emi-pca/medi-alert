@@ -9,6 +9,7 @@
 | Solicitud de ayuda (`idle`, `sending`, `failed` con el motivo y si está reintentando, `sent`) | hook `useEmergencyRequest` + `EmergencyRequestState`; solo en memoria, nunca en logs | feature Emergencies / application |
 | Emergencia activa (`loading`, `unavailable`, `none`, `active` con o sin `outdated`) y espera cumplida | hook `useActiveEmergency` + `ActiveEmergencyState`; consulta cada 5 s con la app abierta | feature Emergencies / application |
 | Cancelación (`idle`, `cancelling`, `failed`, `cancelled`) | hook `useCancelEmergency` + `CancellationState` | feature Emergencies / application |
+| Disponibilidad del paramédico (`loading`, `loadFailed` con el motivo, `ready` con el valor, si se está guardando y por qué falló el último cambio) | hook `useAvailability` + `AvailabilityState`; el cambio se ve de inmediato y se deshace si el servidor no lo registra; solo en memoria | feature Paramedic / application |
 | Navegación | Expo Router | Application / rutas |
 | Sesión (`restoring`, `unavailable` con el motivo y si está reintentando, `anonymous` con o sin `expired`, `authenticated` con el usuario y su rol) | `createSessionManager` + `SessionProvider` / `useSession` | feature Authentication / application, compartido desde `src/application/providers` |
 | Estado remoto | No implementado | fase de integración |

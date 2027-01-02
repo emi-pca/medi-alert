@@ -120,7 +120,7 @@ separate screen.
 | --- | --- | --- |
 | Listado con alerta nueva (`/emergencies`) | Pending | MAF-28 |
 | Listado sin alertas | Pending | MAF-28 |
-| No disponible | Pending | MAF-26 |
+| No disponible (`/emergencies`) | Simulated | MAF-26 |
 | Detalle + mapa (ETA, distancia, dirección y ficha mínima) | Pending | MAF-29, MAF-39 |
 | Calculando ruta | Pending | MAF-33 |
 | Navegación | Pending | MAF-33, MAF-36 |
@@ -131,7 +131,7 @@ separate screen.
 
 The patient's medical record for the paramedic has no screen of its own in the
 design: a summary appears in "Detalle + mapa". `/emergencies` exists since
-MAF-17 with only the "Emergencias" title and the "Cerrar sesión" button; the
+MAF-17; MAF-26 adds the availability switch and "No disponible", and the
 list arrives with MAF-28.
 
 ## Paramédico · Historial y perfil
